@@ -27,7 +27,6 @@ export const EMPTY = {
   phone_2: '',
   zone: '',
   address: '',
-  location: '',
   father_name: '',
   national_id: '',
   skills: [],
@@ -50,6 +49,7 @@ export function formStateFor(boy, defaultClassId, classes) {
       ...EMPTY,
       name_parts: [...NAME_PARTS],
       class_id: String(defaultClassId ?? classes[0]?.id ?? ''),
+      church_id: '',
     }
 
   return {
@@ -57,6 +57,7 @@ export function formStateFor(boy, defaultClassId, classes) {
     ...Object.fromEntries(Object.keys(EMPTY).map((k) => [k, boy[k] ?? EMPTY[k]])),
     name_parts: splitName(boy.boy_name),
     class_id: String(boy.class_id),
+    church_id: String(classes.find((item) => item.id === boy.class_id)?.church_id ?? ''),
     // The select stores strings, so normalise the servant id too — otherwise
     // the "is this servant still in the list?" check mistakes it for stale
     // and silently sends teacher_id: null (which drops him from his group).
@@ -93,6 +94,7 @@ export function validateBoy(form, isEdit = false) {
  */
 export function boyPayload(form, { assignServant = true } = {}) {
   const { custom, name_parts, ...rest } = form
+  delete rest.church_id
   // The typed «أخرى» skill lives inside the same `skills` array.
   const customText = custom.trim()
   const skillsOut = [...form.skills]
@@ -109,7 +111,6 @@ export function boyPayload(form, { assignServant = true } = {}) {
     phone_2: form.phone_2.trim(),
     zone: form.zone.trim(),
     address: form.address.trim(),
-    location: form.location.trim(),
     national_id: form.national_id.trim(),
     note: form.note.trim(),
     skills: skillsOut,

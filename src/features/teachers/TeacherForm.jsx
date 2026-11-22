@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useModal } from '../../context/ModalContext'
 import { useToast } from '../../context/ToastContext'
 import { useUnsavedGuard } from '../../context/UnsavedChangesContext'
+import { useChurch } from '../../context/ChurchContext'
 import { Button } from '../../components/ui/Button'
 import { Modal } from '../../components/ui/Modal'
 import { TeacherAPI } from '../../lib/endpoints'
@@ -13,6 +14,7 @@ import { EMPTY, buildPayload, formStateFor } from './teacherFormModel'
 /** Create / edit one servant. Managers only. */
 export function TeacherForm({ open, onClose, teacher, defaultClassId, onSaved }) {
   const { classes, isSuperAdmin } = useAuth()
+  const { churches, selectedChurchId } = useChurch()
   const toast = useToast()
   const modal = useModal()
   const [form, setForm] = useState(EMPTY)
@@ -27,13 +29,18 @@ export function TeacherForm({ open, onClose, teacher, defaultClassId, onSaved })
     // A class-less servant (أمين مرحلة / أدمن عام لاحقًا) starts blank for the
     // super admin - he is the only one who may save one without a class.
     const next = formStateFor(teacher, isSuperAdmin ? '' : defaultClassId, classes)
+    if (!teacher && isSuperAdmin) next.church_id = String(selectedChurchId ?? '')
     setInitial(JSON.stringify(next))
     setForm(next)
-  }, [open, teacher, defaultClassId, classes, isSuperAdmin])
+  }, [open, teacher, defaultClassId, classes, isSuperAdmin, selectedChurchId])
 
   const isEdit = Boolean(teacher)
   const dirty = open && JSON.stringify(form) !== initial
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
+  const setChurch = (e) => {
+    const churchId = e.target.value
+    setForm((current) => ({ ...current, church_id: churchId, class_id: '' }))
+  }
   /** Only the church-wide amin saves a servant outside every class. */
   const canSkipClass = isSuperAdmin
 
@@ -46,11 +53,15 @@ export function TeacherForm({ open, onClose, teacher, defaultClassId, onSaved })
       setErrors({ class_id: 'اختار الفصل اللي الخادم هيتبقى معاه.' })
       return false
     }
+    if (!isEdit && isSuperAdmin && !form.church_id) {
+      setErrors({ church_id: 'اختر الكنيسة.' })
+      return false
+    }
     setBusy(true)
     try {
       const payload = buildPayload(form)
       if (isEdit) await TeacherAPI.update(teacher.id, payload)
-      else await TeacherAPI.create(payload)
+      else await TeacherAPI.create({ ...payload, church_id: Number(form.church_id) })
       toast.success(isEdit ? 'تم تعديل بيانات الخادم.' : 'تمت إضافة الخادم.')
       setInitial(JSON.stringify(form))
       onClose()
@@ -88,6 +99,9 @@ export function TeacherForm({ open, onClose, teacher, defaultClassId, onSaved })
 
   // Block navigation / refresh while the form has unsaved edits.
   useUnsavedGuard(open && dirty, performSave, 'فيه تعديلات على بيانات الخادم لسه متحفظتش.')
+  const selectableChurches = selectedChurchId
+    ? churches.filter((church) => church.id === selectedChurchId)
+    : churches
 
   return (
     <Modal
@@ -111,6 +125,9 @@ export function TeacherForm({ open, onClose, teacher, defaultClassId, onSaved })
         errors={errors}
         set={set}
         classes={classes}
+        churches={selectableChurches}
+        showChurch={!isEdit && isSuperAdmin}
+        onChurchChange={setChurch}
         setForm={setForm}
         canSkipClass={canSkipClass}
         onSubmit={submit}

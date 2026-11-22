@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useModal } from '../../context/ModalContext'
 import { useToast } from '../../context/ToastContext'
 import { useUnsavedGuard } from '../../context/UnsavedChangesContext'
+import { useChurch } from '../../context/ChurchContext'
 import { useQuery } from '../../hooks'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
@@ -93,6 +94,7 @@ function NameClashNote({ clash, busy, onConfirm, onGoTo }) {
  */
 export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
   const { classes, user, isServant: servantLogin } = useAuth()
+  const { churches, selectedChurchId, isSuperAdmin } = useChurch()
   const toast = useToast()
   const modal = useModal()
 
@@ -114,16 +116,28 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
     setErrors({})
     setClash(null)
     const next = formStateFor(boy, defaultClassId, classes)
+    if (!boy && isSuperAdmin) {
+      next.church_id = String(selectedChurchId ?? classes.find((item) => String(item.id) === next.class_id)?.church_id ?? '')
+    }
     // A new boy a servant is adding is his own, without him choosing.
     if (!boy && servantLogin && user?.teacher_id) next.teacher_id = String(user.teacher_id)
     setInitial(JSON.stringify(next))
     setForm(next)
-  }, [open, boy, defaultClassId, classes, servantLogin, user])
+  }, [open, boy, defaultClassId, classes, servantLogin, user, isSuperAdmin, selectedChurchId])
 
   const isEdit = Boolean(boy)
   const dirty = open && JSON.stringify(form) !== initial
   const set = (key) => (e) =>
     setForm((f) => ({ ...f, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
+  const setChurch = (e) => {
+    const churchId = e.target.value
+    setForm((current) => ({
+      ...current,
+      church_id: churchId,
+      class_id: '',
+      teacher_id: '',
+    }))
+  }
 
   /** One of the three name boxes; a new name is a new question. */
   const setNamePart = (index) => (e) => {
@@ -161,6 +175,7 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
 
   const performSave = async ({ confirmSimilar = false } = {}) => {
     const nextErrors = validateBoy(form, isEdit)
+    if (!isEdit && isSuperAdmin && !form.church_id) nextErrors.church_id = 'اختر الكنيسة.'
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return false
     setBusy(true)
@@ -170,7 +185,12 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
       // existing boy never touches the assignment for a servant login.
       const payload = boyPayload(form, { assignServant: assignsServant || !isEdit })
       if (isEdit) await BoyAPI.update(boy.id, payload)
-      else await BoyAPI.create({ ...payload, confirm_similar: confirmSimilar })
+      else
+        await BoyAPI.create({
+          ...payload,
+          church_id: isSuperAdmin ? Number(form.church_id) : undefined,
+          confirm_similar: confirmSimilar,
+        })
       setClash(null)
       toast.success(isEdit ? 'تم تعديل بيانات الولد.' : 'تمت إضافة الولد.')
       setInitial(JSON.stringify(form))
@@ -238,6 +258,9 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
   useUnsavedGuard(open && dirty, performSave, 'فيه تعديلات على بيانات الولد لسه متحفظتش.')
 
   const age = calcAge(form.birth_date)
+  const selectableChurches = selectedChurchId
+    ? churches.filter((church) => church.id === selectedChurchId)
+    : churches
 
   return (
     <Modal
@@ -264,6 +287,9 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
         setNamePart={setNamePart}
         errors={errors}
         classes={classes}
+        churches={selectableChurches}
+        showChurch={!isEdit && isSuperAdmin}
+        onChurchChange={setChurch}
         servants={servants}
         showServant={assignsServant}
         age={age}

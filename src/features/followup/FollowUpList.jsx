@@ -6,6 +6,7 @@ import { BoyName } from '../boys/BoyName'
 import { followLabel } from '../boys/BoyProfile'
 import { formatDate } from '../../lib/format'
 import { KIND } from './constants'
+import { BoyLocationActions } from '../boys/BoyLocationActions'
 
 /**
  * One compact line per boy: his name (with the ✎ data marker), his phones, the
@@ -32,6 +33,7 @@ export function FollowUpList({
           <li key={boy.id} className={`fu-row${log ? ' is-logged' : ''}`}>
             <div className="fu-row__who">
               <BoyName boy={boy} classId={classId} onSaved={refetch} />
+              <BoyLocationActions boy={boy} onSaved={refetch} />
               <ContactActions phone={boy.phone} phone2={boy.phone_2} />
             </div>
 

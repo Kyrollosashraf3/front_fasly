@@ -2,6 +2,7 @@ import { Icon } from '../../components/ui/Icon'
 import { IconButton } from '../../components/ui/Button'
 import { calcAge } from '../../lib/format'
 import { BoyName } from './BoyName'
+import { BoyLocationActions } from './BoyLocationActions'
 import { NoteCell } from './boyBits'
 
 /** Table columns for the boys list. */
@@ -15,7 +16,6 @@ export function boysColumns({
   openEdit,
   remove,
   refetch,
-  onRecordLocation,   // NEW: callback to record a boy's GPS location
 }) {
   return [
     {
@@ -25,26 +25,7 @@ export function boysColumns({
       render: (b) => (
         <div className="table__name-row">
           <BoyName boy={b} className="table__name" classId={classId} onSaved={refetch} />
-          {/* Location pin icon — clickable only when lat/lng not set */}
-          <IconButton
-            icon={
-              <Icon
-                name="pin"
-                size={16}
-                className={b.latitude && b.longitude ? 'loc-icon--set' : 'loc-icon--empty'}
-                title={
-                  b.latitude && b.longitude
-                    ? 'تم تسجيل الموقع'
-                    : 'تسجيل موقع الولد'
-                  }
-              />
-            }
-            label={b.latitude && b.longitude ? 'الموقع مسجل' : 'تسجيل الموقع'}
-            disabled={Boolean(b.latitude && b.longitude)}
-            onClick={
-              b.latitude && b.longitude ? undefined : () => onRecordLocation && onRecordLocation(b.id)
-            }
-          />
+          <BoyLocationActions boy={b} onSaved={refetch} />
         </div>
       ),
     },

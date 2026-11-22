@@ -2,7 +2,18 @@ import { ChipSelect, Field, Input, Select, Textarea } from '../../components/ui/
 import { FATHERS, SKILLS } from '../../lib/constants'
 
 /** The servant form body. */
-export function TeacherFormFields({ form, errors, set, classes, setForm, canSkipClass, onSubmit }) {
+export function TeacherFormFields({
+  form,
+  errors,
+  set,
+  classes,
+  churches,
+  showChurch,
+  onChurchChange,
+  setForm,
+  canSkipClass,
+  onSubmit,
+}) {
   return (
     <form className="stack" onSubmit={onSubmit} noValidate>
       <Field label="اسم الخادم" required htmlFor="t-name" error={errors.teacher_name}>
@@ -16,6 +27,26 @@ export function TeacherFormFields({ form, errors, set, classes, setForm, canSkip
       </Field>
 
       <div className="grid-2">
+        {showChurch && (
+          <Field label="الكنيسة" required htmlFor="t-church" error={errors.church_id}>
+            <Select
+              id="t-church"
+              value={form.church_id}
+              error={errors.church_id}
+              onChange={onChurchChange}
+              searchable
+              searchPlaceholder="ابحث باسم الكنيسة..."
+            >
+              <option value="">— اختر الكنيسة —</option>
+              {churches.map((church) => (
+                <option key={church.id} value={church.id}>
+                  {church.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
+
         <Field label="التليفون" htmlFor="t-phone">
           <Input id="t-phone" dir="ltr" placeholder="01012345678" value={form.phone} onChange={set('phone')} />
         </Field>
@@ -42,11 +73,13 @@ export function TeacherFormFields({ form, errors, set, classes, setForm, canSkip
             ) : (
               <option value="">— اختر الفصل —</option>
             )}
-            {classes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
+            {classes
+              .filter((c) => !showChurch || (form.church_id && String(c.church_id) === form.church_id))
+              .map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
           </Select>
         </Field>
 

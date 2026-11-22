@@ -1,0 +1,27 @@
+.boy-location-actions {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.boy-location-actions__menu {
+  position: absolute;
+  z-index: 3;
+  inset-inline-start: 100%;
+  top: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-50%);
+}
+
+.boy-location-actions__menu .btn-icon {
+  width: 30px;
+  height: 30px;
+}

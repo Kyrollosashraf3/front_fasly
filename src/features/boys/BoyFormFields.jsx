@@ -16,6 +16,9 @@ export function BoyFormFields({
   setNamePart,
   errors,
   classes,
+  churches,
+  showChurch,
+  onChurchChange,
   servants,
   age,
   isEdit,
@@ -56,6 +59,26 @@ export function BoyFormFields({
           </Select>
         </Field>
 
+        {showChurch && (
+          <Field label="الكنيسة" required htmlFor="boy-church" error={errors.church_id}>
+            <Select
+              id="boy-church"
+              value={form.church_id}
+              error={errors.church_id}
+              onChange={onChurchChange}
+              searchable
+              searchPlaceholder="ابحث باسم الكنيسة..."
+            >
+              <option value="">— اختر الكنيسة —</option>
+              {churches.map((church) => (
+                <option key={church.id} value={church.id}>
+                  {church.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
+
         <Field label="تاريخ الميلاد" htmlFor="boy-birth" error={errors.birth_date} hint={age !== null ? `السن: ${age} سنة` : 'اختياري'}>
           <Input
             id="boy-birth"
@@ -76,11 +99,13 @@ export function BoyFormFields({
             searchPlaceholder="ابحث باسم الفصل..."
           >
             <option value="">— اختر الفصل —</option>
-            {classes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
+            {classes
+              .filter((c) => !showChurch || (form.church_id && String(c.church_id) === form.church_id))
+              .map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
           </Select>
         </Field>
 
@@ -132,16 +157,6 @@ export function BoyFormFields({
 
         <Field label="المنطقة" htmlFor="boy-zone">
           <Input id="boy-zone" placeholder="شبرا" value={form.zone} onChange={set('zone')} />
-        </Field>
-
-        <Field label="لينك الخريطة" htmlFor="boy-loc">
-          <Input
-            id="boy-loc"
-            dir="ltr"
-            placeholder="https://maps.app.goo.gl/..."
-            value={form.location}
-            onChange={set('location')}
-          />
         </Field>
 
         <Field label="أب الاعتراف" htmlFor="boy-father">

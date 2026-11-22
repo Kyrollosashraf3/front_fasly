@@ -11,7 +11,7 @@ import { DetailRow, ScorePill } from '../../components/ui/Bits'
 import { ErrorState, Loading } from '../../components/ui/States'
 import { Icon } from '../../components/ui/Icon'
 import { AttendAPI, DashboardAPI, FollowUpAPI } from '../../lib/endpoints'
-import { calcAge, formatDate, shortLink } from '../../lib/format'
+import { calcAge, formatDate } from '../../lib/format'
 import { BoyNameEdit } from './BoyName'
 import './boy-profile.css'
 
@@ -45,20 +45,6 @@ export function BoyDetails({ boy, classLabel, showServant = true }) {
       {boy.phone_2 && <DetailRow label="تليفون تاني">{boy.phone_2}</DetailRow>}
       <DetailRow label="المنطقة">{boy.zone}</DetailRow>
       <DetailRow label="العنوان">{boy.address}</DetailRow>
-      {boy.location && (
-        <DetailRow label="الخريطة">
-          <a
-            className="row ltr"
-            style={{ gap: 6, justifyContent: 'flex-end', color: 'var(--gold-hover)' }}
-            href={boy.location}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <Icon name="pin" size={14} />
-            {shortLink(boy.location)}
-          </a>
-        </DetailRow>
-      )}
       <DetailRow label="ملاحظات">{boy.note || '—'}</DetailRow>
       <DetailRow label="حالة">
         {boy.issue_flag ? (

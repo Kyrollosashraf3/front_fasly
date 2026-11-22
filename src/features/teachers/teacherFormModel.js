@@ -12,6 +12,7 @@ export const EMPTY = {
   skills: [],
   custom: '',
   class_id: '',
+  church_id: '',
   last_visit_date: '',
   note: '',
 }
@@ -50,6 +51,7 @@ export function formStateFor(teacher, defaultClassId, classes) {
 /** Request body for create/update: blanks dropped, custom skills merged in. */
 export function buildPayload(form) {
   const { custom, class_id, ...rest } = form
+  delete rest.church_id
   // The typed «أخرى» skill lives inside the same `skills` array.
   const customText = custom.trim()
   const skillsOut = [...form.skills]
