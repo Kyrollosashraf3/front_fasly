@@ -11,17 +11,19 @@ export const ROLES = {
   TEACHER: 'teacher',
   ADMIN: 'admin',
   GENERAL_ADMIN: 'general_admin',
+  ABONA: 'abona',
   SUPER_ADMIN: 'super_admin',
 }
 
-export const MANAGER_ROLES = [ROLES.ADMIN, ROLES.GENERAL_ADMIN, ROLES.SUPER_ADMIN]
+export const MANAGER_ROLES = [ROLES.ADMIN, ROLES.GENERAL_ADMIN, ROLES.ABONA, ROLES.SUPER_ADMIN]
 
 /** The roles that invent a class — a stage amin is handed his, he does not add any. */
-export const CLASS_KEEPERS = [ROLES.ADMIN, ROLES.SUPER_ADMIN]
+export const CLASS_KEEPERS = [ROLES.ADMIN, ROLES.ABONA, ROLES.SUPER_ADMIN]
 
 export const ROLE_LABELS = {
   super_admin: 'أدمن عام',
   general_admin: 'أمين مرحلة',
+  abona: 'أبونا الكنيسة',
   admin: 'أمين فصل',
   teacher: 'خادم',
   user: 'ولد',
@@ -42,6 +44,7 @@ export const ROLE_OPTIONS = [
   { value: ROLES.ADMIN, label: 'أمين فصل (فصله)' },
   { value: ROLES.GENERAL_ADMIN, label: 'أمين مرحلة (خادم + مجموعة فصول)' },
   { value: ROLES.SUPER_ADMIN, label: 'أدمن عام (كل الفصول)' },
+  { value: 'abona', label: 'أبونا الكنيسة (كل فصول الكنيسة)' },
 ]
 
 /** The roles only the church-wide amin may hand out — and the classes that go with them. */
@@ -135,5 +138,6 @@ export const can = {
 
 export const isSuperAdmin = (user) => roleOf(user) === ROLES.SUPER_ADMIN
 export const isGeneralAdmin = (user) => roleOf(user) === ROLES.GENERAL_ADMIN
+export const isAbona = (user) => roleOf(user) === ROLES.ABONA
 export const isServant = (user) => roleOf(user) === ROLES.TEACHER
 export const isBoy = (user) => roleOf(user) === ROLES.USER

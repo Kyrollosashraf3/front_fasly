@@ -13,6 +13,7 @@ const RAW_BASE = import.meta.env.VITE_API_BASE ?? ''
 export const API_BASE = RAW_BASE.replace(/\/$/, '')
 
 const TOKEN_KEY = 'fasly_token'
+const CHURCH_KEY = 'fasly_church_id'
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
 export const setToken = (token) => localStorage.setItem(TOKEN_KEY, token)
@@ -71,15 +72,29 @@ async function request(path, { method = 'GET', body, formData, signal, raw = fal
   const token = getToken()
   if (token) headers.Authorization = `Bearer ${token}`
 
+  // The header's church picker is a view filter for the platform owner. Send
+  // it on every verb so a create/edit made while a church is selected lands
+  // in that church; the backend ignores it for tenant logins.
+  const churchId = localStorage.getItem(CHURCH_KEY)
+  if (churchId && churchId !== '') headers['X-Church-Id'] = churchId
+
   if (body !== undefined) headers['Content-Type'] = 'application/json'
 
   let payload
   if (formData) payload = formData
   else if (body !== undefined) payload = JSON.stringify(body)
 
+  // Auto-attach church_id to GET queries as well, so links and exports keep
+  // the same tenant without every caller threading the parameter through.
+  let finalPath = path
+  if (method === 'GET' && churchId && churchId !== '') {
+    const sep = path.includes('?') ? '&' : '?'
+    finalPath = `${path}${sep}church_id=${churchId}`
+  }
+
   let res
   try {
-    res = await fetch(`${API_BASE}${path}`, {
+    res = await fetch(`${API_BASE}${finalPath}`, {
       method,
       headers,
       body: payload,

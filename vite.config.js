@@ -22,6 +22,8 @@ const apiPrefixes = [
   '/tasks',
   '/task-values',
   '/notifications',
+  '/churches',
+  '/locations',
 ]
 
 const proxy = Object.fromEntries(

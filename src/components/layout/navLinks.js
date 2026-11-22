@@ -43,6 +43,9 @@ export function rootLinks({ user, isBoy, can, classes = [] }) {
   if (can.sendNotifications(user)) {
     links.push({ to: '/notifications', icon: 'bell', label: 'إرسال إشعار' })
   }
+  if (user?.role === 'super_admin') {
+    links.push({ to: '/churches', icon: 'church', label: 'إدارة الكنائس' })
+  }
 
   return links
 }
@@ -64,6 +67,7 @@ export function classLinks({ isManager }) {
   }
 
   links.push({ path: 'followup', label: 'الافتقاد', icon: 'heart' })
+  links.push({ path: 'visit-map', label: 'خريطة الافتقاد', icon: 'navigate' })
   return links
 }
 
@@ -77,6 +81,7 @@ export function classModules({ can, user }) {
     { path: 'boys', icon: 'boys', label: 'بيانات الأولاد', desc: 'سجل الأولاد وبياناتهم' },
     { path: 'attendance', icon: 'calendar', label: 'الحضور', desc: 'حضور الجمعة والقداس' },
     { path: 'followup', icon: 'heart', label: 'الافتقاد', desc: 'متابعة الأولاد والاتصال بهم' },
+    { path: 'visit-map', icon: 'navigate', label: 'خريطة الافتقاد', desc: 'مسار زيارة بيوت الأولاد' },
   ]
 
   if (can.seeServants(user)) {
@@ -100,6 +105,7 @@ export function globalModules({ can, user, allClassesLabel }) {
     { to: '/boys', icon: 'boys', label: 'بيانات الأولاد', desc: `كل الأولاد في ${allClassesLabel}` },
     { to: '/attendance', icon: 'calendar', label: 'الحضور', desc: 'حضور جمعة الأسبوع' },
     { to: '/followup', icon: 'heart', label: 'الافتقاد', desc: 'متابعة الأولاد' },
+    { to: '/visit-map', icon: 'navigate', label: 'خريطة الافتقاد', desc: 'مسار زيارة البيوت' },
     can.seeServants(user) && { to: '/teachers', icon: 'servant', label: 'دليل الخدام', desc: 'كل الخدام' },
     can.seeChecks(user) && { to: '/checks', icon: 'clipboard', label: 'متابعة الخدام', desc: 'تقييم الخدام أسبوعيًا' },
   ].filter(Boolean)

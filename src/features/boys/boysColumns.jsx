@@ -15,13 +15,38 @@ export function boysColumns({
   openEdit,
   remove,
   refetch,
+  onRecordLocation,   // NEW: callback to record a boy's GPS location
 }) {
   return [
     {
       key: 'boy_name',
       label: 'الاسم',
       mobile: 'الاسم',
-      render: (b) => <BoyName boy={b} className="table__name" classId={classId} onSaved={refetch} />,
+      render: (b) => (
+        <div className="table__name-row">
+          <BoyName boy={b} className="table__name" classId={classId} onSaved={refetch} />
+          {/* Location pin icon — clickable only when lat/lng not set */}
+          <IconButton
+            icon={
+              <Icon
+                name="pin"
+                size={16}
+                className={b.latitude && b.longitude ? 'loc-icon--set' : 'loc-icon--empty'}
+                title={
+                  b.latitude && b.longitude
+                    ? 'تم تسجيل الموقع'
+                    : 'تسجيل موقع الولد'
+                  }
+              />
+            }
+            label={b.latitude && b.longitude ? 'الموقع مسجل' : 'تسجيل الموقع'}
+            disabled={Boolean(b.latitude && b.longitude)}
+            onClick={
+              b.latitude && b.longitude ? undefined : () => onRecordLocation && onRecordLocation(b.id)
+            }
+          />
+        </div>
+      ),
     },
     ...(multi
       ? [

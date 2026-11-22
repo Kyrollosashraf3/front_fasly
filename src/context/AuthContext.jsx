@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { clearToken, getToken, setToken, setUnauthorizedHandler } from '../lib/api'
 import { AuthAPI, ClassAPI, BoyAPI, TeacherAPI } from '../lib/endpoints'
 import { listenForResubscribe, syncPush } from '../lib/push'
-import { can, isBoy, isGeneralAdmin, isManager, isServant, isSuperAdmin } from '../lib/roles'
+import { can, isBoy, isGeneralAdmin, isManager, isServant, isSuperAdmin, isAbona } from '../lib/roles'
 
 const AuthContext = createContext(null)
 
@@ -30,6 +30,7 @@ export function AuthProvider({ children }) {
    */
   const resolveMyClasses = useCallback(async (me) => {
     if (!me || isSuperAdmin(me)) return null
+    if (isAbona(me)) return null
     if (isGeneralAdmin(me)) return me.managed_class_ids || []
     try {
       if (me.teacher_id) {
@@ -53,6 +54,10 @@ export function AuthProvider({ children }) {
       try {
         const all = await ClassAPI.list()
         if (!me || isSuperAdmin(me)) {
+          setClasses(all)
+          return all
+        }
+        if (isAbona(me)) {
           setClasses(all)
           return all
         }

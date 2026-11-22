@@ -1,16 +1,21 @@
 import { useAuth } from '../../context/AuthContext'
+import { useChurch } from '../../context/ChurchContext'
 import { useTopbarTitle } from '../../context/TitleContext'
 import { userLabel } from '../../lib/constants'
+import { isSuperAdmin } from '../../lib/roles'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 import { NotificationsBell } from './NotificationsBell'
 
 /** Topbar — page title on the leading side, identity chip on the trailing.
- *  It is the only place a page name is shown, so the name lives here. */
+ *  It is the only place a page name is shown, so the name lives here.
+ *  Now also carries the global church filter dropdown. */
 export function Topbar({ onMenu }) {
   const { user } = useAuth()
+  const { churches, selectedChurchId, handleChurchChange, loading, error } = useChurch()
   const title = useTopbarTitle()
   const name = userLabel(user)
+  const owner = isSuperAdmin(user)
 
   return (
     <header className="topbar">
@@ -19,6 +24,41 @@ export function Topbar({ onMenu }) {
           <Icon name="menu" size={18} />
         </button>
         <h1 className="topbar__title">{title || 'فصلي'}</h1>
+      </div>
+
+      <div className="topbar__center">
+        {loading ? (
+          <span className="topbar__church-loading">جاري تحميل الكنائس…</span>
+        ) : error ? (
+          <span className="topbar__church-error">خطأ في تحميل الكنائس</span>
+        ) : churches.length > 1 ? (
+          <div className="topbar__church-filter">
+            <Icon name="filter" size={14} className="topbar__church-icon" />
+            <select
+              className="topbar__church-select"
+              value={selectedChurchId ?? ''}
+              onChange={handleChurchChange}
+              aria-label="اختر الكنيسة"
+            >
+              {owner ? (
+                <option value="">كل الكنائس</option>
+              ) : (
+                <option value="" disabled>
+                  اختر الكنيسة
+                </option>
+              )}
+              {churches.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : churches.length === 1 ? (
+          <span className="topbar__church-single">
+            {churches[0].name}
+          </span>
+        ) : null}
       </div>
 
       <div className="topbar__right">

@@ -25,6 +25,8 @@ import FollowUpPerformancePage from '../features/followup/FollowUpPerformancePag
 import TeachersDashboard from '../features/dashboard/TeachersDashboard'
 import BirthdaysPage from '../features/birthdays/BirthdaysPage'
 import NotificationsPage from '../features/notifications/NotificationsPage'
+import ChurchesPage from '../features/churches/ChurchesPage'
+import VisitMapPage from '../features/locations/VisitMapPage'
 import NotFound from './NotFound'
 
 /** The whole route tree, under the three guards every screen leans on. */
@@ -103,6 +105,16 @@ export function AppRoutes() {
           <Route path="class/:classId/boys" element={<ClassRoute><BoysPage /></ClassRoute>} />
           <Route path="class/:classId/attendance" element={<ClassRoute><AttendancePage /></ClassRoute>} />
           <Route path="class/:classId/followup" element={<ClassRoute><FollowUpPage /></ClassRoute>} />
+          <Route
+            path="class/:classId/visit-map"
+            element={
+              <ClassRoute>
+                <RoleGuard allow={(c, u) => c.writeFollowUp(u)}>
+                  <VisitMapPage />
+                </RoleGuard>
+              </ClassRoute>
+            }
+          />
 
           <Route
             path="class/:classId/teachers"
@@ -215,6 +227,22 @@ export function AppRoutes() {
             element={
               <RoleGuard allow={(c, u) => c.sendNotifications(u)}>
                 <NotificationsPage />
+              </RoleGuard>
+            }
+          />
+          <Route
+            path="churches"
+            element={
+              <RoleGuard allow={(_, u) => u?.role === 'super_admin'}>
+                <ChurchesPage />
+              </RoleGuard>
+            }
+          />
+          <Route
+            path="visit-map"
+            element={
+              <RoleGuard allow={(c, u) => c.writeFollowUp(u)}>
+                <VisitMapPage />
               </RoleGuard>
             }
           />

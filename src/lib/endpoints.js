@@ -161,6 +161,41 @@ export const DashboardAPI = {
     download('/dashboard/today-check/export', params, 'today-check.xlsx'),
 }
 
+/* ---------------------------------------------------------------- locations */
+/** Location tracking for boys (GPS capture on the boy's profile row). */
+export const LocationAPI = {
+  /** Record a boy's current GPS location (lat, lng). */
+  recordBoyLocation: (boyId, body) =>
+    api.post(`/locations/boys/${boyId}`, body),
+  /** The boy himself records his own house location. */
+  recordMyLocation: (body) => api.post('/locations/boys/me', body),
+  /** Get the latest recorded location for a boy. */
+  getCurrentBoyLocation: (boyId) =>
+    api.get(`/locations/boys/${boyId}/current`),
+  /**
+   * The home-visit map: every house in scope, the nearest-first route, its
+   * legs and the drawable polyline.
+   *
+   * Params: `latitude`, `longitude` (the servant's current position),
+   * `scope` (`group|class|all`), `teacher_id`, `class_id`.
+   */
+  route: (params) => api.get('/locations/map', params),
+}
+
+/* ---------------------------------------------------------------- churches */
+/** Churches (tenant directory + the global header filter). */
+export const ChurchAPI = {
+  list: () => api.get('/churches'),
+  get: (id) => api.get(`/churches/${id}`),
+  create: (body) => api.post('/churches', body),
+  update: (id, body) => api.patch(`/churches/${id}`, body),
+  remove: (id) => api.del(`/churches/${id}`),
+}
+
+export const SeedAPI = {
+  demo: () => api.post('/seed'),
+}
+
 /* ------------------------------------------------------- notifications */
 /** Web push: this browser's subscription, and the amin's sends. */
 export const NotificationAPI = {

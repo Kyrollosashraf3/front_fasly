@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { Table } from '../../components/ui/Table'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
 import { ImportResult } from '../../components/ui/ImportResult'
-import { BoyAPI } from '../../lib/endpoints'
+import { BoyAPI, LocationAPI } from '../../lib/endpoints'
 import { BoyForm } from './BoyForm'
 import { BoyProfileModal } from './BoyProfile'
 import { BoysToolbar } from './BoysToolbar'
@@ -74,6 +74,53 @@ export default function BoysPage() {
       .catch((err) => toast.error(err.message))
   }, [openId, params, setParams, setViewing, toast])
 
+  /** Record GPS location for a boy: asks browser permission, then POSTs to backend. */
+  const handleRecordLocation = async (boyId) => {
+    if (!navigator.geolocation) {
+      toast.error('المتصفح لا يدعم خدمة تحديد الموقع.')
+      return
+    }
+
+    const ok = window.confirm('هل تريد تسجيل موقع هذا الولد الحالي؟')
+    if (!ok) return
+
+    try {
+      const position = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true })
+      })
+
+      const { latitude, longitude } = position.coords
+
+      await LocationAPI.recordBoyLocation(boyId, { latitude, longitude })
+
+      // Refresh the list so the pin icon updates to "set" state
+      refetch()
+      toast.success('تم تسجيل الموقع بنجاح.')
+    } catch (err) {
+      let msg = 'فشل تسجيل الموقع.'
+      if (err instanceof GeolocationPositionError) {
+        switch (err.code) {
+          case err.PERMISSION_DENIED:
+            msg = 'تم رفض السماح بالوصول للموقع.'
+            break
+          case err.POSITION_UNAVAILABLE:
+            msg = 'معلومات الموقع غير متوفرة.'
+            break
+          case err.TIMEOUT:
+            msg = 'انتهت مهلة طلب الموقع.'
+            break
+          default:
+            msg = 'خطأ غير معروف في خدمة الموقع.'
+        }
+      } else if (err.response?.data?.detail) {
+        msg = err.response.data.detail
+      } else if (err.message) {
+        msg = err.message
+      }
+      toast.error(msg)
+    }
+  }
+
   const columns = boysColumns({
     classId,
     multi,
@@ -84,6 +131,7 @@ export default function BoysPage() {
     openEdit,
     remove,
     refetch: reload,
+    onRecordLocation: handleRecordLocation,
   })
 
   return (

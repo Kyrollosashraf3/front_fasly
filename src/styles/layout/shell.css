@@ -3,3 +3,60 @@
   min-height: 100vh;
   min-height: 100dvh;
 }
+
+/* ===== Topbar church filter ===== */
+.topbar__center {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex: 1;
+  max-width: 320px;
+}
+
+.topbar__church-filter {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+}
+
+.topbar__church-icon {
+  color: var(--muted, #6b7280);
+}
+
+.topbar__church-select {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid var(--border, #d1d5db);
+  border-radius: var(--radius-md, 6px);
+  background: var(--surface, #fff);
+  color: var(--text, #111827);
+  font-size: var(--text-sm, 14px);
+  cursor: pointer;
+}
+
+.topbar__church-select:focus {
+  outline: none;
+  border-color: var(--primary, #2563eb);
+  ring: 2px solid var(--primary, #2563eb);
+}
+
+.topbar__church-loading,
+.topbar__church-error,
+.topbar__church-single {
+  font-size: var(--text-sm, 14px);
+  color: var(--muted, #6b7280);
+  padding: 6px 10px;
+  border: 1px solid var(--border, #d1d5db);
+  border-radius: var(--radius-md, 6px);
+  background: var(--surface, #fff);
+}
+
+.topbar__church-error {
+  color: var(--danger, #dc2626);
+  border-color: var(--danger-border, #fca5a5);
+}
+
+.topbar__church-single {
+  border-color: var(--border, #d1d5db);
+}

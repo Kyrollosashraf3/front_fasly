@@ -6,6 +6,33 @@
   gap: var(--sp-2);
 }
 
+/* Name row with location pin icon beside it. */
+.table__name-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* Location pin icon styles */
+.loc-icon--empty {
+  color: var(--muted, #9ca3af);
+  cursor: pointer;
+  opacity: 0.6;
+  transition: all 0.2s ease;
+}
+
+.loc-icon--empty:hover {
+  opacity: 1;
+  color: var(--primary, #2563eb);
+  transform: scale(1.1);
+}
+
+.loc-icon--set {
+  color: var(--success, #10b981);
+  cursor: default;
+  opacity: 1;
+}
+
 /* The three boxes a boy's name is filed by, across the whole form. */
 .name-parts {
   grid-column: 1 / -1;
