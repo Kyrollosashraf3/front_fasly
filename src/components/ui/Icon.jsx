@@ -62,6 +62,8 @@ const PATHS = {
     'M12 2.5v3.5M10 4.5h4M5 21v-9.5L12 7l7 4.5V21M9.5 21v-5h5v5M3.5 21h17',
   navigate:
     'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM15.8 8.2l-2.2 5.4-5.4 2.2 2.2-5.4 5.4-2.2Z',
+  fullscreen:
+    'M8 3H3v5M3 3l7 7M16 3h5v5M21 3l-7 7M3 16v5h5M3 21l7-7M21 16v5h-5M21 21l-7-7',
 }
 
 export function Icon({ name, size, className = '', strokeWidth = 1.8, ...rest }) {
