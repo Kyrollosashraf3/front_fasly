@@ -12,6 +12,8 @@ import { FollowUpToolbar } from './FollowUpToolbar'
 import { FollowUpHistory } from './FollowUpHistory'
 import { FollowUpList } from './FollowUpList'
 import { FollowUpLogModal } from './FollowUpLogModal'
+import TeacherFollowUpPage from './TeacherFollowUpPage'
+import { FollowUpTypeToggle } from './FollowUpTypeToggle'
 import { useFollowUpSheet } from './useFollowUpSheet'
 import './followup.css'
 
@@ -24,6 +26,20 @@ import './followup.css'
  * servant; a servant always logs himself.
  */
 export default function FollowUpPage() {
+  const { can, user } = useAuth()
+  const [type, setType] = useState('boys')
+  if (can.writeDirectory(user) && type === 'teachers') {
+    return <TeacherFollowUpPage onTypeChange={setType} />
+  }
+  return (
+    <BoysFollowUpPage
+      showTypeToggle={can.writeDirectory(user)}
+      onTypeChange={setType}
+    />
+  )
+}
+
+function BoysFollowUpPage({ showTypeToggle, onTypeChange }) {
   const { classLabel, can, user, isBoy, isServant } = useAuth()
   const scope = useClassScope()
   const { multi, classes, setPicked, firstClassId, isGlobal } = scope
@@ -97,6 +113,7 @@ export default function FollowUpPage() {
         </Link>
       </div>
 
+      {showTypeToggle && <FollowUpTypeToggle value="boys" onChange={onTypeChange} />}
       <FollowUpToolbar sheet={sheet} multi={multi} classes={classes} scopeClassId={scope.classId} />
       <ToolbarSearch value={sheet.search} onChange={sheet.setSearch} placeholder="ابحث بالاسم..." />
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { usePageTitle } from '../../context/TitleContext'
@@ -10,6 +10,7 @@ import { getCurrentPosition, hasCoordinates } from '../../lib/geo'
 import { Button } from '../../components/ui/Button'
 import { Field, Input, Select } from '../../components/ui/Field'
 import { Icon } from '../../components/ui/Icon'
+import { Tabs } from '../../components/ui/Toolbar'
 import { Loading, ErrorState, EmptyState } from '../../components/ui/States'
 import './locations.css'
 
@@ -53,7 +54,7 @@ function popupContent(house) {
   const popup = document.createElement('div')
   popup.className = 'visit-popup'
   const name = document.createElement('strong')
-  name.textContent = house.boy_name
+  name.textContent = house.person_name || house.boy_name || house.teacher_name || '—'
   popup.append(name)
 
   if (house.address) {
@@ -97,9 +98,9 @@ function popupContent(house) {
 
 export default function VisitMapPage() {
   const { classId } = useParams()
-  const { classes, classLabel } = useAuth()
+  const [searchParams] = useSearchParams()
+  const { classes, classLabel, can, user } = useAuth()
   const toast = useToast()
-  usePageTitle(classId ? `خريطة الافتقاد — ${classLabel(classId)}` : 'خريطة الافتقاد')
 
   const mapRef = useRef(null)
   const mapCardRef = useRef(null)
@@ -115,8 +116,12 @@ export default function VisitMapPage() {
   const [teachers, setTeachers] = useState([])
   const [optionsError, setOptionsError] = useState(null)
   const [origin, setOrigin] = useState(null)
-  const [selectedClassId, setSelectedClassId] = useState('')
+  const [selectedClassId, setSelectedClassId] = useState(() => searchParams.get('class_id') || '')
+  const [personType, setPersonType] = useState(() =>
+    searchParams.get('person_type') === 'teachers' ? 'teachers' : 'boys',
+  )
   const effectiveClassId = classId || selectedClassId
+  const records = personType === 'teachers' ? teachers : boys
   const [filters, setFilters] = useState({
     teacherId: '',
     name: '',
@@ -124,9 +129,12 @@ export default function VisitMapPage() {
     address: '',
   })
   const [filtersApplied, setFiltersApplied] = useState(false)
+  usePageTitle(
+    `${personType === 'teachers' ? 'خريطة افتقاد الخدام' : 'خريطة الافتقاد'}${classId ? ` — ${classLabel(classId)}` : ''}`,
+  )
 
   useEffect(() => {
-    setSelectedClassId('')
+    if (classId) setSelectedClassId('')
   }, [classId])
 
   useEffect(() => {
@@ -168,10 +176,10 @@ export default function VisitMapPage() {
   const zones = useMemo(
     () => [
       ...new Set(
-        boys
-          .flatMap((boy) => [
-            boy.zone,
-            ...(boy.address || '')
+        records
+          .flatMap((person) => [
+            person.zone,
+            ...(person.address || '')
               .split(/[،,]/)
               .map((part) => part.trim())
               .filter((part) => part && !/^(عمارة|منزل|رقم)/.test(part)),
@@ -179,24 +187,24 @@ export default function VisitMapPage() {
           .filter(Boolean),
       ),
     ].sort(),
-    [boys],
+    [records],
   )
   const addressSuggestions = useMemo(() => {
     const query = filters.address.trim().toLocaleLowerCase()
     if (!query) return []
     return [
       ...new Set(
-        boys
-          .filter((boy) =>
+        records
+          .filter((person) =>
             !filters.zone ||
-            boy.zone === filters.zone ||
-            boy.address?.toLocaleLowerCase().includes(filters.zone.toLocaleLowerCase()),
+            person.zone === filters.zone ||
+            person.address?.toLocaleLowerCase().includes(filters.zone.toLocaleLowerCase()),
           )
-          .map((boy) => boy.address)
+          .map((person) => person.address)
           .filter((address) => address && address.toLocaleLowerCase().includes(query)),
       ),
     ].slice(0, 6)
-  }, [boys, filters.address, filters.zone])
+  }, [records, filters.address, filters.zone])
 
   const load = async (position = origin) => {
     setLoading(true)
@@ -212,6 +220,7 @@ export default function VisitMapPage() {
         name: filters.name.trim() || undefined,
         zone: filters.zone || undefined,
         address: filters.address.trim() || undefined,
+        person_type: personType,
       })
       setData(next)
       setFiltersApplied(true)
@@ -345,6 +354,15 @@ export default function VisitMapPage() {
 
   const setFilter = (key) => (event) =>
     setFilters((current) => ({ ...current, [key]: event.target.value }))
+  const changePersonType = (next) => {
+    setPersonType(next)
+    setFilters({ teacherId: '', name: '', zone: '', address: '' })
+    setOrigin(null)
+    setData(null)
+    setFiltersApplied(false)
+    setError(null)
+  }
+  const personLabel = personType === 'teachers' ? 'خادم' : 'ولد'
 
   return (
     <>
@@ -352,7 +370,7 @@ export default function VisitMapPage() {
         <div>
           <div className="page-head__sub">
             {data
-              ? `${data.summary.located} بيت محدد · ${data.summary.unlocated} يحتاج موقع`
+              ? `${data.summary.located} ${personType === 'teachers' ? 'خادم محدد' : 'بيت محدد'} · ${data.summary.unlocated} يحتاج موقع`
               : 'اختار نطاق الافتقاد والفلاتر قبل عرض الخريطة'}
           </div>
         </div>
@@ -374,6 +392,16 @@ export default function VisitMapPage() {
         <Loading label="جارٍ تحميل فلاتر الخريطة..." />
       ) : (
         <>
+          {can.writeDirectory(user) && (
+            <Tabs
+              value={personType}
+              onChange={changePersonType}
+              options={[
+                { value: 'boys', label: 'خريطة الأولاد' },
+                { value: 'teachers', label: 'خريطة الخدام' },
+              ]}
+            />
+          )}
           <form
             className="visit-filters"
             onSubmit={(event) => {
@@ -381,17 +409,17 @@ export default function VisitMapPage() {
               load()
             }}
           >
-            <Field label="مجموعة الخادم">
+            <Field label={personType === 'teachers' ? 'الخادم' : 'مجموعة الخادم'}>
               <Select
                 value={filters.teacherId}
                 onChange={setFilter('teacherId')}
                 searchable
                 searchPlaceholder="ابحث باسم الخادم..."
-                placeholder="كل الخدام / الفصل"
+                placeholder={personType === 'teachers' ? 'كل الخدام' : 'كل الخدام / الفصل'}
               >
-                <option value="">كل الخدام / الفصل</option>
+                <option value="">{personType === 'teachers' ? 'كل الخدام' : 'كل الخدام / الفصل'}</option>
                 {teachers
-                  .filter((teacher) => teacher.class_id)
+                  .filter((teacher) => personType === 'teachers' || teacher.class_id)
                   .map((teacher) => (
                     <option key={teacher.id} value={teacher.id}>
                       {teacher.teacher_name}
@@ -417,7 +445,7 @@ export default function VisitMapPage() {
                 </Select>
               </Field>
             )}
-            <Field label="بحث باسم الولد">
+            <Field label={`بحث باسم ${personLabel}`}>
               <Input value={filters.name} onChange={setFilter('name')} placeholder="اكتب جزءًا من الاسم..." />
             </Field>
             <Field label="المنطقة / الشارع">
@@ -476,13 +504,13 @@ export default function VisitMapPage() {
             <EmptyState
               icon="navigate"
               title="الخريطة جاهزة للفلاتر"
-              message="اختار مجموعة الخادم أو ابحث بالاسم والمنطقة والعنوان، ثم اعرض الخريطة."
+              message={`اختار ${personType === 'teachers' ? 'الخادم' : 'مجموعة الخادم'} أو ابحث بالاسم والمنطقة والعنوان، ثم اعرض الخريطة.`}
             />
           ) : (
             <div className="visit-layout">
               <section className="visit-map-card" ref={mapCardRef}>
                 <div className="visit-map-toolbar">
-                  <span>{data.houses.length} بيت على المسار</span>
+                  <span>{data.houses.length} {personType === 'teachers' ? 'خادم' : 'بيت'} على المسار</span>
                   <Button
                     variant="secondary"
                     size="sm"
@@ -507,14 +535,18 @@ export default function VisitMapPage() {
                 </div>
 
                 {data.houses.length === 0 ? (
-                  <EmptyState icon="navigate" title="لا يوجد بيوت في الفلتر" message="جرّب تغيير البحث أو المنطقة." />
+                  <EmptyState
+                    icon="navigate"
+                    title={personType === 'teachers' ? 'لا يوجد خدام في الفلتر' : 'لا يوجد بيوت في الفلتر'}
+                    message="جرّب تغيير البحث أو المنطقة."
+                  />
                 ) : (
                   <ol className="visit-route__list">
                     {data.houses.map((house, index) => (
-                      <li className="visit-stop" key={house.boy_id}>
+                      <li className="visit-stop" key={house.person_id ?? house.boy_id}>
                         <span className="visit-stop__order">{index + 1}</span>
                         <span className="visit-stop__body">
-                          <span className="visit-stop__name">{house.boy_name}</span>
+                          <span className="visit-stop__name">{house.person_name || house.boy_name || house.teacher_name}</span>
                           <span className="visit-stop__address">{house.address || house.zone || 'عنوان غير مسجل'}</span>
                         </span>
                         <span className="visit-stop__actions">
@@ -536,9 +568,13 @@ export default function VisitMapPage() {
 
                 {data.unlocated.length > 0 && (
                   <div className="visit-unlocated">
-                    <div className="visit-unlocated__title">بيوت بلا موقع</div>
+                    <div className="visit-unlocated__title">
+                      {personType === 'teachers' ? 'خدام بلا موقع' : 'بيوت بلا موقع'}
+                    </div>
                     {data.unlocated.map((house) => (
-                      <span className="visit-unlocated__chip" key={house.boy_id}>{house.boy_name}</span>
+                      <span className="visit-unlocated__chip" key={house.person_id ?? house.boy_id}>
+                        {house.person_name || house.boy_name || house.teacher_name}
+                      </span>
                     ))}
                   </div>
                 )}

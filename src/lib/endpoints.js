@@ -80,6 +80,13 @@ export const FollowUpAPI = {
   remove: (id) => api.del(`/follow-ups/${id}`),
 }
 
+export const TeacherFollowUpAPI = {
+  list: (params) => api.get('/teacher-follow-ups', params),
+  create: (body) => api.post('/teacher-follow-ups', body),
+  update: (id, body) => api.patch(`/teacher-follow-ups/${id}`, body),
+  remove: (id) => api.del(`/teacher-follow-ups/${id}`),
+}
+
 /* ------------------------------------------------------------------ trips */
 export const TripAPI = {
   list: (params) => api.get('/trips', params),
@@ -167,6 +174,9 @@ export const LocationAPI = {
   /** Record a boy's current GPS location (lat, lng). */
   recordBoyLocation: (boyId, body) =>
     api.post(`/locations/boys/${boyId}`, body),
+  /** Record a servant's current GPS location. */
+  recordTeacherLocation: (teacherId, body) =>
+    api.post(`/locations/teachers/${teacherId}`, body),
   /** The boy himself records his own house location. */
   recordMyLocation: (body) => api.post('/locations/boys/me', body),
   /** Get the latest recorded location for a boy. */

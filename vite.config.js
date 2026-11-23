@@ -14,6 +14,7 @@ const apiPrefixes = [
   '/classes',
   '/attendance',
   '/follow-ups',
+  '/teacher-follow-ups',
   '/teacher-checks',
   '/groups',
   '/dashboard',
