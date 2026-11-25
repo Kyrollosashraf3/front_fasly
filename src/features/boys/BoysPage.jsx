@@ -46,6 +46,7 @@ export default function BoysPage() {
     setDupsOpen,
     dupsVersion,
     reload,
+    patchBoy,
     boys,
     loading,
     error,
@@ -84,6 +85,7 @@ export default function BoysPage() {
     openEdit,
     remove,
     refetch: reload,
+    patchBoy,
   })
 
   return (

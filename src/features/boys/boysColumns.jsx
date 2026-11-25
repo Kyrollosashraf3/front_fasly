@@ -16,6 +16,7 @@ export function boysColumns({
   openEdit,
   remove,
   refetch,
+  patchBoy,
 }) {
   return [
     {
@@ -25,7 +26,7 @@ export function boysColumns({
       render: (b) => (
         <div className="table__name-row">
           <BoyName boy={b} className="table__name" classId={classId} onSaved={refetch} />
-          <BoyLocationActions boy={b} onSaved={refetch} />
+          <BoyLocationActions boy={b} onSaved={(saved) => patchBoy?.(b.id, saved)} />
         </div>
       ),
     },

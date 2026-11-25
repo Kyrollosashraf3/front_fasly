@@ -6,7 +6,14 @@ import { LocationAPI } from '../../lib/endpoints'
 import { getCurrentPosition, hasCoordinates, mapsUrl } from '../../lib/geo'
 import './boy-location-actions.css'
 
-/** Show a saved point or replace it with the current GPS position. */
+/**
+ * The pin beside a boy's name.
+ *
+ * No point yet: the pin is empty and a single tap captures the phone's GPS on
+ * the spot (the servant is standing at the door). Once saved it turns green and
+ * a tap opens a small menu instead — view the saved point on Google Maps, or
+ * deliberately refresh it.
+ */
 export function BoyLocationActions({ boy, onSaved }) {
   const [expanded, setExpanded] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -17,10 +24,10 @@ export function BoyLocationActions({ boy, onSaved }) {
     setSaving(true)
     try {
       const { latitude, longitude } = await getCurrentPosition()
-      await LocationAPI.recordBoyLocation(boy.id, { latitude, longitude })
+      const saved = await LocationAPI.recordBoyLocation(boy.id, { latitude, longitude })
       setExpanded(false)
-      toast.success('تم تحديث موقع الولد.')
-      onSaved?.()
+      toast.success(hasPoint ? 'تم تحديث موقع الولد.' : 'تم تسجيل موقع البيت.')
+      onSaved?.({ latitude: saved?.latitude ?? latitude, longitude: saved?.longitude ?? longitude })
     } catch (error) {
       toast.error(error.message || 'فشل تحديث الموقع.')
     } finally {
@@ -28,23 +35,34 @@ export function BoyLocationActions({ boy, onSaved }) {
     }
   }
 
+  const onPinClick = () => {
+    if (hasPoint) setExpanded((open) => !open)
+    else updateLocation()
+  }
+
   return (
     <span className="boy-location-actions">
       <IconButton
         icon={<Icon name="pin" size={16} className={hasPoint ? 'loc-icon--set' : 'loc-icon--empty'} />}
-        label={hasPoint ? 'خيارات الموقع' : 'تسجيل موقع الولد'}
-        aria-expanded={expanded}
-        onClick={() => setExpanded((open) => !open)}
+        label={
+          saving
+            ? 'جارٍ تحديد الموقع...'
+            : hasPoint
+              ? 'خيارات الموقع'
+              : 'تسجيل موقع الولد'
+        }
+        aria-expanded={hasPoint ? expanded : undefined}
+        disabled={saving}
+        onClick={onPinClick}
       />
-      {expanded && (
+      {expanded && hasPoint && (
         <span className="boy-location-actions__menu">
           <IconButton
             icon={<Icon name="eye" size={15} />}
-            label={hasPoint ? 'عرض الموقع على خرائط جوجل' : 'لا يوجد موقع لعرضه'}
-            disabled={!hasPoint}
-            onClick={() => {
-              if (hasPoint) window.open(mapsUrl(boy.latitude, boy.longitude), '_blank', 'noopener,noreferrer')
-            }}
+            label="عرض الموقع على خرائط جوجل"
+            onClick={() =>
+              window.open(mapsUrl(boy.latitude, boy.longitude), '_blank', 'noopener,noreferrer')
+            }
           />
           <IconButton
             icon={<Icon name="refresh" size={15} />}

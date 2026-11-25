@@ -44,7 +44,7 @@ export function useBoysList() {
 
   const debounced = useDebounced(search, 220)
 
-  const { data: boys, loading, error, refetch } = useQuery(
+  const { data: boys, loading, error, refetch, setData } = useQuery(
     () => {
       if (stageIds.length) {
         return Promise.all(stageIds.map((id) => BoyAPI.list({ class_id: id }))).then((lists) =>
@@ -68,6 +68,11 @@ export function useBoysList() {
   const reload = () => {
     refetch()
     setDupsVersion((v) => v + 1)
+  }
+
+  /** Patch one row in place — used after a GPS capture so the pin flips at once. */
+  const patchBoy = (id, patch) => {
+    setData((list) => (list || []).map((boy) => (boy.id === id ? { ...boy, ...patch } : boy)))
   }
 
   const rows = useMemo(() => {
@@ -142,6 +147,7 @@ export function useBoysList() {
     setDupsOpen,
     dupsVersion,
     reload,
+    patchBoy,
     boys,
     loading,
     error,
