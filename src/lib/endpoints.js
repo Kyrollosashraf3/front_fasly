@@ -96,6 +96,22 @@ export const TripAPI = {
   remove: (id) => api.del(`/trips/${id}`),
 }
 
+export const ServantTripAPI = {
+  list: (params) => api.get('/servant-trips', params),
+  get: (id) => api.get(`/servant-trips/${id}`),
+  create: (body) => api.post('/servant-trips', body),
+  update: (id, body) => api.patch(`/servant-trips/${id}`, body),
+  remove: (id) => api.del(`/servant-trips/${id}`),
+}
+
+export const ServantTripSubscriptionAPI = {
+  getForTrip: (id) => api.get(`/servant-trip-subscriptions/trip/${id}`),
+  summary: (id) => api.get(`/servant-trip-subscriptions/trip/${id}/summary`),
+  create: (body) => api.post('/servant-trip-subscriptions', body),
+  update: (id, body) => api.patch(`/servant-trip-subscriptions/${id}`, body),
+  remove: (id) => api.del(`/servant-trip-subscriptions/${id}`),
+}
+
 
 /* -------------------------------------------------------- subscriptions */
 export const SubscriptionAPI = {

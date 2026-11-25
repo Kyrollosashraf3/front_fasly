@@ -8,6 +8,7 @@ import HomePage from '../features/home/HomePage'
 import ClassesPage from '../features/classes/ClassesPage'
 import MyTripPage from '../features/myTrip/MyTripPage'
 import TripActionsPage from '../features/myTrip/TripActionsPage'
+import ServantTripsPage from '../features/servantTrips/ServantTripsPage'
 import TasksPage from '../features/tasks/TasksPage'
 import TaskActionsPage from '../features/tasks/TaskActionsPage'
 import ClassOverviewPage from '../features/classes/ClassOverviewPage'
@@ -165,6 +166,8 @@ export function AppRoutes() {
               </RoleGuard>
             }
           />
+          <Route path="servant-trips" element={<RoleGuard allow={(c, u) => c.manageServantTrips(u)}><ServantTripsPage /></RoleGuard>} />
+          <Route path="servant-trips/:tripId" element={<RoleGuard allow={(c, u) => c.manageServantTrips(u)}><ServantTripsPage /></RoleGuard>} />
           <Route
             path="tasks"
             element={

@@ -26,6 +26,9 @@ export function rootLinks({ user, isBoy, can, classes = [] }) {
     if (can.manageTrips(user)) {
       links.push({ to: '/myTrip', icon: 'calendar', label: 'رحلتي' })
     }
+    if (can.manageServantTrips(user)) {
+      links.push({ to: '/servant-trips', icon: 'servant', label: 'رحلات الخدام' })
+    }
     links.push({ to: '/tasks', icon: 'trophy', label: 'المسابقات' })
     links.push({ to: '/reveal', icon: 'sparkles', label: 'اكشفلي' })
     links.push({ to: '/birthdays', icon: 'gift', label: 'أعياد الميلاد' })

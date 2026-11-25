@@ -119,6 +119,9 @@ export const can = {
    * add a trip for his own class; only the super admin may pick another class. */
   manageTrips: (user) => roleOf(user) !== ROLES.USER,
 
+  /** Church-wide servant trips are limited to managers. */
+  manageServantTrips: (user) => isManager(user),
+
   /** Open the competitions module at all (a boy never does). */
   seeTasks: (user) => roleOf(user) !== ROLES.USER,
 
