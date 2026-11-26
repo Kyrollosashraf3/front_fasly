@@ -1,19 +1,32 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Button, IconButton } from '../../components/ui/Button'
-import { Badge } from '../../components/ui/Badge'
-import { Field, Input, Select, Textarea } from '../../components/ui/Field'
-import { Icon } from '../../components/ui/Icon'
-import { Modal } from '../../components/ui/Modal'
-import { EmptyState, ErrorState, Loading } from '../../components/ui/States'
-import { Table } from '../../components/ui/Table'
-import { useAuth } from '../../context/AuthContext'
-import { useModal } from '../../context/ModalContext'
-import { usePageTitle } from '../../context/TitleContext'
-import { useToast } from '../../context/ToastContext'
-import { ServantTripAPI, ServantTripSubscriptionAPI } from '../../lib/endpoints'
-import { formatDate, num, todayISO } from '../../lib/format'
+import { Button, IconButton } from '../../../../../copilot-worktrees/front_fasly/kyrollosashraf3-miniature-succotash/src/components/ui/Button'
+import { Field, Input, Select, Textarea } from '../../../../../copilot-worktrees/front_fasly/kyrollosashraf3-miniature-succotash/src/components/ui/Field'
+import { Icon } from '../../../../../copilot-worktrees/front_fasly/kyrollosashraf3-miniature-succotash/src/components/ui/Icon'
+import { Modal } from '../../../../../copilot-worktrees/front_fasly/kyrollosashraf3-miniature-succotash/src/components/ui/Modal'
+import { EmptyState, ErrorState, Loading } from '../../../../../copilot-worktrees/front_fasly/kyrollosashraf3-miniature-succotash/src/components/ui/States'
+import { useAuth } from '../../../../../copilot-worktrees/front_fasly/kyrollosashraf3-miniature-succotash/src/context/AuthContext'
+import { useModal } from '../../../../../copilot-worktrees/front_fasly/kyrollosashraf3-miniature-succotash/src/context/ModalContext'
+import { usePageTitle } from '../../../../../copilot-worktrees/front_fasly/kyrollosashraf3-miniature-succotash/src/context/TitleContext'
+import { useToast } from '../../../../../copilot-worktrees/front_fasly/kyrollosashraf3-miniature-succotash/src/context/ToastContext'
+import { ServantTripAPI, ServantTripSubscriptionAPI } from '../../../../../copilot-worktrees/front_fasly/kyrollosashraf3-miniature-succotash/src/lib/endpoints'
+import { formatDate, num, todayISO } from '../../../../../copilot-worktrees/front_fasly/kyrollosashraf3-miniature-succotash/src/lib/format'
+import {
+  ServantAccount,
+  ServantAccountStatement,
+  ServantTripAnalysis,
+  ServantTripStatus,
+} from './ServantTripReports'
+import '../myTrip/myTrip.css'
 import './servantTrips.css'
+
+const ACTIONS = [
+  { key: 'register', label: 'تسجيل اشتراك', hint: 'أضف دفعة لخادم', icon: 'plus' },
+  { key: 'analysis', label: 'اشتراكات', hint: 'من دفع وكم بقي عليه', icon: 'list' },
+  { key: 'status', label: 'حالة الرحلة', hint: 'المتوقع مقابل المحصّل', icon: 'chart' },
+  { key: 'account', label: 'حساب خادم', hint: 'دفعات خادم واحد وتاريخها', icon: 'servant' },
+  { key: 'statement', label: 'كشف حساب', hint: 'مجموع ما استلمه كل خادم', icon: 'servant' },
+]
 
 export default function ServantTripsPage() {
   const { tripId } = useParams()
@@ -27,18 +40,14 @@ export default function ServantTripsPage() {
   const [summary, setSummary] = useState([])
   const [payments, setPayments] = useState([])
   const [dialog, setDialog] = useState(null)
+  const [view, setView] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const latestRequest = useRef(0)
   const manager = can.manageServantTrips(user)
   usePageTitle(trip?.name || 'رحلات الخدام')
 
   const load = useCallback(async () => {
-    // Only the newest request may write state: a slow, older one is ignored.
-    const requestId = ++latestRequest.current
-    const isStale = () => requestId !== latestRequest.current
     setLoading(true)
-    setError(null)
     try {
       if (tripId) {
         const [item, rows, ledger] = await Promise.all([
@@ -46,32 +55,19 @@ export default function ServantTripsPage() {
           ServantTripSubscriptionAPI.summary(tripId),
           ServantTripSubscriptionAPI.getForTrip(tripId),
         ])
-        if (isStale()) return
-        // Without this check a wrong response leaves the page loading forever.
-        if (String(item?.id) !== tripId) {
-          console.error(`GET /servant-trips/${tripId} returned an unexpected response:`, item)
-          throw new Error('رد السيرفر لا يحتوي على بيانات الرحلة المطلوبة.')
-        }
         setTrip(item)
         setSummary(Array.isArray(rows) ? rows : [])
         setPayments(Array.isArray(ledger) ? ledger : [])
       } else {
         const rows = await ServantTripAPI.list({ status })
-        if (isStale()) return
         setTrips(Array.isArray(rows) ? rows : [])
         setTrip(null)
       }
-    } catch (err) { if (!isStale()) setError(err) }
-    finally { if (!isStale()) setLoading(false) }
+      setError(null)
+    } catch (err) { setError(err) }
+    finally { setLoading(false) }
   }, [tripId, status])
   useEffect(() => { load() }, [load])
-
-  const totals = useMemo(() => {
-    const registered = summary.filter((row) => row.registered).length
-    const collected = summary.reduce((sum, row) => sum + (row.total_paid || 0), 0)
-    const expected = registered * (trip?.cost || 0)
-    return { registered, collected, expected, remaining: Math.max(0, expected - collected) }
-  }, [summary, trip?.cost])
 
   const saveTrip = async (data, original) => {
     try {
@@ -110,26 +106,8 @@ export default function ServantTripsPage() {
     } catch (err) { toast.error(err) }
   }, [load, modal, toast])
 
-  const summaryColumns = useMemo(() => [
-    { key: 'teacher_name', label: 'الخادم', mobile: 'الخادم' },
-    { key: 'registered', label: 'الحالة', mobile: 'الحالة', render: (row) => <Badge kind={row.registered ? 'green' : 'neutral'}>{row.registered ? 'مشترك' : 'لم يشترك'}</Badge> },
-    { key: 'total_paid', label: 'المدفوع', mobile: 'المدفوع', render: (row) => `${num(row.total_paid)} ج` },
-    { key: 'remaining', label: 'الباقي', mobile: 'الباقي', render: (row) => `${num(Math.max(0, row.remaining))} ج` },
-  ], [])
-  const paymentColumns = useMemo(() => [
-    { key: 'teacher_name', label: 'الخادم', mobile: 'الخادم' },
-    { key: 'type', label: 'الحركة', mobile: 'الحركة', render: (row) => row.type === 'recover' ? 'استرداد' : 'دفع' },
-    { key: 'value', label: 'المبلغ', mobile: 'المبلغ', render: (row) => `${num(row.value)} ج` },
-    { key: 'date', label: 'التاريخ', mobile: 'التاريخ', render: (row) => formatDate(row.date || row.created_at, { withDay: false }) },
-    { key: 'created_by_name', label: 'سجله', mobile: 'سجله' },
-    { key: 'actions', label: 'إجراءات', sortable: false, render: (row) => <span className="servant-trips__actions"><IconButton icon={<Icon name="edit" size={15} />} label="تعديل" onClick={() => setDialog({ payment: row })} /><IconButton danger icon={<Icon name="trash" size={15} />} label="حذف" onClick={() => removePayment(row)} /></span> },
-  ], [removePayment])
-
   if (loading) return <Loading label="جارٍ تحميل رحلات الخدام..." />
-  if (error) return <>
-    {tripId && <Button variant="ghost" onClick={() => navigate('/servant-trips')}><Icon name="chevronStart" size={15} /> رحلات الخدام</Button>}
-    <ErrorState error={error} onRetry={load} />
-  </>
+  if (error) return <ErrorState error={error} onRetry={load} />
   if (tripId && String(trip?.id) !== tripId) {
     return <Loading label="جارٍ تحميل بيانات الرحلة..." />
   }
@@ -144,11 +122,66 @@ export default function ServantTripsPage() {
     </>
   }
 
+  const action = ACTIONS.find((item) => item.key === view)
+
   return <>
-    <div className="page-head servant-trips__head"><div><Button variant="ghost" onClick={() => navigate('/servant-trips')}><Icon name="chevronStart" size={15} /> رحلات الخدام</Button><div className="page-head__sub">{trip.name} — {num(trip.cost)} جنيه لكل خادم</div></div><div className="servant-trips__actions"><Button variant="primary" icon={<Icon name="plus" size={16} />} onClick={() => setDialog({ payment: null })}>تسجيل اشتراك</Button><Button variant="secondary" icon={<Icon name="edit" size={15} />} onClick={() => setDialog({ trip })}>تعديل الرحلة</Button></div></div>
-    <div className="servant-trips__stats"><div><strong>{totals.registered}/{summary.length}</strong><span>خدام مشتركين</span></div><div><strong>{num(totals.expected)} ج</strong><span>المتوقع</span></div><div><strong>{num(totals.collected)} ج</strong><span>المحصّل</span></div><div><strong>{num(totals.remaining)} ج</strong><span>الباقي</span></div></div>
-    <section className="servant-trips__section"><h2>اشتراكات الخدام</h2>{summary.length ? <Table columns={summaryColumns} rows={summary} rowKey={(row) => row.teacher_id} stackOnMobile /> : <EmptyState title="لا يوجد خدام" message="لا يوجد خدام مسجلون في الكنيسة." />}</section>
-    <section className="servant-trips__section"><h2>حركات الدفع والاسترداد</h2>{payments.length ? <Table columns={paymentColumns} rows={payments} rowKey={(row) => row.id} stackOnMobile compact /> : <EmptyState icon="inbox" title="لا توجد حركات" message="سجّل أول دفعة أو استرداد." />}</section>
+    <div className="page-head servant-trips__head">
+      <div>
+        <Button variant="ghost" onClick={() => navigate('/servant-trips')}>
+          <Icon name="chevronStart" size={15} /> رحلات الخدام
+        </Button>
+      </div>
+      <Button variant="secondary" icon={<Icon name="edit" size={15} />} onClick={() => setDialog({ trip })}>
+        تعديل الرحلة
+      </Button>
+    </div>
+    <div className="mytrip__detail">
+      <div className="mytrip__detail-cost">
+        <span>قيمة اشتراك الرحلة</span>
+        <strong>{num(trip.cost)} جنيه</strong>
+      </div>
+      <div className="mytrip__actions mytrip__actions--page">
+        {ACTIONS.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            className="mytrip__action"
+            onClick={() => item.key === 'register' ? setDialog({ payment: null }) : setView(item.key)}
+          >
+            <span className="mytrip__action-icon">
+              <Icon name={item.icon} size={20} />
+            </span>
+            <span className="mytrip__action-text">
+              <strong>{item.label}</strong>
+              <span>{item.hint}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+    {action && (
+      <Modal
+        open
+        title={action.label}
+        sub={trip.name}
+        size="lg"
+        onClose={() => setView(null)}
+        footer={<Button variant="secondary" onClick={() => setView(null)}>إغلاق</Button>}
+      >
+        {action.key === 'analysis' && <ServantTripAnalysis rows={summary} />}
+        {action.key === 'status' && <ServantTripStatus rows={summary} tripCost={trip.cost} />}
+        {action.key === 'account' && (
+          <ServantAccount rows={summary} payments={payments} tripCost={trip.cost} />
+        )}
+        {action.key === 'statement' && (
+          <ServantAccountStatement
+            payments={payments}
+            onEdit={(payment) => setDialog({ payment })}
+            onRemove={removePayment}
+          />
+        )}
+      </Modal>
+    )}
     {dialog?.trip && <TripForm trip={dialog.trip} onClose={() => setDialog(null)} onSave={saveTrip} onDelete={removeTrip} />}
     {dialog && Object.hasOwn(dialog, 'payment') && <PaymentForm trip={trip} summary={summary} payment={dialog.payment} onClose={() => setDialog(null)} onSave={savePayment} />}
   </>
