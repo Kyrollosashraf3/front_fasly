@@ -10,6 +10,9 @@ export function FollowUpToolbar({ sheet, multi, classes, scopeClassId }) {
     data,
     teacherId,
     setTeacherId,
+    zone,
+    setZone,
+    zones,
     date,
     changeDate,
     changeClass,
@@ -44,6 +47,25 @@ export function FollowUpToolbar({ sheet, multi, classes, scopeClassId }) {
           {(data?.teachers || []).map((t) => (
             <option key={t.id} value={t.id}>
               {t.teacher_name}
+            </option>
+          ))}
+        </Select>
+      </label>
+
+      <label className="row small bold" style={{ gap: 8 }}>
+        <Select
+          value={zone}
+          onChange={(e) => setZone(e.target.value)}
+          className="select--plain"
+          style={{ minWidth: 150 }}
+          aria-label="اختيار المنطقة"
+          searchable
+          searchPlaceholder="ابحث بالمنطقة..."
+        >
+          <option value="">كل المناطق</option>
+          {zones.map((value) => (
+            <option key={value} value={value}>
+              {value}
             </option>
           ))}
         </Select>

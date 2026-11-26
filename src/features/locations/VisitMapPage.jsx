@@ -176,18 +176,20 @@ export default function VisitMapPage() {
   const zones = useMemo(
     () => [
       ...new Set(
-        records
-          .flatMap((person) => [
-            person.zone,
-            ...(person.address || '')
-              .split(/[،,]/)
-              .map((part) => part.trim())
-              .filter((part) => part && !/^(عمارة|منزل|رقم)/.test(part)),
-          ])
-          .filter(Boolean),
+        records.flatMap((person) =>
+          personType === 'boys'
+            ? [String(person.zone ?? '').trim()]
+            : [
+                String(person.zone ?? '').trim(),
+                ...(person.address || '')
+                  .split(/[،,]/)
+                  .map((part) => part.trim())
+                  .filter((part) => part && !/^(عمارة|منزل|رقم)/.test(part)),
+              ],
+        ).filter(Boolean),
       ),
     ].sort(),
-    [records],
+    [records, personType],
   )
   const addressSuggestions = useMemo(() => {
     const query = filters.address.trim().toLocaleLowerCase()
@@ -448,7 +450,7 @@ export default function VisitMapPage() {
             <Field label={`بحث باسم ${personLabel}`}>
               <Input value={filters.name} onChange={setFilter('name')} placeholder="اكتب جزءًا من الاسم..." />
             </Field>
-            <Field label="المنطقة / الشارع">
+            <Field label={personType === 'boys' ? 'المنطقة' : 'المنطقة / الشارع'}>
               <Select value={filters.zone} onChange={setFilter('zone')}>
                 <option value="">كل المناطق</option>
                 {zones.map((zone) => <option key={zone} value={zone}>{zone}</option>)}

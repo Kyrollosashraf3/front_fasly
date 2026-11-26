@@ -24,6 +24,7 @@ export function useFollowUpSheet({
 
   const [date, setDate] = useState(todayISO())
   const [teacherId, setTeacherId] = useState('')
+  const [zone, setZone] = useState('')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('all')
   const [saving, setSaving] = useState(false)
@@ -50,6 +51,17 @@ export function useFollowUpSheet({
     () => rosterFor(data?.boys, data?.groups, teacherId),
     [data, teacherId],
   )
+  const zones = useMemo(
+    () =>
+      [...new Set((roster || []).map((boy) => String(boy.zone ?? '').trim()).filter(Boolean))].sort(
+        (a, b) => a.localeCompare(b, 'ar'),
+      ),
+    [roster],
+  )
+  const zoneRoster = useMemo(
+    () => (zone ? roster.filter((boy) => String(boy.zone ?? '').trim() === zone) : roster),
+    [roster, zone],
+  )
 
   const groupOwnerByBoy = useMemo(() => groupOwnerMap(data?.groups), [data])
 
@@ -60,16 +72,16 @@ export function useFollowUpSheet({
   const countByBoy = useMemo(() => logCountByBoy(data?.existing), [data])
 
   const rows = useMemo(
-    () => filterRoster(roster, debounced, status, followedByBoy),
-    [roster, debounced, status, followedByBoy],
+    () => filterRoster(zoneRoster, debounced, status, followedByBoy),
+    [zoneRoster, debounced, status, followedByBoy],
   )
 
   const counts = useMemo(
     () => ({
-      done: roster.filter((b) => followedByBoy.has(b.id)).length,
-      total: roster.length,
+      done: zoneRoster.filter((b) => followedByBoy.has(b.id)).length,
+      total: zoneRoster.length,
     }),
-    [roster, followedByBoy],
+    [zoneRoster, followedByBoy],
   )
 
   const nameOfTeacher = (id) =>
@@ -138,12 +150,16 @@ export function useFollowUpSheet({
     if (!next || next === classId) return
     setPicked(next)
     setTeacherId('')
+    setZone('')
   }
 
   return {
     date,
     teacherId,
     setTeacherId,
+    zone,
+    setZone,
+    zones,
     search,
     setSearch,
     status,
