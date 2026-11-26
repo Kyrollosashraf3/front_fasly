@@ -19,6 +19,8 @@ const apiPrefixes = [
   '/groups',
   '/dashboard',
   '/trips',
+  '/servant-trips',
+  '/servant-trip-subscriptions',
   '/subscriptions',
   '/tasks',
   '/task-values',
