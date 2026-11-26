@@ -116,6 +116,9 @@ export default function ServantTripsPage() {
 
   if (loading) return <Loading label="جارٍ تحميل رحلات الخدام..." />
   if (error) return <ErrorState error={error} onRetry={load} />
+  if (tripId && String(trip?.id) !== tripId) {
+    return <Loading label="جارٍ تحميل بيانات الرحلة..." />
+  }
 
   if (!tripId) {
     const inactive = status === 'inactive'
