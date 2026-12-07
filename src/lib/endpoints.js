@@ -568,14 +568,18 @@ export const AttendAPI = {
     })
     return (rows || []).map(attendRow)
   },
-  /** One call for the whole sheet; each line is an assignment id. */
+  /**
+   * One call for the whole sheet; each line is an assignment id.
+   * The two flags are TRUE or NULL - an unticked fact is not sent as ``false``,
+   * and a boy with nothing ticked has no line at all.
+   */
   saveBulk: ({ date, items }) =>
     api.post('/attendance/bulk', {
       date,
       items: (items || []).map((item) => ({
         [WIRE.assignment]: item.assignmentId,
-        present: Boolean(item.present),
-        liturgy: Boolean(item.liturgy),
+        present: item.present ? true : null,
+        liturgy: item.liturgy ? true : null,
         note: item.note || null,
       })),
     }),
@@ -654,15 +658,16 @@ export const CheckAPI = {
     })
     return (rows || []).map(checkRow)
   },
+  // Every flag is TRUE or NULL: only what the servant actually did is sent.
   create: (body) =>
     api.post('/teacher-checks', {
       [WIRE.teacherAssignment]: body.teacherAssignmentId,
       [WIRE.teacherAssignmentNew]: body.teacherAssignmentId,
-      attend: Boolean(body.attend),
-      prepare: Boolean(body.prepare),
-      liturgy: Boolean(body.liturgy),
-      follow: Boolean(body.follow),
-      teachers_meeting: Boolean(body.teachersMeeting),
+      attend: body.attend ? true : null,
+      prepare: body.prepare ? true : null,
+      liturgy: body.liturgy ? true : null,
+      follow: body.follow ? true : null,
+      teachers_meeting: body.teachersMeeting ? true : null,
       date: body.date,
       note: body.note,
     }),
@@ -672,11 +677,11 @@ export const CheckAPI = {
       items: (items || []).map((item) => ({
         [WIRE.teacherAssignment]: item.teacherAssignmentId,
         [WIRE.teacherAssignmentNew]: item.teacherAssignmentId,
-        attend: Boolean(item.attend),
-        prepare: Boolean(item.prepare),
-        liturgy: Boolean(item.liturgy),
-        follow: Boolean(item.follow),
-        teachers_meeting: Boolean(item.teachersMeeting),
+        attend: item.attend ? true : null,
+        prepare: item.prepare ? true : null,
+        liturgy: item.liturgy ? true : null,
+        follow: item.follow ? true : null,
+        teachers_meeting: item.teachersMeeting ? true : null,
         note: item.note || null,
       })),
     }),

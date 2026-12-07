@@ -19,7 +19,7 @@ export function useRowEdit({ getMark, serverById, setMarks, setEditing, refetch,
     if (mark.present) {
       await AttendAPI.update(record.id, {
         present: true,
-        liturgy: Boolean(mark.liturgy),
+        liturgy: mark.liturgy ? true : null,
         note: mark.note || null,
       })
     } else {

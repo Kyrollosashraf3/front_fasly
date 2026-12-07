@@ -283,6 +283,86 @@
   color: var(--danger);
 }
 
+/* ----------------------------------------------------- remaining people */
+/* The class's boys / servants who are not in this team yet: one click and
+   they are in, the same board the follow-up groups use. */
+.teams__pool {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border);
+}
+
+.teams__pool-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.teams__pool-name {
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.teams__pool-count {
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-soft);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.teams__pool-hint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.teams__candidates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.teams__candidate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border: 1px dashed var(--surface-border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-soft);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+
+.teams__candidate:hover:not(:disabled),
+.teams__candidate:focus-visible {
+  border-color: var(--navy, #1e2a4a);
+  background: var(--surface);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.teams__candidate:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.teams__candidate-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .teams__form {
   display: flex;
   flex-direction: column;

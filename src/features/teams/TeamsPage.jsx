@@ -193,7 +193,7 @@ export default function TeamsPage() {
                 memberQuery
                   ? 'مفيش عضو مطابق للبحث.'
                   : canWrite
-                    ? 'ضيف أعضاء من القائمة فوق عشان يبقوا في الفريق.'
+                    ? 'دوس على أي اسم من «باقي الفصل» تحت عشان يبقى في الفريق.'
                     : 'الأعضاء اللي الأمين يضيفهم هيتعرضوا هنا.'
               }
             />
@@ -222,6 +222,49 @@ export default function TeamsPage() {
                 </li>
               ))}
             </ul>
+          )}
+
+          {canWrite && (
+            <section className="teams__pool">
+              <div className="teams__pool-head">
+                <span className="teams__pool-name">
+                  {memberType === 'teacher'
+                    ? 'خدام الفصل الباقيين'
+                    : 'أولاد الفصل الباقيين'}
+                </span>
+                <span className="teams__pool-count">{candidates.length}</span>
+              </div>
+
+              {candidates.length ? (
+                <>
+                  <p className="teams__pool-hint">
+                    دوس على أي اسم عشان ينزل الفريق على طول.
+                  </p>
+                  <div className="teams__candidates">
+                    {candidates.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        className="teams__candidate"
+                        aria-label={`إضافة ${option.label} للفريق`}
+                        title={`إضافة ${option.label} للفريق`}
+                        disabled={busyId != null}
+                        onClick={() => addMember(selectedTeam, option.value)}
+                      >
+                        <span className="teams__candidate-name">{option.label}</span>
+                        <Icon name="plus" size={13} />
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <p className="teams__pool-hint">
+                  {memberType === 'teacher'
+                    ? 'كل خدام الفصل في الفريق.'
+                    : 'كل أولاد الفصل في الفريق.'}
+                </p>
+              )}
+            </section>
           )}
         </section>
 

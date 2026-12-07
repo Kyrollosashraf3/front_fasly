@@ -92,7 +92,7 @@ export function makeupBatches(makeup, previousAbsent) {
     if (!day) continue
     const key = String(day)
     if (!batches.has(key)) batches.set(key, [])
-    batches.get(key).push({ assignmentId, present: true, liturgy: false })
+    batches.get(key).push({ assignmentId, present: true, liturgy: null })
   }
   return [...batches.entries()].map(([day, items]) => ({ date: day, items }))
 }
@@ -104,7 +104,7 @@ export function saveItems(boys, isSaved, getMark) {
     .map((b) => ({
       assignmentId: b.assignmentId,
       present: true,
-      liturgy: Boolean(getMark(b.assignmentId).liturgy),
+      liturgy: getMark(b.assignmentId).liturgy ? true : null,
       note: getMark(b.assignmentId).note || null,
     }))
 }

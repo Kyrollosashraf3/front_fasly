@@ -98,14 +98,15 @@ export function useTeacherCheckSheet({ classId, setPicked, canWrite }) {
   const save = async () => {
     setSaving(true)
     try {
-      await CheckAPI.saveBulk({
-        date,
-        items: (data?.teachers || []).map((t) => ({
-          teacherAssignmentId: t.assignmentId,
-          ...getMark(t.assignmentId),
-          note: getMark(t.assignmentId).note || null,
-        })),
-      })
+      // Every servant is sent so clearing his last tick removes his row; the
+      // API stores TRUE or NULL only, and a line with nothing ticked is
+      // dropped instead of being saved as "absent".
+      const items = (data?.teachers || []).map((t) => ({
+        teacherAssignmentId: t.assignmentId,
+        ...getMark(t.assignmentId),
+        note: getMark(t.assignmentId).note || null,
+      }))
+      if (items.length) await CheckAPI.saveBulk({ date, items })
       toast.success(`تم حفظ متابعة ${formatDate(date)}.`)
       await refetch()
       return true
