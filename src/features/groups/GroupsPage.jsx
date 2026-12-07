@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePageTitle } from '../../context/TitleContext'
 import { useToast } from '../../context/ToastContext'
+import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { Modal } from '../../components/ui/Modal'
 import { SearchInput } from '../../components/ui/Field'
@@ -8,6 +9,7 @@ import { SearchSelect } from '../../components/ui/SearchSelect'
 import { FileMenu } from '../../components/ui/FileMenu'
 import { ImportResult } from '../../components/ui/ImportResult'
 import { ErrorState, SkeletonRows } from '../../components/ui/States'
+import { Table } from '../../components/ui/Table'
 import { GroupAPI } from '../../lib/endpoints'
 import { useGroups } from './useGroups'
 import './groups.css'
@@ -22,7 +24,7 @@ import './groups.css'
  * Bottom: the boys with no group — clicking one adds him to the open servant.
  */
 export default function GroupsPage() {
-  usePageTitle('المجموعات')
+  usePageTitle('مجموعة افتقاد')
 
   const toast = useToast()
 
@@ -45,6 +47,7 @@ export default function GroupsPage() {
   } = useGroups()
 
   const [query, setQuery] = useState('')
+  const [tableView, setTableView] = useState(false)
   const [moving, setMoving] = useState(null)
   const [foundId, setFoundId] = useState(null)
   const [importResult, setImportResult] = useState(null)
@@ -119,6 +122,24 @@ export default function GroupsPage() {
     }
   }
 
+  // One row per boy for the table view: his name and every servant holding him.
+  const tableRows = useMemo(() => {
+    const byBoy = new Map()
+    for (const servant of servants) {
+      for (const boy of servant.boys) {
+        const row = byBoy.get(boy.assignmentId) || { boy, groups: [] }
+        row.groups.push({ id: servant.id, name: servant.name })
+        byBoy.set(boy.assignmentId, row)
+      }
+    }
+    for (const boy of unassigned) {
+      if (!byBoy.has(boy.assignmentId)) byBoy.set(boy.assignmentId, { boy, groups: [] })
+    }
+    return [...byBoy.values()].sort((a, b) =>
+      a.boy.fullName.localeCompare(b.boy.fullName, 'ar'),
+    )
+  }, [servants, unassigned])
+
   const closeMove = () => setMoving(null)
 
   const moveTo = async (teacherId) => {
@@ -187,12 +208,81 @@ export default function GroupsPage() {
           </select>
         )}
         <FileMenu items={excelItems} />
+        <Button
+          variant={tableView ? 'primary' : 'secondary'}
+          size="sm"
+          icon={<Icon name={tableView ? 'groups' : 'list'} size={15} />}
+          onClick={() => setTableView((value) => !value)}
+        >
+          {tableView ? 'عرض المجموعات' : 'عرض كجدول'}
+        </Button>
       </div>
 
       {!data && !error ? (
         <SkeletonRows rows={5} cols={3} />
       ) : error ? (
         <ErrorState error={error} onRetry={refetch} />
+      ) : tableView ? (
+        <div className="groups-table">
+          {tableRows.length === 0 ? (
+            <p className="groups-hint">مفيش أولاد في الفصل ده.</p>
+          ) : (
+            <Table
+              columns={[
+                {
+                  key: 'boy',
+                  label: 'اسم الولد',
+                  render: (row) => (
+                    <span className="groups-table__boy">{row.boy.fullName}</span>
+                  ),
+                },
+                {
+                  key: 'groups',
+                  label: 'الخادم المسؤول',
+                  sortable: false,
+                  render: (row) => (
+                    <span className="groups-table__picks">
+                      {row.groups.length === 0 && (
+                        <span className="groups-table__none">بدون مجموعة</span>
+                      )}
+                      {row.groups.map((group) => (
+                        <span key={group.id} className="groups-table__pick">
+                          {group.name}
+                          {canWrite && (
+                            <button
+                              type="button"
+                              className="groups-table__x"
+                              aria-label={`إزالة ${row.boy.fullName} من مجموعة ${group.name}`}
+                              disabled={busyId === row.boy.assignmentId}
+                              onClick={() => remove(row.boy, group.id)}
+                            >
+                              ✕
+                            </button>
+                          )}
+                        </span>
+                      ))}
+                      {canWrite && (
+                        <button
+                          type="button"
+                          className="groups-table__add"
+                          aria-label={`إضافة ${row.boy.fullName} لخادم تاني`}
+                          title="إضافة خادم تاني (مجموعة إضافية)"
+                          disabled={busyId === row.boy.assignmentId}
+                          onClick={() => setMoving(row.boy)}
+                        >
+                          <Icon name="plus" size={13} />
+                        </button>
+                      )}
+                    </span>
+                  ),
+                },
+              ]}
+              rows={tableRows}
+              rowKey={(row) => row.boy.assignmentId}
+              stackOnMobile
+            />
+          )}
+        </div>
       ) : (
         <>
           <div className="groups-servants">
@@ -251,7 +341,7 @@ export default function GroupsPage() {
                               className="groups-boy__btn groups-boy__btn--danger"
                               aria-label={`إزالة ${b.fullName} من المجموعة دي`}
                               title="إزالة من المجموعة دي"
-                              onClick={() => remove(b)}
+                              onClick={() => remove(b, active.id)}
                             >
                               <Icon name="trash" size={14} />
                             </button>

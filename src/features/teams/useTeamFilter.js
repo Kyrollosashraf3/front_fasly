@@ -35,10 +35,16 @@ export function useTeamFilter(classId) {
     [teams],
   )
 
-  const memberIds = useMemo(() => {
-    if (!teamId) return null
-    return new Set((members || []).map((row) => row.assignmentId))
+  // A plain sorted array: `useQuery` keys on JSON, and a Set would always
+  // stringify to `{}` — so the array is what the pages depend on.
+  const ids = useMemo(() => {
+    if (!teamId || members == null) return null
+    return (members || [])
+      .map((row) => row.assignmentId)
+      .sort((a, b) => a - b)
   }, [teamId, members])
+
+  const memberIds = useMemo(() => (ids ? new Set(ids) : null), [ids])
 
   const active = (teams || []).find((team) => String(team.teamId) === String(teamId)) || null
 
@@ -47,6 +53,7 @@ export function useTeamFilter(classId) {
     teamId,
     setTeamId: (value) => setTeamId(value == null ? '' : String(value)),
     active,
+    ids,
     memberIds,
     /** True once a team is picked and its roster has loaded. */
     ready: Boolean(teamId) && members != null,

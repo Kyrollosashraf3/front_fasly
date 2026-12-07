@@ -28,38 +28,33 @@ export function Topbar({ onMenu }) {
       </div>
 
       <div className="topbar__center">
-        {loading ? (
-          <span className="topbar__church-loading">جاري تحميل الكنائس…</span>
-        ) : error ? (
-          <span className="topbar__church-error">خطأ في تحميل الكنائس</span>
-        ) : churches.length > 1 ? (
-          <div className="topbar__church-filter">
-            <Icon name="filter" size={14} className="topbar__church-icon" />
-            <select
-              className="topbar__church-select"
-              value={selectedChurchId ?? ''}
-              onChange={handleChurchChange}
-              aria-label="اختر الكنيسة"
-            >
-              {owner ? (
+        {/* A login is pinned to its own church by the server, so the church
+            picker is the platform owner's alone. */}
+        {owner &&
+          (loading ? (
+            <span className="topbar__church-loading">جاري تحميل الكنائس…</span>
+          ) : error ? (
+            <span className="topbar__church-error">خطأ في تحميل الكنائس</span>
+          ) : churches.length > 1 ? (
+            <div className="topbar__church-filter">
+              <Icon name="filter" size={14} className="topbar__church-icon" />
+              <select
+                className="topbar__church-select"
+                value={selectedChurchId ?? ''}
+                onChange={handleChurchChange}
+                aria-label="اختر الكنيسة"
+              >
                 <option value="">كل الكنائس</option>
-              ) : (
-                <option value="" disabled>
-                  اختر الكنيسة
-                </option>
-              )}
-              {churches.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        ) : churches.length === 1 ? (
-          <span className="topbar__church-single">
-            {churches[0].name}
-          </span>
-        ) : null}
+                {churches.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : churches.length === 1 ? (
+            <span className="topbar__church-single">{churches[0].name}</span>
+          ) : null)}
         <AssignmentPicker />
       </div>
 

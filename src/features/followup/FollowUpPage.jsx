@@ -15,6 +15,7 @@ import { FollowUpLogModal } from './FollowUpLogModal'
 import TeacherFollowUpPage from './TeacherFollowUpPage'
 import { FollowUpTypeToggle } from './FollowUpTypeToggle'
 import { useFollowUpSheet } from './useFollowUpSheet'
+import { useTeamFilter } from '../teams/useTeamFilter'
 import './followup.css'
 
 /**
@@ -57,6 +58,7 @@ function BoysFollowUpPage({ showTypeToggle, onTypeChange }) {
   const canDelete = can.writeDirectory(user)
   const canPickMentor = can.writeDirectory(user)
 
+  const teamFilter = useTeamFilter(classId)
   const sheet = useFollowUpSheet({
     classId,
     setPicked,
@@ -64,6 +66,7 @@ function BoysFollowUpPage({ showTypeToggle, onTypeChange }) {
     isBoy,
     myTeacherAssignmentId,
     canPickMentor,
+    teamIds: teamFilter.ids,
   })
   const { date, counts, roster, rows, loading, error, refetch, nameOfTeacher, followedByBoy, countByBoy } = sheet
 
@@ -113,7 +116,13 @@ function BoysFollowUpPage({ showTypeToggle, onTypeChange }) {
       </div>
 
       {showTypeToggle && <FollowUpTypeToggle value="boys" onChange={onTypeChange} />}
-      <FollowUpToolbar sheet={sheet} multi={multi} classes={classes} scopeClassId={scope.classId} />
+      <FollowUpToolbar
+        sheet={sheet}
+        multi={multi}
+        classes={classes}
+        scopeClassId={scope.classId}
+        teamFilter={teamFilter}
+      />
       <ToolbarSearch value={sheet.search} onChange={sheet.setSearch} placeholder="ابحث بالاسم..." />
 
       <div style={{ marginTop: 'var(--sp-4)' }}>

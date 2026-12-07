@@ -2,10 +2,11 @@ import { Icon } from '../../components/ui/Icon'
 import { ClassFilter } from '../../components/ui/ClassFilter'
 import { Input, SearchInput, Select } from '../../components/ui/Field'
 import { Tabs, Toolbar, ToolbarSpacer } from '../../components/ui/Toolbar'
+import { TeamFilter } from '../../components/ui/TeamFilter'
 import { todayISO } from '../../lib/format'
 
 /** Class / servant / date / search / status filters for the follow-up sheet. */
-export function FollowUpToolbar({ sheet, multi, classes, scopeClassId }) {
+export function FollowUpToolbar({ sheet, multi, classes, scopeClassId, teamFilter }) {
   const {
     data,
     teacherAssignmentId,
@@ -32,6 +33,7 @@ export function FollowUpToolbar({ sheet, multi, classes, scopeClassId }) {
           classes={classes}
         />
       )}
+      <TeamFilter filter={teamFilter} />
       <label className="row small bold" style={{ gap: 8 }}>
         <Icon name="servant" size={16} />
         <Select

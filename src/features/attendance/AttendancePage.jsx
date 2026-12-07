@@ -9,6 +9,7 @@ import { AttendanceToolbar } from './AttendanceToolbar'
 import { AttendanceList } from './AttendanceList'
 import { AttendanceSaveBar } from './AttendanceSaveBar'
 import { useAttendanceSheet } from './useAttendanceSheet'
+import { useTeamFilter } from '../teams/useTeamFilter'
 import './attendance.css'
 
 /**
@@ -40,7 +41,14 @@ export default function AttendancePage() {
   // Servants can grow their class right from the sheet while taking attendance.
   const canAdd = can.writeBoys(user) && !isBoy
 
-  const sheet = useAttendanceSheet({ classId, canWrite, canAdd, setPicked })
+  const teamFilter = useTeamFilter(classId)
+  const sheet = useAttendanceSheet({
+    classId,
+    canWrite,
+    canAdd,
+    setPicked,
+    teamIds: teamFilter.ids,
+  })
   const { date, search, setSearch, openAddBoy } = sheet
 
   return (
@@ -70,7 +78,13 @@ export default function AttendancePage() {
         </a>
       </div>
 
-      <AttendanceToolbar sheet={sheet} classId={classId} multi={multi} classes={classes} />
+      <AttendanceToolbar
+        sheet={sheet}
+        classId={classId}
+        multi={multi}
+        classes={classes}
+        teamFilter={teamFilter}
+      />
 
       {/* on the phone the toolbar scrolls away, so the search gets its own
           sticky bar that stays reachable while the list scrolls */}

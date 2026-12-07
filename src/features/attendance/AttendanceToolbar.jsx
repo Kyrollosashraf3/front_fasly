@@ -2,10 +2,11 @@ import { Icon } from '../../components/ui/Icon'
 import { ClassFilter } from '../../components/ui/ClassFilter'
 import { Input, SearchInput } from '../../components/ui/Field'
 import { Tabs, Toolbar } from '../../components/ui/Toolbar'
+import { TeamFilter } from '../../components/ui/TeamFilter'
 import { todayISO } from '../../lib/format'
 
 /** Class / date / search / gender / view filters for the Friday sheet. */
-export function AttendanceToolbar({ sheet, classId, multi, classes }) {
+export function AttendanceToolbar({ sheet, classId, multi, classes, teamFilter }) {
   const {
     date,
     changeDate,
@@ -24,6 +25,7 @@ export function AttendanceToolbar({ sheet, classId, multi, classes }) {
       {multi && (
         <ClassFilter value={classId} onChange={changeClass} classes={classes} ariaLabel="اختيار فصل الحضور" />
       )}
+      <TeamFilter filter={teamFilter} />
       <label className="row small bold" style={{ gap: 8 }}>
         <Icon name="calendar" size={16} />
         <Input

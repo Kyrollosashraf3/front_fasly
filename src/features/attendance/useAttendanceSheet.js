@@ -26,7 +26,7 @@ import {
  *   - saving a new sheet, and editing or cancelling one saved boy,
  *   - guarding navigation while ticks are still unsaved.
  */
-export function useAttendanceSheet({ classId, canWrite, setPicked }) {
+export function useAttendanceSheet({ classId, canWrite, setPicked, teamIds = null }) {
   const toast = useToast()
   const modal = useModal()
 
@@ -45,15 +45,21 @@ export function useAttendanceSheet({ classId, canWrite, setPicked }) {
 
   const debounced = useDebounced(search, 200)
 
+  // The «فريق» filter narrows the sheet to one team; no team = the whole class.
+  const teamSet = useMemo(() => (teamIds ? new Set(teamIds) : null), [teamIds])
+
   const { data, loading, error, refetch } = useQuery(
     async () => {
       const [boys, attends] = await Promise.all([
         BoyAPI.list({ class_id: classId }),
         AttendAPI.list({ class_id: classId, action_date: date }),
       ])
-      return { boys, attends }
+      return {
+        boys: teamSet ? boys.filter((boy) => teamSet.has(boy.assignmentId)) : boys,
+        attends,
+      }
     },
-    [classId, date],
+    [classId, date, teamIds],
     { enabled: Boolean(classId) },
   )
 

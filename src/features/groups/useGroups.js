@@ -78,12 +78,15 @@ export function useGroups() {
       () => `اتضاف ${boy.fullName} لمجموعة ${teacherName(teacherAssignmentId)}.`,
     )
 
-  /** Take a boy out of the open servant's group — his other groups stay. */
-  const remove = (boy) =>
+  /** Take a boy out of one servant's group — his other groups stay. */
+  const remove = (boy, teacherAssignmentId = active?.id) =>
     run(
       boy,
-      () => GroupAPI.unassign([boy.assignmentId], active?.id),
-      () => `شيلنا ${boy.fullName} من مجموعة ${active?.name || 'الخادم'}.`,
+      () => GroupAPI.unassign([boy.assignmentId], teacherAssignmentId),
+      () =>
+        `شيلنا ${boy.fullName} من مجموعة ${
+          teacherName(teacherAssignmentId) || 'الخادم'
+        }.`,
     )
 
   /** Add a boy to another servant too; the groups he is already in stay. */

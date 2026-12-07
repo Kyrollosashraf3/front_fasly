@@ -19,6 +19,7 @@ export function useFollowUpSheet({
   isBoy,
   myTeacherAssignmentId,
   canPickMentor = false,
+  teamIds = null,
 }) {
   const toast = useToast()
 
@@ -33,6 +34,9 @@ export function useFollowUpSheet({
 
   const debounced = useDebounced(search, 200)
 
+  // The «فريق» filter narrows the roster to one team; no team = the class.
+  const teamSet = useMemo(() => (teamIds ? new Set(teamIds) : null), [teamIds])
+
   const { data, loading, error, refetch } = useQuery(
     async () => {
       const [boys, teachers, groups, existing] = await Promise.all([
@@ -41,9 +45,14 @@ export function useFollowUpSheet({
         isBoy ? Promise.resolve(null) : GroupAPI.list({ class_id: classId }).catch(() => null),
         FollowUpAPI.list({ classId, date }),
       ])
-      return { boys, teachers, groups, existing }
+      return {
+        boys: teamSet ? boys.filter((boy) => teamSet.has(boy.assignmentId)) : boys,
+        teachers,
+        groups,
+        existing,
+      }
     },
-    [classId, date, isBoy],
+    [classId, date, isBoy, teamIds],
     { enabled: Boolean(classId) },
   )
 

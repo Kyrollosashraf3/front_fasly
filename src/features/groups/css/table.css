@@ -1,0 +1,72 @@
+/* ==========================================================================
+   «مجموعة افتقاد» — the table view: one row per boy, every servant holding him.
+   ========================================================================== */
+
+.groups-table {
+  padding: var(--sp-2) 0;
+}
+
+.groups-table__boy {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.groups-table__picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.groups-table__none {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.groups-table__pick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--navy-soft);
+  border: 1px solid var(--navy-line);
+  font-size: var(--text-xs);
+}
+
+.groups-table__x {
+  border: 0;
+  background: transparent;
+  padding: 0 2px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.groups-table__x:hover {
+  color: var(--danger);
+}
+
+.groups-table__add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px dashed var(--border-strong);
+  background: var(--surface);
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.groups-table__add:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.groups-table__add:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

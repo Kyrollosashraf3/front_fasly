@@ -34,7 +34,8 @@ export function rootLinks({ user, isBoy, can, classes = [], role }) {
 
   if (!isBoy) {
     links.push({ to: '/people', icon: 'groups', label: peopleLabel(user, role) })
-    links.push({ to: '/groups', icon: 'groups', label: 'المجموعات' })
+    links.push({ to: '/groups', icon: 'groups', label: 'مجموعة افتقاد' })
+    links.push({ to: '/teams', icon: 'grid', label: 'الفرق' })
     if (can.manageTrips(user)) {
       // Boy trips and servant trips are one module; the page switches between
       // them with a tab, so there is one door, not two.

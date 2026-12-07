@@ -6,6 +6,7 @@ import { ClassFilter } from '../../components/ui/ClassFilter'
 import { SearchInput } from '../../components/ui/Field'
 import { Icon } from '../../components/ui/Icon'
 import { StageSelect } from '../../components/ui/StageSelect'
+import { TeamFilter } from '../../components/ui/TeamFilter'
 import { Table } from '../../components/ui/Table'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
 import { useAuth } from '../../context/AuthContext'
@@ -17,6 +18,7 @@ import { normalizeSearch } from '../../lib/search'
 import { classesForStage, stageLabel } from '../../lib/stages'
 import { AssignmentDialog } from './AssignmentDialog'
 import { PersonImportDialog } from './PersonImportDialog'
+import { useTeamFilter } from '../teams/useTeamFilter'
 import './people.css'
 
 const FILTERS = [
@@ -105,6 +107,12 @@ export default function PeoplePage() {
     [classes, stage],
   )
 
+  // Teams belong to one class: the picker only appears once a single class is
+  // known (the chosen one, or the only class this login has).
+  const teamClassId =
+    classId || (!churchWide && classes.length === 1 ? classes[0].id : '')
+  const teamFilter = useTeamFilter(teamClassId)
+
   /** Class ids a filter choice narrows the table to (null = no class cut). */
   const classScope = useMemo(() => {
     if (!churchWide) return null
@@ -128,13 +136,21 @@ export default function PeoplePage() {
       ) {
         return false
       }
+      if (
+        teamFilter.memberIds &&
+        !person.assignments.some((row) =>
+          teamFilter.memberIds.has(row.assignmentId),
+        )
+      ) {
+        return false
+      }
       if (!needle) return true
       return (
         normalizeSearch(person.fullName).includes(needle) ||
         String(person.phone || '').includes(search.trim())
       )
     })
-  }, [people, effectiveFilter, classScope, search])
+  }, [people, effectiveFilter, classScope, teamFilter.memberIds, search])
 
   const counts = useMemo(
     () => ({
@@ -286,6 +302,7 @@ export default function PeoplePage() {
             />
           </div>
         )}
+        <TeamFilter filter={teamFilter} />
         {chips.length > 0 && (
           <div className="people__filters" role="tablist" aria-label="نوع الشخص">
             {chips.map((item) => (

@@ -18,6 +18,7 @@ import TeachersPage from '../features/teachers/TeachersPage'
 import TeacherCheckPage from '../features/checks/TeacherCheckPage'
 import FollowUpPage from '../features/followup/FollowUpPage'
 import GroupsPage from '../features/groups/GroupsPage'
+import TeamsPage from '../features/teams/TeamsPage'
 import RevealPage from '../features/reveal/RevealPage'
 import ProfilePage from '../features/profile/ProfilePage'
 import BoysDashboard from '../features/dashboard/BoysDashboard'
@@ -49,6 +50,15 @@ export function AppRoutes() {
             element={
               <RoleGuard allow={(c, u) => c.seeGroups(u)}>
                 <GroupsPage />
+              </RoleGuard>
+            }
+          />
+
+          <Route
+            path="teams"
+            element={
+              <RoleGuard allow={(c, u) => c.seeTeams(u)}>
+                <TeamsPage />
               </RoleGuard>
             }
           />

@@ -5,17 +5,20 @@ import { useQuery } from '../../hooks'
 import { DirectoryAPI, TeamAPI, TeamMemberAPI } from '../../lib/endpoints'
 
 /**
- * Teams page state: the class's teams, who is in each, and the mutations.
+ * «الفرق» page state: the class's teams, who is in each, and the mutations.
+ *
  * `create`/`rename`/`remove`/members are managers only (the API enforces it
- * too; a servant just reads).
+ * too; a servant just reads). An amin who answers for several classes picks
+ * the class here, and again inside «فريق جديد».
  */
 export function useTeams() {
-  const { user, can, classes, classReady } = useAuth()
+  const { user, can, classes, classReady, canPickClass } = useAuth()
   const toast = useToast()
 
   const canWrite = can.writeTeams(user)
 
   const [classId, setClassId] = useState('')
+  const [selectedId, setSelectedId] = useState('')
   const [busyId, setBusyId] = useState(null)
 
   const effectiveClassId =
@@ -27,6 +30,11 @@ export function useTeams() {
       setClassId(String(classes[0].id))
     }
   }, [classReady, classes, classId])
+
+  // Switching class closes the open team (it belongs to the old one).
+  useEffect(() => {
+    setSelectedId('')
+  }, [effectiveClassId])
 
   const { data, loading, error, refetch } = useQuery(
     async () => {
@@ -58,17 +66,25 @@ export function useTeams() {
     [data],
   )
 
+  const selectedTeam =
+    teams.find((team) => String(team.teamId) === String(selectedId)) || null
+
   const peopleCount =
     (data?.directory || []).filter(
       (row) => String(row.classId) === String(effectiveClassId),
     ).length
 
-  /** The class's boys and servants who are not in this team yet. */
-  const candidatesFor = (team) => {
+  /**
+   * The class's boys and servants who are not in this team yet.
+   * `memberType` is 'boy' or 'teacher' (the detail view's tab).
+   */
+  const candidatesFor = (team, memberType = 'boy') => {
+    if (!team) return []
     const taken = new Set(team.members.map((member) => member.assignmentId))
+    const wanted = memberType === 'teacher' ? ['teacher', 'admin'] : ['user']
     return (data?.directory || [])
       .filter((row) => String(row.classId) === String(effectiveClassId))
-      .filter((row) => ['user', 'teacher', 'admin'].includes(row.roleName))
+      .filter((row) => wanted.includes(row.roleName))
       .filter((row) => !taken.has(row.assignmentId))
       .map((row) => ({
         value: String(row.assignmentId),
@@ -93,12 +109,17 @@ export function useTeams() {
     }
   }
 
-  const createTeam = (name) =>
-    run(
+  const createTeam = async (name, targetClassId = effectiveClassId) => {
+    const ok = await run(
       'create',
-      () => TeamAPI.create({ name, classId: Number(effectiveClassId) }),
+      () => TeamAPI.create({ name, classId: Number(targetClassId) }),
       `اتعمل فريق «${name}».`,
     )
+    if (ok && String(targetClassId) !== String(effectiveClassId)) {
+      setClassId(String(targetClassId))
+    }
+    return ok
+  }
 
   const renameTeam = (team, name) =>
     run(
@@ -107,12 +128,15 @@ export function useTeams() {
       `اتغير اسم الفريق لـ «${name}».`,
     )
 
-  const removeTeam = (team) =>
-    run(
+  const removeTeam = async (team) => {
+    const ok = await run(
       `delete-${team.teamId}`,
       () => TeamAPI.remove(team.teamId),
       `اتحذف فريق «${team.name}».`,
     )
+    if (ok) setSelectedId('')
+    return ok
+  }
 
   const addMember = (team, assignmentId) =>
     run(
@@ -130,10 +154,14 @@ export function useTeams() {
 
   return {
     classes,
+    canPickClass,
     canWrite,
     classId: effectiveClassId,
     setClassId,
     teams,
+    selectedTeam,
+    selectedId,
+    selectTeam: (teamId) => setSelectedId(teamId == null ? '' : String(teamId)),
     peopleCount,
     loading,
     error,
