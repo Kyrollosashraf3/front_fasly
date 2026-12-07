@@ -75,6 +75,9 @@ export default function PeoplePage() {
   const [version, setVersion] = useState(0)
 
   const manager = can.writeDirectory(user)
+  // Adding a person is every servant's job, not only the amin's: he writes the
+  // person and his assignment together. Import/bulk stay amin-level.
+  const canAddPerson = can.writeBoys(user)
   const { data, loading, error, refetch } = useQuery(
     () => loadDirectory({ force: true }),
     [version],
@@ -264,22 +267,22 @@ export default function PeoplePage() {
             </Button>
           )}
           {manager && (
-            <>
-              <Button
-                variant="secondary"
-                icon={<Icon name="upload" size={16} />}
-                onClick={() => setImportOpen(true)}
-              >
-                رفع Excel
-              </Button>
-              <Button
-                variant="primary"
-                icon={<Icon name="plus" size={16} />}
-                onClick={() => navigate('/people/new')}
-              >
-                إضافة شخص
-              </Button>
-            </>
+            <Button
+              variant="secondary"
+              icon={<Icon name="upload" size={16} />}
+              onClick={() => setImportOpen(true)}
+            >
+              رفع Excel
+            </Button>
+          )}
+          {canAddPerson && (
+            <Button
+              variant="primary"
+              icon={<Icon name="plus" size={16} />}
+              onClick={() => navigate('/people/new')}
+            >
+              إضافة شخص
+            </Button>
           )}
         </div>
       </div>
@@ -365,13 +368,15 @@ export default function PeoplePage() {
                   : 'الأسماء هتظهر هنا أول ما تتسجل بأدوارها وفصولها.'
             }
             action={
-              manager && !search ? (
+              !search && (canAddPerson || manager) ? (
                 <Button
                   variant="primary"
-                  icon={<Icon name="upload" size={16} />}
-                  onClick={() => setImportOpen(true)}
+                  icon={<Icon name="plus" size={16} />}
+                  onClick={() =>
+                    manager ? setImportOpen(true) : navigate('/people/new')
+                  }
                 >
-                  رفع ملف Excel
+                  {manager ? 'رفع ملف Excel' : 'إضافة شخص'}
                 </Button>
               ) : null
             }

@@ -276,7 +276,7 @@ export function AppRoutes() {
           <Route
             path="people/new"
             element={
-              <RoleGuard allow={(c, u) => c.writeDirectory(u)}>
+              <RoleGuard allow={(c, u) => c.writeBoys(u)}>
                 <PersonPage />
               </RoleGuard>
             }

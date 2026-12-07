@@ -197,7 +197,14 @@ export const PersonAPI = {
     }))
   },
   get: async (personId) => toPerson(await api.get(`/persons/${personId}`)),
-  create: async (person) => toPerson(await api.post('/persons', toPersonBody(person))),
+  /** `churchId` only matters for the platform owner picking a tenant. */
+  create: async (person) =>
+    toPerson(
+      await api.post('/persons', {
+        ...toPersonBody(person),
+        church_id: person.churchId ?? undefined,
+      }),
+    ),
   update: async (personId, person) => {
     const saved = toPerson(await api.patch(`/persons/${personId}`, toPersonPatch(person)))
     invalidateDirectory()

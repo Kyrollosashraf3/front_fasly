@@ -12,8 +12,10 @@ import { usePageTitle } from '../../context/TitleContext'
 import { useToast } from '../../context/ToastContext'
 import { useQuery } from '../../hooks'
 import { AssignmentAPI, ClassAPI, PersonAPI } from '../../lib/endpoints'
+import { ROLE_IDS } from '../../lib/adapters'
 import { ROLES, ROLE_BADGE_KIND, ROLE_LABELS } from '../../lib/roles'
 import { AssignmentDialog } from './AssignmentDialog'
+import { ASSIGNABLE_ROLES } from './constants'
 import './people.css'
 
 const EMPTY = {
@@ -40,7 +42,7 @@ export default function PersonPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const modal = useModal()
-  const { can, user, currentRole } = useAuth()
+  const { can, user, currentRole, isSuperAdmin } = useAuth()
   const isNew = !personId || personId === 'new'
   const manager = can.writeDirectory(user)
   const backLabel =
@@ -51,6 +53,12 @@ export default function PersonPage() {
   const [form, setForm] = useState(EMPTY)
   const [busy, setBusy] = useState(false)
   const [dialog, setDialog] = useState(null)
+  // A new person is written together with his assignments, in one save:
+  // the rows below are staged first and posted right after the person.
+  const [draftAssignments, setDraftAssignments] = useState([])
+  const [draftRole, setDraftRole] = useState(ROLES.USER)
+  const [draftClassId, setDraftClassId] = useState('')
+  const [assignError, setAssignError] = useState('')
 
   const person = useQuery(
     () => (isNew ? null : PersonAPI.get(personId)),
@@ -83,6 +91,21 @@ export default function PersonPage() {
     })
   }, [person.data])
 
+  // Moving between «إضافة شخص» and an existing file must not carry a draft over.
+  useEffect(() => {
+    setDraftAssignments([])
+    setDraftRole(ROLES.USER)
+    setDraftClassId('')
+    setAssignError('')
+  }, [personId])
+
+  // One class only? Preselect it so the assignment is one click away.
+  useEffect(() => {
+    if (!isNew || draftClassId) return
+    const list = classes.data || []
+    if (list.length === 1) setDraftClassId(String(list[0].id))
+  }, [isNew, draftClassId, classes.data])
+
   const classNames = useMemo(() => {
     const map = new Map()
     for (const row of classes.data || []) map.set(row.id, row.name)
@@ -96,10 +119,38 @@ export default function PersonPage() {
   const isBoy = roles.has('user')
   const isServant = roles.has('teacher')
 
+  // The amin hands out every role; a servant enrolling someone may only file
+  // him as a boy inside a class he answers for (the backend enforces the same).
+  const roleOptions = manager
+    ? ASSIGNABLE_ROLES
+    : ASSIGNABLE_ROLES.filter((option) => option.value === ROLES.USER)
+
   const set = (key) => (event) =>
     setForm((current) => ({ ...current, [key]: event.target.value }))
 
   const reloadAssignments = () => assignments.refetch()
+
+  const addDraftAssignment = () => {
+    if (!draftClassId) {
+      setAssignError('اختار الفصل الأول.')
+      return
+    }
+    const duplicate = draftAssignments.some(
+      (row) => row.role === draftRole && String(row.classId) === String(draftClassId),
+    )
+    if (duplicate) {
+      setAssignError('التعيين ده مضاف بالفعل.')
+      return
+    }
+    setDraftAssignments((rows) => [
+      ...rows,
+      { role: draftRole, classId: Number(draftClassId) },
+    ])
+    setAssignError('')
+  }
+
+  const removeDraftAssignment = (index) =>
+    setDraftAssignments((rows) => rows.filter((_, i) => i !== index))
 
   const save = async (event) => {
     event.preventDefault()
@@ -107,11 +158,45 @@ export default function PersonPage() {
       toast.error('اكتب اسم الشخص.')
       return
     }
+    // A person with no assignment cannot appear in «الشعب», so a new person
+    // is saved with at least one — exactly what the form is asking for.
+    if (isNew && !draftAssignments.length) {
+      setAssignError('ضيّف تعيين واحد على الأقل (دور + فصل) قبل الحفظ.')
+      return
+    }
     setBusy(true)
     try {
       if (isNew) {
-        const saved = await PersonAPI.create(form)
-        toast.success('تمت إضافة الشخص — أضف تعيينه دلوقتي.')
+        // The platform owner may be browsing every church at once; the person
+        // must land in the church of the class he is being assigned to, so the
+        // assignment below can never fail on a tenant mismatch.
+        const churchId = isSuperAdmin
+          ? (classes.data || []).find(
+              (row) => row.id === draftAssignments[0]?.classId,
+            )?.church_id
+          : undefined
+        const saved = await PersonAPI.create({ ...form, churchId })
+        const failed = []
+        for (const item of draftAssignments) {
+          try {
+            await AssignmentAPI.create({
+              personId: saved.personId,
+              roleId: ROLE_IDS[item.role],
+              classId: item.classId,
+            })
+          } catch (err) {
+            failed.push(
+              `${ROLE_LABELS[item.role] || item.role} — ${
+                classNames.get(item.classId) || `فصل ${item.classId}`
+              }: ${err.message}`,
+            )
+          }
+        }
+        if (failed.length) {
+          toast.error(`اتحفظ الشخص، بس التعيين ما اتحفظش: ${failed[0]}`)
+        } else {
+          toast.success('تمت إضافة الشخص وتعيينه.')
+        }
         navigate(`/people/${saved.personId}`, { replace: true })
       } else {
         await PersonAPI.update(personId, form)
@@ -227,7 +312,7 @@ export default function PersonPage() {
           </Button>
           <div className="page-head__sub">
             {isNew
-              ? 'البيانات الشخصية مرة واحدة — والتعيين بعد كده'
+              ? 'اكتب البيانات، حدّد تعيينه، وبعدين احفظ في الآخر'
               : 'البيانات الشخصية مشتركة بين كل تعييناته'}
           </div>
         </div>
@@ -265,7 +350,7 @@ export default function PersonPage() {
 
       <section className="people__card">
         <h2 className="people__card-title">البيانات الشخصية</h2>
-        <form className="people__form" onSubmit={save}>
+        <form id="person-form" className="people__form" onSubmit={save}>
           <Field label="الاسم" required htmlFor="person-name">
             <Input id="person-name" value={form.fullName} onChange={set('fullName')} />
           </Field>
@@ -299,13 +384,108 @@ export default function PersonPage() {
           <Field label="ملاحظات" htmlFor="person-note">
             <Textarea id="person-note" value={form.note} onChange={set('note')} rows={2} />
           </Field>
-          <div className="people__form-actions">
-            <Button variant="primary" type="submit" loading={busy}>
-              {isNew ? 'إضافة الشخص' : 'حفظ البيانات'}
-            </Button>
-          </div>
+          {!isNew && (
+            <div className="people__form-actions">
+              <Button variant="primary" type="submit" loading={busy}>
+                حفظ البيانات
+              </Button>
+            </div>
+          )}
         </form>
       </section>
+
+      {isNew && (
+        <section className="people__card">
+          <div className="people__card-head">
+            <h2 className="people__card-title">التعيين</h2>
+            <span className="muted small">
+              الدور والفصل بيتحفظوا مع الشخص في نفس الخطوة
+            </span>
+          </div>
+
+          <div className="people__form">
+            <Field label="الدور" required htmlFor="person-assign-role">
+              <Select
+                id="person-assign-role"
+                value={draftRole}
+                onChange={(event) => setDraftRole(event.target.value)}
+              >
+                {roleOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+
+            <Field
+              label="الفصل"
+              required
+              htmlFor="person-assign-class"
+              hint="نفس الشخص يقدر يكون ولد في فصل وخادم في فصل تاني — ضيّف كل تعيين لوحده."
+            >
+              <Select
+                id="person-assign-class"
+                value={draftClassId}
+                onChange={(event) => setDraftClassId(event.target.value)}
+                searchable
+                searchPlaceholder="ابحث باسم الفصل..."
+              >
+                <option value="">— اختر الفصل —</option>
+                {(classes.data || []).map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {row.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+
+            <div className="people__form-actions">
+              <Button
+                variant="secondary"
+                icon={<Icon name="plus" size={16} />}
+                onClick={addDraftAssignment}
+              >
+                ضيّف التعيين
+              </Button>
+            </div>
+          </div>
+
+          {assignError && (
+            <p className="people__error" role="alert">
+              {assignError}
+            </p>
+          )}
+
+          {draftAssignments.length ? (
+            <div className="people__drafts">
+              {draftAssignments.map((row, index) => (
+                <span key={`${row.role}-${row.classId}`} className="people__draft">
+                  <Badge kind={ROLE_BADGE_KIND[row.role] || 'neutral'}>
+                    {ROLE_LABELS[row.role] || row.role}
+                  </Badge>
+                  <span>{classNames.get(row.classId) || `فصل ${row.classId}`}</span>
+                  <IconButton
+                    icon={<Icon name="trash" size={14} />}
+                    label="حذف التعيين"
+                    onClick={() => removeDraftAssignment(index)}
+                  />
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="people__hint">
+              لسه مفيش تعيين — ضيّف واحد على الأقل عشان الشخص يظهر في «الشعب».
+            </p>
+          )}
+
+          <div className="people__form-actions" style={{ marginTop: 'var(--sp-4)' }}>
+            <Button variant="primary" type="submit" form="person-form" loading={busy}>
+              إضافة الشخص
+            </Button>
+          </div>
+        </section>
+      )}
 
       {!isNew && (
         <section className="people__card">

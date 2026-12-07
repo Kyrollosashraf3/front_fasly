@@ -138,6 +138,25 @@
   font-size: var(--text-sm);
 }
 
+/* Assignments staged while a new person is being written. */
+.people__drafts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: var(--sp-3);
+}
+
+.people__draft {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: 999px;
+  font-size: var(--text-sm);
+}
+
 .people__error {
   margin: 0;
   color: var(--danger);
