@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useParams, useSearchParams } from 'react-router-dom'
 import { RequireAuth, RequireAssignment, RequireClass, RoleGuard } from '../components/Guards'
 import { AppShell } from '../components/layout/AppShell'
 
@@ -8,7 +8,7 @@ import HomePage from '../features/home/HomePage'
 import ClassesPage from '../features/classes/ClassesPage'
 import MyTripPage from '../features/myTrip/MyTripPage'
 import TripActionsPage from '../features/myTrip/TripActionsPage'
-import ServantTripsPage from '../features/servantTrips/ServantTripsPage'
+import ServantTripDetail from '../features/servantTrips/ServantTripDetail'
 import TasksPage from '../features/tasks/TasksPage'
 import TaskActionsPage from '../features/tasks/TaskActionsPage'
 import ClassOverviewPage from '../features/classes/ClassOverviewPage'
@@ -28,6 +28,8 @@ import BirthdaysPage from '../features/birthdays/BirthdaysPage'
 import NotificationsPage from '../features/notifications/NotificationsPage'
 import ChurchesPage from '../features/churches/ChurchesPage'
 import VisitMapPage from '../features/locations/VisitMapPage'
+import PeoplePage from '../features/people/PeoplePage'
+import PersonPage from '../features/people/PersonPage'
 import NotFound from './NotFound'
 
 /** The whole route tree, under the three guards every screen leans on. */
@@ -163,12 +165,13 @@ export function AppRoutes() {
             path="myTrip/:tripId"
             element={
               <RoleGuard allow={(c, u) => c.manageTrips(u)}>
-                <TripActionsPage />
+                <TripDetail />
               </RoleGuard>
             }
           />
-          <Route path="servant-trips" element={<RoleGuard allow={(c, u) => c.manageServantTrips(u)}><ServantTripsPage /></RoleGuard>} />
-          <Route path="servant-trips/:tripId" element={<RoleGuard allow={(c, u) => c.manageServantTrips(u)}><ServantTripsPage /></RoleGuard>} />
+          {/* Servant trips are a tab of رحلتي now; old links keep working. */}
+          <Route path="servant-trips" element={<ServantTripRedirect />} />
+          <Route path="servant-trips/:tripId" element={<ServantTripRedirect />} />
           <Route
             path="tasks"
             element={
@@ -251,6 +254,32 @@ export function AppRoutes() {
             }
           />
 
+          {/* One directory keyed on the human; his roles are assignments. */}
+          <Route
+            path="people"
+            element={
+              <RoleGuard allow={(c, u) => c.seeServants(u)}>
+                <PeoplePage />
+              </RoleGuard>
+            }
+          />
+          <Route
+            path="people/new"
+            element={
+              <RoleGuard allow={(c, u) => c.writeDirectory(u)}>
+                <PersonPage />
+              </RoleGuard>
+            }
+          />
+          <Route
+            path="people/:personId"
+            element={
+              <RoleGuard allow={(c, u) => c.seeServants(u)}>
+                <PersonPage />
+              </RoleGuard>
+            }
+          />
+
           <Route path="profile" element={<ProfilePage />} />
 
           <Route path="*" element={<NotFound />} />
@@ -264,4 +293,17 @@ export function AppRoutes() {
 /** Applies the class-access rule to everything under /class/:classId. */
 function ClassRoute({ children }) {
   return <RequireClass>{children}</RequireClass>
+}
+
+/** `/myTrip/:tripId` opens a boy trip or, with `?kind=servants`, a servant one. */
+function TripDetail() {
+  const [params] = useSearchParams()
+  return params.get('kind') === 'servants' ? <ServantTripDetail /> : <TripActionsPage />
+}
+
+/** `/servant-trips…` used to be its own module; it is a tab of رحلتي. */
+function ServantTripRedirect() {
+  const { tripId } = useParams()
+  const to = tripId ? `/myTrip/${tripId}?kind=servants` : '/myTrip?kind=servants'
+  return <Navigate to={to} replace />
 }

@@ -22,12 +22,12 @@ export function rootLinks({ user, isBoy, can, classes = [] }) {
   }
 
   if (!isBoy) {
+    links.push({ to: '/people', icon: 'groups', label: 'الشعب' })
     links.push({ to: '/groups', icon: 'groups', label: 'المجموعات' })
     if (can.manageTrips(user)) {
+      // Boy trips and servant trips are one module; the page switches between
+      // them with a tab, so there is one door, not two.
       links.push({ to: '/myTrip', icon: 'calendar', label: 'رحلتي' })
-    }
-    if (can.manageServantTrips(user)) {
-      links.push({ to: '/servant-trips', icon: 'servant', label: 'رحلات الخدام' })
     }
     links.push({ to: '/tasks', icon: 'trophy', label: 'المسابقات' })
     links.push({ to: '/reveal', icon: 'sparkles', label: 'اكشفلي' })

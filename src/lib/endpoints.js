@@ -243,6 +243,31 @@ export const AssignmentAPI = {
   },
 }
 
+/* ------------------------------------------------------- people import */
+/**
+ * The «الشعب» sheet: one row per human, with the role and class in the row.
+ * `preview` never writes; `apply` sends the decisions the preview asked for
+ * (ambiguous rows -> a person id or 'new').
+ */
+export const PersonImportAPI = {
+  template: () => download('/persons/import/template', null, 'people.xlsx'),
+  preview: (file, options = {}) =>
+    api.upload(`/persons/import${importQuery(options, true)}`, file),
+  apply: (file, options = {}) =>
+    api.upload(`/persons/import${importQuery(options, false)}`, file),
+}
+
+function importQuery({ defaultRole = '', defaultClassId = '', decisions = null } = {}, dryRun) {
+  const search = new URLSearchParams()
+  search.set('dry_run', dryRun ? 'true' : 'false')
+  if (defaultRole) search.set('default_role', defaultRole)
+  if (defaultClassId) search.set('default_class_id', String(defaultClassId))
+  if (decisions && Object.keys(decisions).length) {
+    search.set('decisions', JSON.stringify(decisions))
+  }
+  return `?${search.toString()}`
+}
+
 /* ----------------------------------------------------------------- roles */
 export const RoleAPI = {
   list: () => api.get('/roles'),
@@ -754,7 +779,8 @@ export const ServantTripAPI = {
 export const ServantTripSubscriptionAPI = {
   getForTrip: async (tripId) => {
     const rows = await SubscriptionAPI.getForTrip(tripId)
-    return rows.filter((row) => row.teacherAssignmentId != null)
+    // The participant of a servant trip is stored as the trip assignment.
+    return rows.filter((row) => row.assignmentId != null)
   },
   summary: async (tripId) => {
     const rows = await ServantTripSubscriptionAPI.getForTrip(tripId)

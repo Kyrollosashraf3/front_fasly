@@ -1036,3 +1036,33 @@
 .mytrip__sub--due {
   color: var(--danger, #dc2626);
 }
+
+/* ------------------------------------------------- boy / servant switch */
+.mytrip__kinds {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: var(--sp-3);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: 999px;
+}
+
+.mytrip__kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.mytrip__kind.is-active {
+  background: var(--primary);
+  color: #fff;
+}

@@ -1,0 +1,300 @@
+import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Badge } from '../../components/ui/Badge'
+import { Button } from '../../components/ui/Button'
+import { SearchInput } from '../../components/ui/Field'
+import { Icon } from '../../components/ui/Icon'
+import { Table } from '../../components/ui/Table'
+import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
+import { useAuth } from '../../context/AuthContext'
+import { usePageTitle } from '../../context/TitleContext'
+import { useQuery } from '../../hooks'
+import { loadDirectory } from '../../lib/endpoints'
+import { ROLE_BADGE_KIND, ROLE_LABELS } from '../../lib/roles'
+import { normalizeSearch } from '../../lib/search'
+import { AssignmentDialog } from './AssignmentDialog'
+import { PersonImportDialog } from './PersonImportDialog'
+import './people.css'
+
+const FILTERS = [
+  { value: 'all', label: 'الكل' },
+  { value: 'boys', label: 'أولاد' },
+  { value: 'servants', label: 'خدام' },
+  { value: 'amaneen', label: 'أمناء' },
+]
+
+const AMANEEN = ['admin', 'general_admin', 'abona']
+
+/** One human matches a filter through any of his assignments. */
+function inFilter(person, filter) {
+  const roles = person.assignments.map((row) => row.roleName)
+  if (filter === 'boys') return roles.includes('user')
+  if (filter === 'servants') return roles.includes('teacher')
+  if (filter === 'amaneen') return roles.some((role) => AMANEEN.includes(role))
+  return true
+}
+
+/**
+ * PeoplePage — «الشعب».
+ *
+ * One row per *human*, never per assignment: a person who is a boy in تالتة
+ * and a servant in أولى is one line with two badges, so he can never appear
+ * twice in the directory. The filter switches between the three kinds of
+ * assignment without splitting the table, and the import button lives here
+ * because this is the screen people are loaded from.
+ */
+export default function PeoplePage() {
+  usePageTitle('الشعب')
+  const { can, user } = useAuth()
+  const navigate = useNavigate()
+
+  const [filter, setFilter] = useState('all')
+  const [search, setSearch] = useState('')
+  const [picked, setPicked] = useState([])
+  const [dialog, setDialog] = useState(null)
+  const [importOpen, setImportOpen] = useState(false)
+  const [version, setVersion] = useState(0)
+
+  const manager = can.writeDirectory(user)
+  const { data, loading, error, refetch } = useQuery(
+    () => loadDirectory({ force: true }),
+    [version],
+  )
+
+  const people = useMemo(() => {
+    if (!data) return []
+    const rows = []
+    for (const [personId, assignments] of data.byPerson.entries()) {
+      const person = data.personById.get(personId)
+      if (!person) continue
+      const active = assignments.filter((row) => row.isActive)
+      if (!active.length) continue
+      rows.push({ ...person, assignments: active })
+    }
+    return rows.sort((a, b) => String(a.fullName).localeCompare(String(b.fullName), 'ar'))
+  }, [data])
+
+  const reload = () => {
+    setVersion((value) => value + 1)
+    refetch()
+  }
+
+  const rows = useMemo(() => {
+    const needle = normalizeSearch(search)
+    return people.filter((person) => {
+      if (!inFilter(person, filter)) return false
+      if (!needle) return true
+      return (
+        normalizeSearch(person.fullName).includes(needle) ||
+        String(person.phone || '').includes(search.trim())
+      )
+    })
+  }, [people, filter, search])
+
+  const counts = useMemo(
+    () => ({
+      all: people.length,
+      boys: people.filter((person) => inFilter(person, 'boys')).length,
+      servants: people.filter((person) => inFilter(person, 'servants')).length,
+      amaneen: people.filter((person) => inFilter(person, 'amaneen')).length,
+    }),
+    [people],
+  )
+
+  const togglePicked = (personId) =>
+    setPicked((current) =>
+      current.includes(personId)
+        ? current.filter((id) => id !== personId)
+        : [...current, personId],
+    )
+
+  const pickedPeople = people.filter((person) => picked.includes(person.personId))
+
+  const columns = [
+    ...(manager
+      ? [
+          {
+            key: 'pick',
+            label: '',
+            sortable: false,
+            width: 36,
+            render: (person) => (
+              <input
+                type="checkbox"
+                aria-label={`تحديد ${person.fullName}`}
+                checked={picked.includes(person.personId)}
+                onChange={() => togglePicked(person.personId)}
+              />
+            ),
+          },
+        ]
+      : []),
+    {
+      key: 'fullName',
+      label: 'الاسم',
+      mobile: 'الاسم',
+      render: (person) => (
+        <button
+          type="button"
+          className="people__name"
+          onClick={() => navigate(`/people/${person.personId}`)}
+        >
+          {person.fullName}
+        </button>
+      ),
+    },
+    {
+      key: 'phone',
+      label: 'التليفون',
+      mobile: 'التليفون',
+      render: (person) => (
+        <span dir="ltr">{person.phone || <span className="muted">—</span>}</span>
+      ),
+    },
+    {
+      key: 'assignments',
+      label: 'الأدوار والفصول',
+      sortable: false,
+      render: (person) => (
+        <span className="people__badges">
+          {person.assignments.map((assignment) => (
+            <Badge
+              key={assignment.assignmentId}
+              kind={ROLE_BADGE_KIND[assignment.roleName] || 'neutral'}
+              title={
+                assignment.className
+                  ? `${ROLE_LABELS[assignment.roleName]} — ${assignment.className}`
+                  : ROLE_LABELS[assignment.roleName]
+              }
+            >
+              {ROLE_LABELS[assignment.roleName] || assignment.roleName}
+              {assignment.className ? ` · ${assignment.className}` : ''}
+            </Badge>
+          ))}
+        </span>
+      ),
+    },
+  ]
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <div className="page-head__sub">
+            {counts.all} شخص — {counts.boys} ولد · {counts.servants} خادم ·{' '}
+            {counts.amaneen} أمين
+          </div>
+        </div>
+        {manager && (
+          <div className="people__head-actions">
+            <Button
+              variant="secondary"
+              icon={<Icon name="upload" size={16} />}
+              onClick={() => setImportOpen(true)}
+            >
+              رفع Excel
+            </Button>
+            <Button
+              variant="primary"
+              icon={<Icon name="plus" size={16} />}
+              onClick={() => navigate('/people/new')}
+            >
+              إضافة شخص
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <div className="people__toolbar">
+        <div className="people__filters" role="tablist" aria-label="نوع الشخص">
+          {FILTERS.map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              role="tab"
+              aria-selected={filter === item.value}
+              className={`people__filter${filter === item.value ? ' is-active' : ''}`}
+              onClick={() => setFilter(item.value)}
+            >
+              {item.label}
+              <span className="people__filter-count">{counts[item.value]}</span>
+            </button>
+          ))}
+        </div>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder="ابحث بالاسم أو التليفون..."
+        />
+      </div>
+
+      {manager && picked.length > 0 && (
+        <div className="people__bulk">
+          <span>{picked.length} شخص محدد</span>
+          <div className="people__bulk-actions">
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<Icon name="plus" size={14} />}
+              onClick={() => setDialog({ people: pickedPeople })}
+            >
+              تعيين جماعي
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setPicked([])}>
+              إلغاء التحديد
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div className="people__table">
+        {loading && !data ? (
+          <SkeletonRows rows={8} cols={4} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={reload} />
+        ) : rows.length === 0 ? (
+          <EmptyState
+            icon="boys"
+            title={search ? 'لا توجد نتائج' : 'الشعب لسه فاضي'}
+            message={
+              search
+                ? 'جرّب اسمًا أو رقمًا مختلفًا.'
+                : 'أضف شخصًا واحدًا أو ارفع ملف Excel فيه الأدوار والفصول.'
+            }
+            action={
+              manager && !search ? (
+                <Button
+                  variant="primary"
+                  icon={<Icon name="upload" size={16} />}
+                  onClick={() => setImportOpen(true)}
+                >
+                  رفع ملف Excel
+                </Button>
+              ) : null
+            }
+          />
+        ) : (
+          <Table columns={columns} rows={rows} rowKey={(p) => p.personId} stackOnMobile />
+        )}
+      </div>
+
+      {dialog && (
+        <AssignmentDialog
+          people={dialog.people}
+          onClose={() => setDialog(null)}
+          onSaved={() => {
+            setPicked([])
+            reload()
+          }}
+        />
+      )}
+
+      {importOpen && (
+        <PersonImportDialog
+          onClose={() => setImportOpen(false)}
+          onSaved={reload}
+        />
+      )}
+    </>
+  )
+}

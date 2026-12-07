@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { usePageTitle } from '../../context/TitleContext'
 import { Icon } from '../../components/ui/Icon'
@@ -7,24 +7,34 @@ import { Button, IconButton } from '../../components/ui/Button'
 import { Select } from '../../components/ui/Field'
 import { StageSelect } from '../../components/ui/StageSelect'
 import { EmptyState, ErrorState, Loading } from '../../components/ui/States'
-import { TripAPI } from '../../lib/endpoints'
+import { ServantTripAPI, TripAPI } from '../../lib/endpoints'
 import { classesForStage, stageLabel } from '../../lib/stages'
 import { TripDialog } from './TripDialog'
+import { ServantTripDialog } from '../servantTrips/ServantTripDialog'
+import '../servantTrips/servantTrips.css'
 import './myTrip.css'
 
+const BOYS = 'boys'
+const SERVANTS = 'servants'
+
 /**
- * MyTripPage — "رحلتي".
+ * MyTripPage — «رحلتي», the one trips feature.
  *
- * Trips are poster-like boxes, and each box shows its name only. Clicking a
- * box opens that trip's actions page; the amin gets a hover edit button to
- * change the trip itself. An amin who answers for more than one class can narrow
- * the catalogue to one of them, and a small footer button swaps the grid to the
- * inactive (old) trips.
+ * The same screen now carries both kinds of trip: the class trips a servant
+ * registers his boys on, and the church-wide servant trips the amins collect
+ * for. A switch at the top picks which list is shown; everything else — the
+ * poster-like cards, the active/old footer, the create and edit dialogs — is
+ * shared, so the two were never separate modules.
  */
 export default function MyTripPage() {
-  usePageTitle('رحلتي')
-  const { classes, isManager, canPickClass, isSuperAdmin, allClassesLabel } = useAuth()
+  const { classes, isManager, canPickClass, isSuperAdmin, allClassesLabel, can, user } =
+    useAuth()
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const servantTrips = can.manageServantTrips(user)
+  const kind = servantTrips && params.get('kind') === SERVANTS ? SERVANTS : BOYS
+
+  usePageTitle(kind === SERVANTS ? 'رحلات الخدام' : 'رحلتي')
 
   const [trips, setTrips] = useState([])
   const [loading, setLoading] = useState(true)
@@ -53,16 +63,22 @@ export default function MyTripPage() {
   const refetch = useCallback(async () => {
     setLoading(true)
     try {
-      const params = { status }
-      if (classId) params.class_id = classId
-      const ids = stageKey ? stageKey.split(',').map(Number) : []
-      if (ids.length) {
-        const lists = await Promise.all(
-          ids.map((id) => TripAPI.list({ ...params, class_id: id })),
-        )
-        setTrips(lists.flat())
+      if (kind === SERVANTS) {
+        const rows = await ServantTripAPI.list({ status })
+        setTrips(Array.isArray(rows) ? rows : [])
       } else {
-        setTrips(await TripAPI.list(params))
+        const query = { status }
+        if (classId) query.class_id = classId
+        const ids = stageKey ? stageKey.split(',').map(Number) : []
+        if (ids.length) {
+          const lists = await Promise.all(
+            ids.map((id) => TripAPI.list({ ...query, class_id: id })),
+          )
+          setTrips(lists.flat())
+        } else {
+          const rows = await TripAPI.list(query)
+          setTrips(Array.isArray(rows) ? rows : [])
+        }
       }
       setError(null)
     } catch (err) {
@@ -70,7 +86,7 @@ export default function MyTripPage() {
     } finally {
       setLoading(false)
     }
-  }, [status, classId, stageKey])
+  }, [kind, status, classId, stageKey])
 
   useEffect(() => {
     refetch()
@@ -80,6 +96,16 @@ export default function MyTripPage() {
     () => classes.find((c) => String(c.id) === classId),
     [classes, classId],
   )
+
+  const switchKind = (next) => {
+    const query = new URLSearchParams(params)
+    if (next === SERVANTS) query.set('kind', SERVANTS)
+    else query.delete('kind')
+    setParams(query, { replace: true })
+    setClassId('')
+    setStage('')
+    setStatus('active')
+  }
 
   const openCreate = () => {
     setEditingTrip(null)
@@ -106,7 +132,14 @@ export default function MyTripPage() {
       : 'لا توجد رحلات قديمة'
     : trips.length
       ? `${trips.length} رحلة نشطة`
-      : 'الرحلات النشطة لفصلك'
+      : kind === SERVANTS
+        ? 'رحلات الخدام'
+        : 'الرحلات النشطة لفصلك'
+
+  const openTrip = (trip) =>
+    navigate(
+      kind === SERVANTS ? `/myTrip/${trip.id}?kind=${SERVANTS}` : `/myTrip/${trip.id}`,
+    )
 
   return (
     <>
@@ -114,17 +147,43 @@ export default function MyTripPage() {
         <div>
           <div className="page-head__sub">
             {countLabel}
-            {activeClass ? ` — ${activeClass.name}` : ''}
+            {kind === BOYS && activeClass ? ` — ${activeClass.name}` : ''}
+            {kind === SERVANTS ? ' — لكل خدام الكنيسة' : ''}
           </div>
         </div>
         {isManager && (
           <Button variant="primary" icon={<Icon name="plus" size={16} />} onClick={openCreate}>
-            إضافة رحلة
+            {kind === SERVANTS ? 'إضافة رحلة للخدام' : 'إضافة رحلة'}
           </Button>
         )}
       </div>
 
-      {canPickClass && (
+      {servantTrips && (
+        <div className="mytrip__kinds" role="tablist" aria-label="نوع الرحلات">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={kind === BOYS}
+            className={`mytrip__kind${kind === BOYS ? ' is-active' : ''}`}
+            onClick={() => switchKind(BOYS)}
+          >
+            <Icon name="boys" size={16} />
+            رحلات الأولاد
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={kind === SERVANTS}
+            className={`mytrip__kind${kind === SERVANTS ? ' is-active' : ''}`}
+            onClick={() => switchKind(SERVANTS)}
+          >
+            <Icon name="servant" size={16} />
+            رحلات الخدام
+          </button>
+        </div>
+      )}
+
+      {kind === BOYS && canPickClass && (
         <div className="mytrip__filterbar">
           <label className="mytrip__filter">
             <span className="mytrip__filter-label">اختر الفصل</span>
@@ -158,20 +217,36 @@ export default function MyTripPage() {
       ) : trips.length === 0 ? (
         <EmptyState
           icon={viewingInactive ? 'history' : 'calendar'}
-          title={viewingInactive ? 'لا توجد رحلات قديمة' : 'لا توجد رحلات نشطة'}
+          title={
+            viewingInactive
+              ? 'لا توجد رحلات قديمة'
+              : kind === SERVANTS
+                ? 'لا توجد رحلات خدام نشطة'
+                : 'لا توجد رحلات نشطة'
+          }
           message={
             viewingInactive
-              ? 'لم تُوقَف أي رحلة قديمة لهذا الفصل بعد.'
-              : 'لم تُسجَّل أي رحلة فعالة لفصلك بعد.'
+              ? 'لم تُوقَف أي رحلة قديمة بعد.'
+              : kind === SERVANTS
+                ? 'الرحلة متاحة لخدام كل فصول الكنيسة.'
+                : 'لم تُسجَّل أي رحلة فعالة لفصلك بعد.'
           }
           action={
             viewingInactive ? (
-              <Button variant="secondary" icon={<Icon name="chevronStart" size={15} />} onClick={() => setStatus('active')}>
+              <Button
+                variant="secondary"
+                icon={<Icon name="chevronStart" size={15} />}
+                onClick={() => setStatus('active')}
+              >
                 العودة للرحلات النشطة
               </Button>
             ) : (
               isManager && (
-                <Button variant="primary" icon={<Icon name="plus" size={16} />} onClick={openCreate}>
+                <Button
+                  variant="primary"
+                  icon={<Icon name="plus" size={16} />}
+                  onClick={openCreate}
+                >
                   أضف أول رحلة
                 </Button>
               )
@@ -185,11 +260,11 @@ export default function MyTripPage() {
               <button
                 type="button"
                 className="mytrip__trip-card"
-                onClick={() => navigate(`/myTrip/${trip.id}`)}
+                onClick={() => openTrip(trip)}
                 aria-label={`فتح رحلة ${trip.name}`}
               >
                 <span className="mytrip__trip-art" aria-hidden="true">
-                  <Icon name="calendar" size={62} />
+                  <Icon name={kind === SERVANTS ? 'servant' : 'calendar'} size={62} />
                 </span>
                 <span className="mytrip__trip-name">{trip.name}</span>
               </button>
@@ -221,16 +296,24 @@ export default function MyTripPage() {
         </div>
       )}
 
-      {formOpen && (
-        <TripDialog
-          key={editingTrip?.id ?? 'new'}
-          trip={editingTrip}
-          classes={classes}
-          canChooseClass={canPickClass}
-          onClose={() => setFormOpen(false)}
-          onSaved={handleSaved}
-        />
-      )}
+      {formOpen &&
+        (kind === SERVANTS ? (
+          <ServantTripDialog
+            key={editingTrip?.id ?? 'new'}
+            trip={editingTrip}
+            onClose={() => setFormOpen(false)}
+            onSaved={handleSaved}
+          />
+        ) : (
+          <TripDialog
+            key={editingTrip?.id ?? 'new'}
+            trip={editingTrip}
+            classes={classes}
+            canChooseClass={canPickClass}
+            onClose={() => setFormOpen(false)}
+            onSaved={handleSaved}
+          />
+        ))}
     </>
   )
 }

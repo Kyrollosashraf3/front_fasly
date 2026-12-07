@@ -1,0 +1,279 @@
+/* people.css — «الشعب»: one row per human, his assignments as badges. */
+
+.people__head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.people__toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-3);
+}
+
+/* --------------------------------------------------------------- filters */
+.people__filters {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: 999px;
+}
+
+.people__filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.people__filter.is-active {
+  background: var(--primary);
+  color: #fff;
+}
+
+.people__filter-count {
+  font-size: var(--text-xs);
+  opacity: 0.75;
+}
+
+/* ---------------------------------------------------------------- table */
+.people__table {
+  margin-top: var(--sp-2);
+}
+
+.people__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.people__name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.people__name:hover {
+  text-decoration: underline;
+}
+
+.people__row-actions {
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* ---------------------------------------------------------- bulk assign */
+.people__bulk {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  padding: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-3);
+  background: var(--primary-soft);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-sm);
+}
+
+.people__bulk-actions {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+/* ----------------------------------------------------------- person page */
+.people__card {
+  padding: var(--sp-4);
+  margin-bottom: var(--sp-4);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+}
+
+.people__card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.people__card-title {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--text-lg);
+}
+
+.people__form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--sp-3);
+}
+
+.people__form-actions {
+  grid-column: 1 / -1;
+}
+
+.people__hint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.people__error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+/* -------------------------------------------------------------- import */
+.people__upload {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.people__file {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+}
+
+.people__file-input {
+  display: none;
+}
+
+.people__defaults {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+}
+
+.people__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.people__counts strong {
+  color: var(--text-primary);
+}
+
+.people__preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 280px;
+  overflow: auto;
+}
+
+.people__row {
+  display: grid;
+  grid-template-columns: 32px 1.4fr 1fr 1fr auto;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 6px 8px;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.people__row-num {
+  color: var(--text-secondary);
+}
+
+.people__row-phone {
+  color: var(--text-secondary);
+}
+
+.people__ambiguous,
+.people__problems {
+  margin-top: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+}
+
+.people__ambiguous h4,
+.people__problems h4 {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--text-base);
+}
+
+.people__question {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: var(--sp-2);
+}
+
+.people__question-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--text-sm);
+}
+
+.people__problem {
+  display: grid;
+  grid-template-columns: 32px 1fr 2fr;
+  gap: var(--sp-2);
+  font-size: var(--text-sm);
+}
+
+.people__problem-text {
+  color: var(--danger);
+}
+
+.people__done {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--secondary, #15803d);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 700px) {
+  .people__defaults {
+    grid-template-columns: 1fr;
+  }
+
+  .people__row {
+    grid-template-columns: 24px 1fr;
+    row-gap: 2px;
+  }
+
+  .people__row-role,
+  .people__row-phone {
+    grid-column: 2;
+  }
+}
