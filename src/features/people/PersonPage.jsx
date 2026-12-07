@@ -12,7 +12,7 @@ import { usePageTitle } from '../../context/TitleContext'
 import { useToast } from '../../context/ToastContext'
 import { useQuery } from '../../hooks'
 import { AssignmentAPI, ClassAPI, PersonAPI } from '../../lib/endpoints'
-import { ROLE_BADGE_KIND, ROLE_LABELS } from '../../lib/roles'
+import { ROLES, ROLE_BADGE_KIND, ROLE_LABELS } from '../../lib/roles'
 import { AssignmentDialog } from './AssignmentDialog'
 import './people.css'
 
@@ -40,9 +40,13 @@ export default function PersonPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const modal = useModal()
-  const { can, user } = useAuth()
+  const { can, user, currentRole } = useAuth()
   const isNew = !personId || personId === 'new'
   const manager = can.writeDirectory(user)
+  const backLabel =
+    currentRole === ROLES.SUPER_ADMIN || currentRole === ROLES.ABONA
+      ? 'الشعب'
+      : 'ولادي'
 
   const [form, setForm] = useState(EMPTY)
   const [busy, setBusy] = useState(false)
@@ -219,7 +223,7 @@ export default function PersonPage() {
             className="mytrip__back"
             onClick={() => navigate('/people')}
           >
-            <Icon name="chevronStart" size={15} /> الشعب
+            <Icon name="chevronStart" size={15} /> {backLabel}
           </Button>
           <div className="page-head__sub">
             {isNew

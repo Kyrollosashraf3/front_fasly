@@ -6,6 +6,17 @@
  * (`NavItem` in Sidebar.jsx, `SheetLink` in BottomBar.jsx).
  */
 
+import { ROLES, roleOf } from '../../lib/roles'
+
+/**
+ * The people screen is «الشعب» for the church-wide logins and «ولادي» for one
+ * who only answers for a class or a stage.
+ */
+export function peopleLabel(user, role) {
+  const key = role || roleOf(user)
+  return key === ROLES.SUPER_ADMIN || key === ROLES.ABONA ? 'الشعب' : 'ولادي'
+}
+
 /**
  * Top-level links, already filtered by role. `auth` is the AuthContext value.
  *
@@ -14,7 +25,7 @@
  * that class's title — he starts on the class itself instead. A super admin and
  * a stage amin both see several classes, so they get the picker.
  */
-export function rootLinks({ user, isBoy, can, classes = [] }) {
+export function rootLinks({ user, isBoy, can, classes = [], role }) {
   const links = []
 
   if (classes.length > 1) {
@@ -22,7 +33,7 @@ export function rootLinks({ user, isBoy, can, classes = [] }) {
   }
 
   if (!isBoy) {
-    links.push({ to: '/people', icon: 'groups', label: 'الشعب' })
+    links.push({ to: '/people', icon: 'groups', label: peopleLabel(user, role) })
     links.push({ to: '/groups', icon: 'groups', label: 'المجموعات' })
     if (can.manageTrips(user)) {
       // Boy trips and servant trips are one module; the page switches between
@@ -149,7 +160,7 @@ export const accountLinks = [{ to: '/profile', icon: 'user', label: 'الحسا�
  * permission-filtered and with any module that appeared higher up removed:
  * «اكشفلي» is one tile, not three.
  */
-export function menuSections({ can, user, isBoy, classes = [], myClassId }) {
+export function menuSections({ can, user, isBoy, classes = [], myClassId, role }) {
   const seen = new Set()
   const fresh = (items) =>
     items.filter((item) => item && !seen.has(item.to) && (seen.add(item.to) || true))
@@ -176,7 +187,7 @@ export function menuSections({ can, user, isBoy, classes = [], myClassId }) {
   if (analytics.length) sections.push({ label: 'تحليل', items: analytics })
 
   // The home tab already is `/`, and the modules group above covers its links.
-  const fixed = fresh(rootLinks({ user, isBoy, can }).filter((l) => l.to !== '/'))
+  const fixed = fresh(rootLinks({ user, isBoy, can, role }).filter((l) => l.to !== '/'))
   if (fixed.length) sections.push({ label: 'أقسام ثابتة', items: fixed })
 
   return sections.filter((s) => s.items.length)

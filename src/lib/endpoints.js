@@ -250,7 +250,7 @@ export const AssignmentAPI = {
  * (ambiguous rows -> a person id or 'new').
  */
 export const PersonImportAPI = {
-  template: () => download('/persons/import/template', null, 'people.xlsx'),
+  template: () => download('/persons/import/template', null, 'شعبي.xlsx'),
   preview: (file, options = {}) =>
     api.upload(`/persons/import${importQuery(options, true)}`, file),
   apply: (file, options = {}) =>

@@ -110,7 +110,7 @@ export function PersonImportDialog({ onClose, onSaved }) {
       open
       size="lg"
       title="استيراد الشعب من Excel"
-      sub="ملف واحد: الاسم، التليفون، الدور، الفصل — وشوف كل صف قبل الحفظ"
+      sub="الاسم، التليفون، الكنيسة، الدور، الفصل — صف لكل تعيين (كرر الشخص لو ليه أكتر من فصل)، وشوف كل صف قبل الحفظ"
       onClose={onClose}
       footer={
         <>
@@ -232,6 +232,7 @@ export function PersonImportDialog({ onClose, onSaved }) {
                     </span>
                     <span className="people__row-role">
                       {row.role_label} · {row.class_name || '—'}
+                      {row.church_name ? ` · ${row.church_name}` : ''}
                     </span>
                     <Badge kind={STATUS[row.action].kind}>
                       {STATUS[row.action].label}

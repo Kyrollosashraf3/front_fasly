@@ -2,16 +2,19 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
+import { ClassFilter } from '../../components/ui/ClassFilter'
 import { SearchInput } from '../../components/ui/Field'
 import { Icon } from '../../components/ui/Icon'
+import { StageSelect } from '../../components/ui/StageSelect'
 import { Table } from '../../components/ui/Table'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
 import { useAuth } from '../../context/AuthContext'
 import { usePageTitle } from '../../context/TitleContext'
 import { useQuery } from '../../hooks'
 import { loadDirectory } from '../../lib/endpoints'
-import { ROLE_BADGE_KIND, ROLE_LABELS } from '../../lib/roles'
+import { ROLES, ROLE_BADGE_KIND, ROLE_LABELS } from '../../lib/roles'
 import { normalizeSearch } from '../../lib/search'
+import { classesForStage, stageLabel } from '../../lib/stages'
 import { AssignmentDialog } from './AssignmentDialog'
 import { PersonImportDialog } from './PersonImportDialog'
 import './people.css'
@@ -35,20 +38,34 @@ function inFilter(person, filter) {
 }
 
 /**
- * PeoplePage — «الشعب».
+ * PeoplePage — «الشعب» for the church-wide logins, «ولادي» for everyone else.
  *
  * One row per *human*, never per assignment: a person who is a boy in تالتة
  * and a servant in أولى is one line with two badges, so he can never appear
- * twice in the directory. The filter switches between the three kinds of
- * assignment without splitting the table, and the import button lives here
- * because this is the screen people are loaded from.
+ * twice in the directory.
+ *
+ * What the screen offers follows the login:
+ *   - super admin / abona: the whole church, cut by مرحلة and فصل, with every
+ *     role filter.
+ *   - class amin / stage amin: «ولادي» (the boys he answers for) and a
+ *     «خدامي» switch for the servants of his class or stage.
+ *   - servant: his class's boys only.
  */
 export default function PeoplePage() {
-  usePageTitle('الشعب')
-  const { can, user } = useAuth()
+  const { can, user, classes = [], currentRole } = useAuth()
   const navigate = useNavigate()
 
-  const [filter, setFilter] = useState('all')
+  const churchWide =
+    currentRole === ROLES.SUPER_ADMIN || currentRole === ROLES.ABONA
+  const amin = currentRole === ROLES.ADMIN || currentRole === ROLES.GENERAL_ADMIN
+  const servant = currentRole === ROLES.TEACHER
+  const label = churchWide ? 'الشعب' : 'ولادي'
+
+  usePageTitle(label)
+
+  const [filter, setFilter] = useState(servant || amin ? 'boys' : 'all')
+  const [stage, setStage] = useState('')
+  const [classId, setClassId] = useState('')
   const [search, setSearch] = useState('')
   const [picked, setPicked] = useState([])
   const [dialog, setDialog] = useState(null)
@@ -74,6 +91,28 @@ export default function PeoplePage() {
     return rows.sort((a, b) => String(a.fullName).localeCompare(String(b.fullName), 'ar'))
   }, [data])
 
+  // A servant's whole screen is his class's boys; an amin picks boys/servants.
+  const effectiveFilter = servant ? 'boys' : filter
+
+  const chips = useMemo(() => {
+    if (churchWide) return FILTERS
+    if (amin) return FILTERS.filter((item) => item.value !== 'amaneen')
+    return []
+  }, [churchWide, amin])
+
+  const visibleClasses = useMemo(
+    () => classesForStage(classes, stage),
+    [classes, stage],
+  )
+
+  /** Class ids a filter choice narrows the table to (null = no class cut). */
+  const classScope = useMemo(() => {
+    if (!churchWide) return null
+    if (classId) return new Set([Number(classId)])
+    if (stage) return new Set(visibleClasses.map((row) => Number(row.id)))
+    return null
+  }, [churchWide, classId, stage, visibleClasses])
+
   const reload = () => {
     setVersion((value) => value + 1)
     refetch()
@@ -82,14 +121,20 @@ export default function PeoplePage() {
   const rows = useMemo(() => {
     const needle = normalizeSearch(search)
     return people.filter((person) => {
-      if (!inFilter(person, filter)) return false
+      if (!inFilter(person, effectiveFilter)) return false
+      if (
+        classScope &&
+        !person.assignments.some((row) => classScope.has(Number(row.classId)))
+      ) {
+        return false
+      }
       if (!needle) return true
       return (
         normalizeSearch(person.fullName).includes(needle) ||
         String(person.phone || '').includes(search.trim())
       )
     })
-  }, [people, filter, search])
+  }, [people, effectiveFilter, classScope, search])
 
   const counts = useMemo(
     () => ({
@@ -181,46 +226,85 @@ export default function PeoplePage() {
       <div className="page-head">
         <div>
           <div className="page-head__sub">
-            {counts.all} شخص — {counts.boys} ولد · {counts.servants} خادم ·{' '}
-            {counts.amaneen} أمين
+            {churchWide
+              ? `${counts.all} شخص — ${counts.boys} ولد · ${counts.servants} خادم · ${counts.amaneen} أمين`
+              : servant
+                ? `${counts.boys} ولد في فصلك`
+                : `${counts.boys} ولد${
+                    counts.servants ? ` · ${counts.servants} خادم` : ''
+                  }`}
           </div>
         </div>
-        {manager && (
-          <div className="people__head-actions">
+        <div className="people__head-actions">
+          {amin && (
             <Button
               variant="secondary"
-              icon={<Icon name="upload" size={16} />}
-              onClick={() => setImportOpen(true)}
+              icon={<Icon name="servant" size={16} />}
+              onClick={() =>
+                setFilter(filter === 'servants' ? 'boys' : 'servants')
+              }
             >
-              رفع Excel
+              {filter === 'servants' ? 'ولادي' : 'خدامي'}
             </Button>
-            <Button
-              variant="primary"
-              icon={<Icon name="plus" size={16} />}
-              onClick={() => navigate('/people/new')}
-            >
-              إضافة شخص
-            </Button>
-          </div>
-        )}
+          )}
+          {manager && (
+            <>
+              <Button
+                variant="secondary"
+                icon={<Icon name="upload" size={16} />}
+                onClick={() => setImportOpen(true)}
+              >
+                رفع Excel
+              </Button>
+              <Button
+                variant="primary"
+                icon={<Icon name="plus" size={16} />}
+                onClick={() => navigate('/people/new')}
+              >
+                إضافة شخص
+              </Button>
+            </>
+          )}
+        </div>
       </div>
 
       <div className="people__toolbar">
-        <div className="people__filters" role="tablist" aria-label="نوع الشخص">
-          {FILTERS.map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              role="tab"
-              aria-selected={filter === item.value}
-              className={`people__filter${filter === item.value ? ' is-active' : ''}`}
-              onClick={() => setFilter(item.value)}
-            >
-              {item.label}
-              <span className="people__filter-count">{counts[item.value]}</span>
-            </button>
-          ))}
-        </div>
+        {churchWide && (
+          <div className="stage-filters">
+            <ClassFilter
+              value={classId}
+              onChange={setClassId}
+              classes={visibleClasses}
+              allLabel={stage ? `كل ${stageLabel(stage)}` : 'كل الفصول'}
+            />
+            <StageSelect
+              value={stage}
+              onChange={(value) => {
+                setStage(value)
+                setClassId('')
+              }}
+            />
+          </div>
+        )}
+        {chips.length > 0 && (
+          <div className="people__filters" role="tablist" aria-label="نوع الشخص">
+            {chips.map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                role="tab"
+                aria-selected={effectiveFilter === item.value}
+                className={`people__filter${
+                  effectiveFilter === item.value ? ' is-active' : ''
+                }`}
+                onClick={() => setFilter(item.value)}
+              >
+                {item.label}
+                <span className="people__filter-count">{counts[item.value]}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <SearchInput
           value={search}
           onChange={setSearch}
@@ -255,11 +339,13 @@ export default function PeoplePage() {
         ) : rows.length === 0 ? (
           <EmptyState
             icon="boys"
-            title={search ? 'لا توجد نتائج' : 'الشعب لسه فاضي'}
+            title={search ? 'لا توجد نتائج' : `${label} لسه فاضية`}
             message={
               search
                 ? 'جرّب اسمًا أو رقمًا مختلفًا.'
-                : 'أضف شخصًا واحدًا أو ارفع ملف Excel فيه الأدوار والفصول.'
+                : churchWide
+                  ? 'أضف شخصًا واحدًا أو ارفع ملف Excel فيه الأدوار والفصول.'
+                  : 'الأسماء هتظهر هنا أول ما تتسجل بأدوارها وفصولها.'
             }
             action={
               manager && !search ? (
