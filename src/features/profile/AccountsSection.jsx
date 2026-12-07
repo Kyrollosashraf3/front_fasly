@@ -7,9 +7,8 @@ import { Table } from '../../components/ui/Table'
 import { Badge, RoleBadge } from '../../components/ui/Badge'
 import { SectionTitle } from '../../components/ui/Bits'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
-import { BoyName } from '../boys/BoyName'
 import { ROLE_LABELS, ROLE_OPTIONS } from '../../lib/roles'
-import { attachedBoy, handleOf } from './accountHelpers'
+import { handleOf } from './accountHelpers'
 
 /** The manager-only account list, with its filters and row actions. */
 export function AccountsSection({ accounts, classes }) {
@@ -19,7 +18,6 @@ export function AccountsSection({ accounts, classes }) {
     usersLoading,
     usersError,
     refetchUsers,
-    refetchPeople,
     filteredUsers,
     nameOf,
     classOf,
@@ -35,7 +33,6 @@ export function AccountsSection({ accounts, classes }) {
     setNameQuery,
     nameSort,
     setNameSort,
-    boys,
   } = accounts
 
   return (
@@ -158,11 +155,7 @@ export function AccountsSection({ accounts, classes }) {
                   label: 'الاسم',
                   mobile: 'الاسم',
                   sortValue: nameOf,
-                  render: (u) => {
-                    const b = attachedBoy(boys, u)
-                    if (b) return <BoyName boy={b} onSaved={refetchPeople} flag={false} />
-                    return <span className="table__name">{nameOf(u)}</span>
-                  },
+                  render: (u) => <span className="table__name">{nameOf(u)}</span>,
                 },
                 {
                   key: 'class',

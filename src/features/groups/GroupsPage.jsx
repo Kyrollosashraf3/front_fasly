@@ -10,7 +10,6 @@ import { ImportResult } from '../../components/ui/ImportResult'
 import { ErrorState, SkeletonRows } from '../../components/ui/States'
 import { GroupAPI } from '../../lib/endpoints'
 import { useGroups } from './useGroups'
-import { normalizeSearch } from '../../lib/search'
 import './groups.css'
 
 /**

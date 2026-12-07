@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { usePageTitle } from '../../context/TitleContext'
 import { useQuery } from '../../hooks'
-import { AuthAPI, TeacherAPI } from '../../lib/endpoints'
+import { AuthAPI, PersonAPI } from '../../lib/endpoints'
 import { Icon } from '../../components/ui/Icon'
 import { Button } from '../../components/ui/Button'
 import { Field, Input } from '../../components/ui/Field'
@@ -24,21 +24,31 @@ import './profile.css'
  */
 export default function ProfilePage() {
   usePageTitle('الحساب')
-  const { user, can, isSuperAdmin, classes, classLabel, allClassesLabel, refreshUser } = useAuth()
+  const {
+    user,
+    personId,
+    can,
+    isSuperAdmin,
+    classes,
+    classLabel,
+    allClassesLabel,
+    currentClass,
+    refreshUser,
+  } = useAuth()
   const toast = useToast()
 
   const isMgr = can.manageAccounts(user)
   const accounts = useAccounts(isMgr)
   const { teachers, boys, refetchUsers, linked, dialog, setDialog, importResult, setImportResult } = accounts
 
-  // Only a login attached to a servant has a record of his own to show.
-  const hasRecord = Boolean(user?.teacher_id)
+  // Every login is linked to a person row: that is his own record.
+  const hasRecord = Boolean(personId)
   const {
     data: myRecord,
     loading: myLoading,
     error: myError,
     refetch: refetchMyRecord,
-  } = useQuery(() => TeacherAPI.me(), [hasRecord], { enabled: hasRecord })
+  } = useQuery(() => PersonAPI.get(personId), [personId], { enabled: hasRecord })
 
   const [editing, setEditing] = useState(false)
 
@@ -127,7 +137,7 @@ export default function ProfilePage() {
       <MyProfileDialog
         record={editing ? myRecord : null}
         phone={user?.phone}
-        classLabel={myRecord?.class_id ? classLabel(myRecord.class_id) : allClassesLabel}
+        classLabel={currentClass != null ? classLabel(currentClass) : allClassesLabel}
         onClose={() => setEditing(false)}
         onSaved={() => {
           setEditing(false)

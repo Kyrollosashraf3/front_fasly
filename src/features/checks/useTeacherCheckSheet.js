@@ -101,7 +101,7 @@ export function useTeacherCheckSheet({ classId, setPicked, canWrite }) {
       await CheckAPI.saveBulk({
         date,
         items: (data?.teachers || []).map((t) => ({
-          teacher_id: t.assignmentId,
+          teacherAssignmentId: t.assignmentId,
           ...getMark(t.assignmentId),
           note: getMark(t.assignmentId).note || null,
         })),

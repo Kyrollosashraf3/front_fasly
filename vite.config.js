@@ -7,26 +7,30 @@ import { defineConfig } from 'vite'
 // Anything else (VITE_API_BASE) is for prod.
 const API_TARGET = process.env.VITE_API_TARGET || 'http://127.0.0.1:9001'
 
+// Person + assignment architecture: the backend exposes /persons and
+// /user-assignments; /boys and /teachers no longer exist.
 const apiPrefixes = [
   '/auth',
-  '/boys',
-  '/teachers',
+  '/persons',
+  '/user-assignments',
+  '/roles',
   '/classes',
   '/attendance',
   '/follow-ups',
-  '/teacher-follow-ups',
   '/teacher-checks',
   '/groups',
+  '/teams',
+  '/team-members',
   '/dashboard',
   '/trips',
-  '/servant-trips',
-  '/servant-trip-subscriptions',
+  '/trip-attendance',
   '/subscriptions',
   '/tasks',
   '/task-values',
   '/notifications',
   '/churches',
   '/locations',
+  '/seed',
 ]
 
 const proxy = Object.fromEntries(

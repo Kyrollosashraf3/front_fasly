@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
-import { useDebounced, useQuery } from '../../hooks'
+import { useQuery } from '../../hooks'
 import { GroupAPI } from '../../lib/endpoints'
-import { normalizeSearch } from '../../lib/search'
-import { classesForStage } from '../../lib/stages'
 
 /** Query, filters and dialogs for the groups board. */
 export function useGroups() {
@@ -69,12 +67,15 @@ export function useGroups() {
     }
   }
 
+  const teacherName = (teacherAssignmentId) =>
+    servants.find((s) => String(s.id) === String(teacherAssignmentId))?.name || 'الخادم'
+
   /** Add an unassigned boy to a servant's group. */
-  const assign = (boy, teacherId) =>
+  const assign = (boy, teacherAssignmentId) =>
     run(
       boy,
-      () => GroupAPI.assign(Number(teacherId), [boy.assignmentId]),
-      (res) => `اتضاف ${boy.fullName} لمجموعة ${res.teacher_name}.`,
+      () => GroupAPI.assign(Number(teacherAssignmentId), [boy.assignmentId]),
+      () => `اتضاف ${boy.fullName} لمجموعة ${teacherName(teacherAssignmentId)}.`,
     )
 
   /** Take a boy out of his group only — the boy row itself is untouched. */
@@ -86,11 +87,11 @@ export function useGroups() {
     )
 
   /** Move a boy straight from one servant to another. */
-  const move = (boy, teacherId) =>
+  const move = (boy, teacherAssignmentId) =>
     run(
       boy,
-      () => GroupAPI.assign(Number(teacherId), [boy.assignmentId]),
-      (res) => `اتنقل ${boy.fullName} لمجموعة ${res.teacher_name}.`,
+      () => GroupAPI.assign(Number(teacherAssignmentId), [boy.assignmentId]),
+      () => `اتنقل ${boy.fullName} لمجموعة ${teacherName(teacherAssignmentId)}.`,
     )
 
   return {

@@ -172,8 +172,9 @@ export function ServantAccount({ rows, payments, tripCost }) {
   }, [registeredRows, search])
 
   const teacher = registeredRows.find((row) => String(row.teacher_id) === String(teacherId))
+  const assignmentIdOf = (payment) => payment.teacherAssignmentId ?? payment.assignmentId
   const history = teacher
-    ? payments.filter((payment) => String(payment.teacher_id) === String(teacher.teacher_id))
+    ? payments.filter((payment) => String(assignmentIdOf(payment)) === String(teacher.teacher_id))
     : []
 
   const clear = () => {

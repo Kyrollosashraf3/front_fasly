@@ -6,7 +6,7 @@ import { isPhone, normalisePhone } from '../../lib/constants'
 import { Button } from '../../components/ui/Button'
 import { Field, Input, Select } from '../../components/ui/Field'
 import { Modal } from '../../components/ui/Modal'
-import { EMPTY_USER, OWNER_ROLES, handleOf } from './accountHelpers'
+import { EMPTY_USER, OWNER_ROLES, attachedBoy, attachedTeacher, handleOf } from './accountHelpers'
 import { ClassGroupPicker } from './ClassGroupPicker'
 
 /** Create / edit one login: phone, optional password, role, owner and class group. */
@@ -20,19 +20,21 @@ export function UserDialog({ target, teachers, boys, canSuper, classes, classLab
   useEffect(() => {
     if (!target) return
     setErrors({})
+    const t = attachedTeacher(teachers, target)
+    const b = attachedBoy(boys, target)
     setForm(
       isEdit
         ? {
             phone: target.phone || '',
             password: '',
             role: target.role,
-            teacher_id: target.teacher_id ? String(target.teacher_id) : '',
-            boy_id: target.boy_id ? String(target.boy_id) : '',
+            teacherAssignmentId: t ? String(t.assignmentId) : '',
+            boyAssignmentId: b ? String(b.assignmentId) : '',
             class_ids: target.managed_class_ids || [],
           }
         : { ...EMPTY_USER, class_ids: [] },
     )
-  }, [target, isEdit])
+  }, [target, isEdit, teachers, boys])
 
   const roleOptions = useMemo(
     () => ROLE_OPTIONS.filter((r) => !SUPER_ONLY_ROLES.includes(r.value) || canSuper),
@@ -44,14 +46,10 @@ export function UserDialog({ target, teachers, boys, canSuper, classes, classLab
 
   const capturedOwner = useMemo(() => {
     if (!isEdit) return ''
-    if (target.teacher_id) {
-      const t = teachers.find((x) => x.id === target.teacher_id)
-      return t ? `${t.teacher_name} — ${classLabel(t.class_id)}` : `خادم #${target.teacher_id}`
-    }
-    if (target.boy_id) {
-      const b = boys.find((x) => x.id === target.boy_id)
-      return b ? `${b.boy_name} — ${classLabel(b.class_id)}` : `ولد #${target.boy_id}`
-    }
+    const t = attachedTeacher(teachers, target)
+    if (t) return `${t.fullName} — ${classLabel(t.classId)}`
+    const b = attachedBoy(boys, target)
+    if (b) return `${b.fullName} — ${classLabel(b.classId)}`
     return ''
   }, [isEdit, target, teachers, boys, classLabel])
 
@@ -66,8 +64,8 @@ export function UserDialog({ target, teachers, boys, canSuper, classes, classLab
           — اختر الخادم —
         </option>,
         ...teachers.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.teacher_name} ({classLabel(t.class_id)})
+          <option key={t.assignmentId} value={t.assignmentId}>
+            {t.fullName} ({classLabel(t.classId)})
           </option>
         )),
       ]
@@ -78,8 +76,8 @@ export function UserDialog({ target, teachers, boys, canSuper, classes, classLab
           — اختر الولد —
         </option>,
         ...boys.map((b) => (
-          <option key={b.id} value={b.id}>
-            {b.boy_name} ({classLabel(b.class_id)})
+          <option key={b.assignmentId} value={b.assignmentId}>
+            {b.fullName} ({classLabel(b.classId)})
           </option>
         )),
       ]
@@ -105,8 +103,9 @@ export function UserDialog({ target, teachers, boys, canSuper, classes, classLab
     else if (phone && !isPhone(phone)) next.phone = 'رقم التليفون غير صحيح (01xxxxxxxxx).'
     if (form.password && form.password.length < 8)
       next.password = 'كلمة المرور 8 حروف على الأقل.'
-    if ((OWNER_ROLES.includes(role) || isStageAmin) && !form.teacher_id) next.owner = 'اختر الخادم.'
-    if (role === 'user' && !form.boy_id) next.owner = 'اختر الولد.'
+    if ((OWNER_ROLES.includes(role) || isStageAmin) && !form.teacherAssignmentId)
+      next.owner = 'اختر الخادم.'
+    if (role === 'user' && !form.boyAssignmentId) next.owner = 'اختر الولد.'
     if (isStageAmin && !form.class_ids.length) next.classes = 'اختار فصل واحد على الأقل.'
     setErrors(next)
     if (Object.keys(next).length) return
@@ -115,18 +114,26 @@ export function UserDialog({ target, teachers, boys, canSuper, classes, classLab
     payload.phone = phone || null
     if (form.password) payload.password = form.password
 
-    // The schema re-validates the owner on every update that carries `role`,
-    // so both keys travel together — the unused one is explicitly null.
+    // The account is linked to the shared person row; the legacy owner keys
+    // carry the *assignment* id the picker shows, which is how the current
+    // contract validates a role. Both travel together — the unused one is
+    // explicitly null.
+    const chosen = OWNER_ROLES.includes(role) || isStageAmin ? form.teacherAssignmentId : form.boyAssignmentId
+    const chosenRow = [...teachers, ...boys].find(
+      (row) => String(row.assignmentId) === String(chosen),
+    )
+    payload.person_id = chosenRow?.personId ?? target?.person_id ?? null
+
     if (OWNER_ROLES.includes(role)) {
-      payload.teacher_id = Number(form.teacher_id)
+      payload.teacher_id = Number(form.teacherAssignmentId)
       payload.boy_id = null
     } else if (role === 'user') {
-      payload.boy_id = Number(form.boy_id)
+      payload.boy_id = Number(form.boyAssignmentId)
       payload.teacher_id = null
     } else if (isStageAmin) {
-      // The servant row carries both his name and his group: the classes he
-      // answers for are rows of it, so the link is what makes the role work.
-      payload.teacher_id = Number(form.teacher_id)
+      // The servant assignment carries both his name and his group: the classes
+      // he answers for are rows of it, so the link is what makes the role work.
+      payload.teacher_id = Number(form.teacherAssignmentId)
       payload.boy_id = null
       payload.class_ids = form.class_ids
     } else {
@@ -237,9 +244,9 @@ export function UserDialog({ target, teachers, boys, canSuper, classes, classLab
               >
                 <Select
                   id="u-owner"
-                  value={form.teacher_id}
+                  value={form.teacherAssignmentId}
                   error={errors.owner}
-                  onChange={set('teacher_id')}
+                  onChange={set('teacherAssignmentId')}
                   searchable
                   searchPlaceholder="ابحث باسم الخادم..."
                 >
@@ -282,9 +289,9 @@ export function UserDialog({ target, teachers, boys, canSuper, classes, classLab
             >
               <Select
                 id="u-owner"
-                value={role === 'user' ? form.boy_id : form.teacher_id}
+                value={role === 'user' ? form.boyAssignmentId : form.teacherAssignmentId}
                 error={errors.owner}
-                onChange={set(role === 'user' ? 'boy_id' : 'teacher_id')}
+                onChange={set(role === 'user' ? 'boyAssignmentId' : 'teacherAssignmentId')}
                 searchable
                 searchPlaceholder={role === 'user' ? 'ابحث باسم الولد...' : 'ابحث باسم الخادم...'}
               >

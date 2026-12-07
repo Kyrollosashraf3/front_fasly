@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useToast } from '../../context/ToastContext'
-import { TeacherAPI } from '../../lib/endpoints'
+import { PersonAPI } from '../../lib/endpoints'
 import { FATHERS, SKILLS } from '../../lib/constants'
 import { todayISO } from '../../lib/format'
 import { Button } from '../../components/ui/Button'
@@ -8,10 +8,9 @@ import { ChipSelect, Field, Input, Select, Textarea } from '../../components/ui/
 import { Modal } from '../../components/ui/Modal'
 
 const EMPTY = {
-  teacher_name: '',
-  birth_date: '',
-  last_visit_date: '',
-  father_name: '',
+  fullName: '',
+  birthDate: '',
+  fatherName: '',
   zone: '',
   address: '',
   note: '',
@@ -19,15 +18,14 @@ const EMPTY = {
   custom: '',
 }
 
-/** A servant's own row as form values — «أخرى» skills split out into `custom`. */
+/** The person row as form values — «أخرى» skills split out into `custom`. */
 function formOf(record) {
   if (!record) return { ...EMPTY, skills: [] }
   const skills = Array.isArray(record.skills) ? record.skills : []
   return {
-    teacher_name: record.teacher_name || '',
-    birth_date: record.birth_date || '',
-    last_visit_date: record.last_visit_date || '',
-    father_name: record.father_name || '',
+    fullName: record.fullName || '',
+    birthDate: record.birthDate || '',
+    fatherName: record.fatherName || '',
     zone: record.zone || '',
     address: record.address || '',
     note: record.note || '',
@@ -36,17 +34,16 @@ function formOf(record) {
   }
 }
 
-/** Body for PATCH /teachers/me — a blank date clears the column, so it goes as null. */
+/** Body for PATCH /persons/{person_id}. */
 function payloadOf(form) {
   const custom = form.custom
     .split('،')
     .map((s) => s.trim())
     .filter(Boolean)
   return {
-    teacher_name: form.teacher_name.trim(),
-    birth_date: form.birth_date || null,
-    last_visit_date: form.last_visit_date || null,
-    father_name: form.father_name || null,
+    fullName: form.fullName.trim(),
+    birthDate: form.birthDate || null,
+    fatherName: form.fatherName || null,
     zone: form.zone.trim() || null,
     address: form.address.trim() || null,
     note: form.note.trim() || null,
@@ -55,11 +52,11 @@ function payloadOf(form) {
 }
 
 /**
- * MyProfileDialog — the servant editing his own record.
+ * MyProfileDialog — the servant editing his own person row.
  *
  * Deliberately narrower than the amin's teacher form: no phone (it is the login)
- * and no class (the amin moves people between classes). Both show read-only so
- * he sees why they are missing.
+ * and no class (the amin moves assignments between classes). Both show
+ * read-only so he sees why they are missing.
  */
 export function MyProfileDialog({ record, phone, classLabel, onClose, onSaved }) {
   const toast = useToast()
@@ -76,12 +73,12 @@ export function MyProfileDialog({ record, phone, classLabel, onClose, onSaved })
 
   const submit = async (e) => {
     e.preventDefault()
-    if (!form.teacher_name.trim()) return setErrors({ teacher_name: 'الاسم مطلوب.' })
+    if (!form.fullName.trim()) return setErrors({ fullName: 'الاسم مطلوب.' })
     setErrors({})
 
     setBusy(true)
     try {
-      await TeacherAPI.updateMe(payloadOf(form))
+      await PersonAPI.update(record.personId, payloadOf(form))
       toast.success('تم تحديث بياناتك.')
       onSaved?.()
     } catch (err) {
@@ -111,13 +108,13 @@ export function MyProfileDialog({ record, phone, classLabel, onClose, onSaved })
       }
     >
       <form className="stack" onSubmit={submit} noValidate>
-        <Field label="الاسم" required htmlFor="me-name" error={errors.teacher_name}>
+        <Field label="الاسم" required htmlFor="me-name" error={errors.fullName}>
           <Input
             id="me-name"
             placeholder="مثال: أ. مينا عادل"
-            value={form.teacher_name}
-            error={errors.teacher_name}
-            onChange={set('teacher_name')}
+            value={form.fullName}
+            error={errors.fullName}
+            onChange={set('fullName')}
           />
         </Field>
 
@@ -127,23 +124,13 @@ export function MyProfileDialog({ record, phone, classLabel, onClose, onSaved })
               id="me-birth"
               type="date"
               max={todayISO()}
-              value={form.birth_date}
-              onChange={set('birth_date')}
-            />
-          </Field>
-
-          <Field label="آخر اعتراف" htmlFor="me-visit">
-            <Input
-              id="me-visit"
-              type="date"
-              max={todayISO()}
-              value={form.last_visit_date}
-              onChange={set('last_visit_date')}
+              value={form.birthDate}
+              onChange={set('birthDate')}
             />
           </Field>
 
           <Field label="أب الاعتراف" htmlFor="me-father">
-            <Select id="me-father" value={form.father_name} onChange={set('father_name')}>
+            <Select id="me-father" value={form.fatherName} onChange={set('fatherName')}>
               <option value="">— بدون —</option>
               {FATHERS.map((f) => (
                 <option key={f} value={f}>

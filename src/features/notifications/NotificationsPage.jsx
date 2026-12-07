@@ -111,7 +111,7 @@ export default function NotificationsPage() {
     const list = Array.isArray(servants) ? servants : []
     const needle = debouncedSearch.trim()
     if (!needle) return list
-    return list.filter((t) => t.teacher_name?.includes(needle))
+    return list.filter((t) => t.fullName?.includes(needle))
   }, [servants, debouncedSearch])
 
   const myClassName = classes.length === 1 ? classes[0].name : null
@@ -120,7 +120,7 @@ export default function NotificationsPage() {
   const canSend = title.trim().length >= 3 && body.trim().length > 0 && !sending
   const notSubscribed = status ? Math.max(0, status.staff - status.devices) : 0
   const pickedNames = useMemo(
-    () => new Map((Array.isArray(servants) ? servants : []).map((t) => [t.id, t.teacher_name])),
+    () => new Map((Array.isArray(servants) ? servants : []).map((t) => [t.assignmentId, t.fullName])),
     [servants],
   )
 
@@ -136,7 +136,7 @@ export default function NotificationsPage() {
         title: title.trim(),
         body: body.trim(),
         class_id: audience,
-        teacher_ids: teacherIds,
+        teacher_assignment_ids: teacherIds,
         link: link || null,
       })
       toast.success(
@@ -289,17 +289,17 @@ export default function NotificationsPage() {
                 ) : (
                   visibleServants.map((t) => (
                     <label
-                      key={t.id}
-                      className={`push-pick__row${picked.includes(t.id) ? ' is-on' : ''}`}
+                      key={t.assignmentId}
+                      className={`push-pick__row${picked.includes(t.assignmentId) ? ' is-on' : ''}`}
                     >
                       <input
                         type="checkbox"
-                        checked={picked.includes(t.id)}
-                        onChange={() => toggleServant(t.id)}
+                        checked={picked.includes(t.assignmentId)}
+                        onChange={() => toggleServant(t.assignmentId)}
                       />
-                      <span>{t.teacher_name}</span>
-                      {t.class_id != null && !audience && (
-                        <span className="small muted">{classLabel(t.class_id)}</span>
+                      <span>{t.fullName}</span>
+                      {t.classId != null && !audience && (
+                        <span className="small muted">{classLabel(t.classId)}</span>
                       )}
                     </label>
                   ))

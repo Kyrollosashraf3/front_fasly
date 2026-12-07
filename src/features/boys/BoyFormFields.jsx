@@ -60,11 +60,11 @@ export function BoyFormFields({
         </Field>
 
         {showChurch && (
-          <Field label="الكنيسة" required htmlFor="boy-church" error={errors.church_id}>
+          <Field label="الكنيسة" required htmlFor="boy-church" error={errors.churchId}>
             <Select
               id="boy-church"
-              value={form.church_id}
-              error={errors.church_id}
+              value={form.churchId}
+              error={errors.churchId}
               onChange={onChurchChange}
               searchable
               searchPlaceholder="ابحث باسم الكنيسة..."
@@ -100,7 +100,7 @@ export function BoyFormFields({
           >
             <option value="">— اختر الفصل —</option>
             {classes
-              .filter((c) => !showChurch || (form.church_id && String(c.church_id) === form.church_id))
+              .filter((c) => !showChurch || (form.churchId && String(c.church_id) === form.churchId))
               .map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -212,15 +212,6 @@ export function BoyFormFields({
           </Field>
         )}
 
-        <Field label="آخر اعتراف" htmlFor="boy-visit">
-          <Input
-            id="boy-visit"
-            type="date"
-            max={new Date().toISOString().slice(0, 10)}
-            value={form.lastVisitDate}
-            onChange={set('lastVisitDate')}
-          />
-        </Field>
       </div>
 
       <Field label="العنوان بالتفصيل" htmlFor="boy-addr">

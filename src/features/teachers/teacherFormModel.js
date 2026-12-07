@@ -7,13 +7,13 @@ export const EMPTY = {
   birthDate: '',
   zone: '',
   address: '',
-  location: '',
   fatherName: '',
+  nationalId: '',
   skills: [],
   custom: '',
   classId: '',
   churchId: '',
-  lastVisitDate: '',
+  issueFlag: false,
   note: '',
 }
 
@@ -34,8 +34,8 @@ export function formStateFor(teacher, defaultClassId, classes) {
     birthDate: teacher.birthDate || '',
     zone: teacher.zone || '',
     address: teacher.address || '',
-    location: teacher.location || '',
     fatherName: teacher.fatherName || '',
+    nationalId: teacher.nationalId || '',
     skills: Array.isArray(teacher.skills)
       ? teacher.skills.filter((s) => SKILLS.includes(s))
       : [],
@@ -43,7 +43,7 @@ export function formStateFor(teacher, defaultClassId, classes) {
       ? teacher.skills.filter((s) => !SKILLS.includes(s)).join('، ')
       : '',
     classId: teacher.classId == null ? '' : String(teacher.classId),
-    lastVisitDate: teacher.lastVisitDate || '',
+    issueFlag: Boolean(teacher.issueFlag),
     note: teacher.note || '',
   }
 }
@@ -63,13 +63,13 @@ export function buildPayload(form) {
   const payload = compact({
     ...rest,
     fullName: form.fullName.trim(),
-    lastVisitDate: form.lastVisitDate || null,
+    nationalId: form.nationalId.trim(),
+    issueFlag: Boolean(form.issueFlag),
     note: form.note.trim(),
     phone: form.phone.trim(),
     phone2: form.phone2.trim(),
     zone: form.zone.trim(),
     address: form.address.trim(),
-    location: form.location.trim(),
     skills: skillsOut,
   })
   // "" means "clear it" - PATCH only obeys an explicit null, and compact

@@ -36,7 +36,11 @@ export function TeacherForm({ open, onClose, teacher, defaultClassId, onSaved })
 
   const isEdit = Boolean(teacher)
   const dirty = open && JSON.stringify(form) !== initial
-  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
+  const set = (key) => (e) =>
+    setForm((f) => ({
+      ...f,
+      [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value,
+    }))
   const setChurch = (e) => {
     const churchId = e.target.value
     setForm((current) => ({ ...current, churchId: churchId, classId: '' }))

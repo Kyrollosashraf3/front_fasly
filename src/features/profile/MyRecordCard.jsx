@@ -9,7 +9,7 @@ import { calcAge, formatDate } from '../../lib/format'
  * himself. The phone and the class stay on the account card above.
  */
 export function MyRecordCard({ record, loading, error, onRetry, onEdit }) {
-  const age = record ? calcAge(record.birth_date) : null
+  const age = record ? calcAge(record.birthDate) : null
 
   return (
     <div className="card my-record">
@@ -29,15 +29,15 @@ export function MyRecordCard({ record, loading, error, onRetry, onEdit }) {
           <Loading label="جارٍ تحميل بياناتك..." />
         ) : record ? (
           <div className="details">
-            <DetailRow label="الاسم">{record.teacher_name || '—'}</DetailRow>
+            <DetailRow label="الاسم">{record.fullName || '—'}</DetailRow>
             <DetailRow label="تاريخ الميلاد">
-              {record.birth_date ? formatDate(record.birth_date) : '—'}
+              {record.birthDate ? formatDate(record.birthDate) : '—'}
             </DetailRow>
             <DetailRow label="السن">{age ? `${age} سنة` : '—'}</DetailRow>
             <DetailRow label="آخر اعتراف">
-              {record.last_visit_date ? formatDate(record.last_visit_date) : 'لسه اتسجلش'}
+              {record.lastVisitDate ? formatDate(record.lastVisitDate) : 'لسه اتسجلش'}
             </DetailRow>
-            <DetailRow label="أب الاعتراف">{record.father_name || '—'}</DetailRow>
+            <DetailRow label="أب الاعتراف">{record.fatherName || '—'}</DetailRow>
             <DetailRow label="المنطقة/الشارع">{record.zone || '—'}</DetailRow>
             <DetailRow label="عنوان المنزل">{record.address || '—'}</DetailRow>
             <DetailRow label="المهارات">

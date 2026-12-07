@@ -73,7 +73,7 @@ export default function RevealPage() {
     const all = data?.boys || []
     const q = normalizeSearch(debounced)
     if (!q) return all
-    return all.filter((b) => normalizeSearch(b.boy_name).includes(q))
+    return all.filter((b) => normalizeSearch(b.fullName).includes(q))
   }, [data, debounced])
 
   const showPicker = can.seeServants(user)
@@ -114,7 +114,7 @@ export default function RevealPage() {
           onClick={() => setPicked({ ...picked })}
           icon={<Icon name="eye" size={16} />}
         >
-          {picked ? `اكشفلي — ${picked.boy_name}` : 'اكشفلي'}
+          {picked ? `اكشفلي — ${picked.fullName}` : 'اكشفلي'}
         </Button>
       </Toolbar>
 
@@ -139,19 +139,19 @@ export default function RevealPage() {
           <div className="reveal-grid">
             {rows.map((boy) => (
               <div
-                key={boy.id}
-                className={`candidate${picked?.id === boy.id ? ' is-picked' : ''}`}
+                key={boy.assignmentId}
+                className={`candidate${picked?.assignmentId === boy.assignmentId ? ' is-picked' : ''}`}
               >
                 <button type="button" className="candidate__pick" onClick={() => setPicked(boy)}>
-                  <Avatar name={boy.boy_name} size="sm" />
-                  <span className="candidate__name truncate">{boy.boy_name}</span>
+                  <Avatar name={boy.fullName} size="sm" />
+                  <span className="candidate__name truncate">{boy.fullName}</span>
                 </button>
-                {boy.issue_flag && <Badge kind="red" dot />}
+                {boy.issueFlag && <Badge kind="red" dot />}
                 <BoyNameEdit
                   boy={boy}
-                  classId={boy.class_id || classId}
+                  classId={boy.classId || classId}
                   onSaved={refetch}
-                  label={`تعديل بيانات ${boy.boy_name}`}
+                  label={`تعديل بيانات ${boy.fullName}`}
                 />
               </div>
             ))}
@@ -168,7 +168,7 @@ export default function RevealPage() {
 
       <BoyProfileModal
         open={Boolean(picked)}
-        boy={picked ? { ...picked, class_id: picked.class_id || Number(classId) } : null}
+        boy={picked}
         onClose={() => setPicked(null)}
       />
     </>

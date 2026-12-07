@@ -8,7 +8,7 @@ import { formatShort } from '../../../lib/format'
 
 /** Filters, queries and derived rows behind «أداء الافتقاد». */
 export function usePerformance() {
-  const { user, classes, can, canPickClass, allClassesLabel } = useAuth()
+  const { user, classes, can, canPickClass, allClassesLabel, myTeacherAssignmentId } = useAuth()
 
   const [classId, setClassId] = useState('')
   const [stage, setStage] = useState('')
@@ -23,11 +23,11 @@ export function usePerformance() {
   const [initialized, setInitialized] = useState(false)
 
   useEffect(() => {
-    if (!initialized && user?.teacher_id && !teacherId) {
-      setTeacherId(String(user.teacher_id))
+    if (!initialized && myTeacherAssignmentId && !teacherId) {
+      setTeacherId(String(myTeacherAssignmentId))
       setInitialized(true)
     }
-  }, [user, initialized, teacherId])
+  }, [myTeacherAssignmentId, initialized, teacherId])
 
   const showServantFilter = can.seeTeachersDashboard(user)
   const showAll = canPickClass

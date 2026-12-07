@@ -24,7 +24,7 @@ export function BoyLocationActions({ boy, onSaved }) {
     setSaving(true)
     try {
       const { latitude, longitude } = await getCurrentPosition()
-      const saved = await LocationAPI.recordBoyLocation(boy.id, { latitude, longitude })
+      const saved = await LocationAPI.recordBoyLocation(boy.assignmentId, { latitude, longitude })
       setExpanded(false)
       toast.success(hasPoint ? 'تم تحديث موقع الولد.' : 'تم تسجيل موقع البيت.')
       onSaved?.({ latitude: saved?.latitude ?? latitude, longitude: saved?.longitude ?? longitude })

@@ -5,7 +5,7 @@ import { useToast } from '../../context/ToastContext'
 import { useDebounced, useQuery } from '../../hooks'
 import { AuthAPI, BoyAPI, TeacherAPI } from '../../lib/endpoints'
 import { normalizeSearch } from '../../lib/search'
-import { accountName, attachedBoy, attachedTeacher, handleOf, linkedLabel, managedLabel } from './accountHelpers'
+import { accountName, attachedBoy, attachedTeacher, classOfAccount, handleOf, linkedLabel } from './accountHelpers'
 
 /** The manager-only «الحسابات» data: people, logins, filters and actions. */
 export function useAccounts(isMgr) {
@@ -52,14 +52,7 @@ export function useAccounts(isMgr) {
   const nameOf = (u) => accountName(teachers, boys, u) || '—'
 
   /** The class an account belongs to ("كل الفصول" for the global admin). */
-  const classOf = (u) => {
-    if (u?.role === 'super_admin') return 'كل الفصول'
-    if (u?.role === 'general_admin') return managedLabel(u, classLabel)
-    const t = attachedTeacher(teachers, u)
-    const b = attachedBoy(boys, u)
-    const cid = t?.class_id ?? b?.class_id
-    return cid ? classLabel(cid) : '—'
-  }
+  const classOf = (u) => classOfAccount(teachers, boys, u, classLabel)
 
   const filteredUsers = useMemo(() => {
     const q = normalizeSearch(debouncedName)
@@ -68,13 +61,12 @@ export function useAccounts(isMgr) {
       if (statusFilter === 'active' && u.pending_signup) return false
       if (statusFilter === 'pending' && !u.pending_signup) return false
       if (classFilter) {
-        const t = attachedTeacher(teachers, u)
-        const b = attachedBoy(boys, u)
+        const row = attachedTeacher(teachers, u) || attachedBoy(boys, u)
         // A stage amin belongs to every class he answers for, not to one.
         const owned =
           u.role === 'general_admin'
             ? (u.managed_class_ids || []).map(String)
-            : [String(t?.class_id ?? b?.class_id ?? '')]
+            : [String(row?.classId ?? '')]
         if (!owned.includes(String(classFilter))) return false
       }
       if (q && !normalizeSearch(accountName(teachers, boys, u)).includes(q)) return false

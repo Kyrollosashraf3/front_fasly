@@ -17,7 +17,7 @@ export function TeacherLocationActions({ teacher, onSaved }) {
     setSaving(true)
     try {
       const { latitude, longitude } = await getCurrentPosition()
-      await LocationAPI.recordTeacherLocation(teacher.id, { latitude, longitude })
+      await LocationAPI.recordTeacherLocation(teacher.assignmentId, { latitude, longitude })
       setExpanded(false)
       toast.success('تم تحديث موقع الخادم.')
       onSaved?.()

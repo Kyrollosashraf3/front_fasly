@@ -16,6 +16,7 @@ import {
   isSuperAdmin,
   makeCan,
   ROLES,
+  ROLE_NAMES,
 } from '../lib/roles'
 
 const ASSIGNMENT_STORAGE_KEY = 'fasly_active_assignment_id'
@@ -25,7 +26,9 @@ const AuthContext = createContext(null)
 /** One assignment row from `/auth/me.assignments` -> canonical shape. */
 function normaliseAssignment(raw) {
   if (!raw) return null
-  const roleName = String(raw.role_name ?? raw.roleName ?? raw.role?.name ?? '').toLowerCase()
+  const roleName = String(
+    raw.role_name ?? raw.roleName ?? raw.role?.name ?? ROLE_NAMES[raw.role_id] ?? '',
+  ).toLowerCase()
   return {
     id: raw.id,
     personId: raw.person_id ?? raw.personId ?? null,
@@ -305,12 +308,10 @@ export function AuthProvider({ children }) {
         (role === ROLES.TEACHER || role === ROLES.ADMIN ? activeAssignment?.id : null) ??
         activeOf(ROLES.TEACHER) ??
         activeOf(ROLES.ADMIN) ??
-        user?.teacher_id ??
         null,
       myBoyAssignmentId:
         (role === ROLES.USER ? activeAssignment?.id : null) ??
         activeOf(ROLES.USER) ??
-        user?.boy_id ??
         null,
     }
   }, [

@@ -423,8 +423,8 @@ export default function VisitMapPage() {
                 {teachers
                   .filter((teacher) => personType === 'teachers' || teacher.class_id)
                   .map((teacher) => (
-                    <option key={teacher.id} value={teacher.id}>
-                      {teacher.teacher_name}
+                    <option key={teacher.assignmentId} value={teacher.assignmentId}>
+                      {teacher.fullName}
                     </option>
                   ))}
               </Select>

@@ -60,7 +60,7 @@ export default function TaskDues({ task }) {
     return rows.filter((r) => {
       if (filter === 'pending' && r.received) return false
       if (filter === 'delivered' && !r.received) return false
-      if (q && !normalizeSearch(r.boy_name).includes(q)) return false
+      if (q && !normalizeSearch(r.fullName).includes(q)) return false
       return true
     })
   }, [rows, nameFilter, filter])
@@ -159,7 +159,7 @@ export default function TaskDues({ task }) {
                 className={`tasks__due-item${dirty ? ' tasks__due-item--dirty' : ''}`}
               >
                 <div className="tasks__due-main">
-                  <span className="tasks__due-name">{row.boy_name}</span>
+                  <span className="tasks__due-name">{row.fullName}</span>
                   <span className="tasks__due-server">
                     <Icon name="servant" size={13} />
                     {row.created_by_name || 'غير محدد'} — سمّعه في {formatShort(row.action_date)}

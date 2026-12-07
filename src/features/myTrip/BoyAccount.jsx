@@ -19,7 +19,7 @@ export default function BoyAccount({ tripId }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [search, setSearch] = useState('')
-  const [boyId, setBoyId] = useState(null)
+  const [boyAssignmentId, setBoyAssignmentId] = useState(null)
 
   useEffect(() => {
     let cancelled = false
@@ -53,27 +53,27 @@ export default function BoyAccount({ tripId }) {
   const results = useMemo(() => {
     const q = search.trim()
     if (!q) return []
-    return boys.filter((b) => b.boy_name?.includes(q))
+    return boys.filter((b) => b.fullName?.includes(q))
   }, [boys, search])
 
   const boy = useMemo(
-    () => boys.find((b) => b.boy_id === boyId) || null,
-    [boys, boyId],
+    () => boys.find((b) => b.assignmentId === boyAssignmentId) || null,
+    [boys, boyAssignmentId],
   )
 
   const history = useMemo(
-    () => (boy ? payments.filter((p) => String(p.boy_id) === String(boy.boy_id)) : []),
+    () => (boy ? payments.filter((p) => String(p.assignmentId) === String(boy.assignmentId)) : []),
     [payments, boy],
   )
 
   const handleSelect = (b) => {
-    setBoyId(b.boy_id)
-    setSearch(b.boy_name)
+    setBoyAssignmentId(b.assignmentId)
+    setSearch(b.fullName)
   }
 
   const handleSearchChange = (e) => {
     setSearch(e.target.value)
-    setBoyId(null) // إلغاء الاختيار لو بدأ يكتب تاني
+    setBoyAssignmentId(null) // إلغاء الاختيار لو بدأ يكتب تاني
   }
 
   return (
@@ -100,7 +100,7 @@ export default function BoyAccount({ tripId }) {
             {search && (
               <button
                 className="mytrip__search-clear"
-                onClick={() => { setSearch(''); setBoyId(null) }}
+                onClick={() => { setSearch(''); setBoyAssignmentId(null) }}
                 aria-label="مسح"
               >
                 <Icon name="x" size={14} />
@@ -109,15 +109,15 @@ export default function BoyAccount({ tripId }) {
           </div>
 
           {/* نتائج البحث — تظهر فقط قبل الاختيار */}
-          {!boyId && results.length > 0 && (
+          {!boyAssignmentId && results.length > 0 && (
             <div className="mytrip__boys-list">
               {results.map((b) => (
                 <button
-                  key={b.boy_id}
+                  key={b.assignmentId}
                   className="mytrip__boy-row"
                   onClick={() => handleSelect(b)}
                 >
-                  <span className="mytrip__boy-row-name">{b.boy_name}</span>
+                  <span className="mytrip__boy-row-name">{b.fullName}</span>
                   <span className="mytrip__boy-row-summary">
                     <span className="mytrip__summary-label">دفع</span>
                     <strong className="mytrip__summary-amount">{num(b.total_paid ?? 0)} ج</strong>
@@ -133,12 +133,12 @@ export default function BoyAccount({ tripId }) {
           )}
 
           {/* إرشاد أولي */}
-          {!boyId && !search && (
+          {!boyAssignmentId && !search && (
             <EmptyState icon="search" title="ابحث عن ولد" message="اكتب اسم الولد في خانة البحث." inline />
           )}
 
           {/* لا نتائج */}
-          {!boyId && search && results.length === 0 && (
+          {!boyAssignmentId && search && results.length === 0 && (
             <EmptyState icon="search" title="لا نتائج" message="لا يوجد ولد دفع بهذا الاسم." inline />
           )}
 
@@ -147,7 +147,7 @@ export default function BoyAccount({ tripId }) {
             <div className="mytrip__account-card">
               {/* اسم + حالة */}
               <div className="mytrip__account-card-name">
-                {boy.boy_name}
+                {boy.fullName}
                 <Badge
                   kind={(boy.remaining ?? 0) <= 0 ? 'green' : (boy.total_paid ?? 0) <= 0 ? 'neutral' : 'gold'}
                 >

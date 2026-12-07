@@ -490,17 +490,22 @@ export const TeacherAPI = {
     return rows[0] || null
   },
 
-  create: ({ person, personId, classId, churchId }) =>
+  /** `body` is the servant form itself (person fields + `classId`). */
+  create: (body = {}) =>
     createPersonWithAssignment({
-      person,
-      personId,
+      person: body,
+      personId: body.personId ?? null,
       roleName: 'teacher',
-      classId,
-      churchId,
+      classId: body.classId ?? null,
+      churchId: body.churchId ?? null,
     }),
 
-  update: (assignmentId, body) =>
-    updatePersonWithAssignment(assignmentId, { ...body, teacherAssignmentId: undefined }),
+  update: (assignmentId, body = {}) =>
+    updatePersonWithAssignment(assignmentId, {
+      person: body,
+      classId: body.classId,
+      teacherAssignmentId: undefined,
+    }),
 
   endAssignment: (assignmentId) =>
     AssignmentAPI.update(assignmentId, { isActive: false }),
@@ -773,8 +778,10 @@ export const ServantTripSubscriptionAPI = {
       note: body.note,
       date: body.date,
     }),
-  update: SubscriptionAPI.update,
-  remove: SubscriptionAPI.remove,
+  // Wrapped, not referenced: `SubscriptionAPI` is declared below this block,
+  // so reading the function at module-evaluation time is a TDZ crash.
+  update: (id, body) => SubscriptionAPI.update(id, body),
+  remove: (id) => SubscriptionAPI.remove(id),
 }
 
 /* -------------------------------------------------------- subscriptions */
@@ -850,11 +857,14 @@ export const GroupAPI = {
     })
     return toGroupBoard(raw)
   },
-  assign: (teacherAssignmentId, boyAssignmentIds) =>
-    api.post('/groups/assign', {
+  assign: async (teacherAssignmentId, boyAssignmentIds) => {
+    const result = await api.post('/groups/assign', {
       [WIRE.teacherAssignment]: teacherAssignmentId,
       boy_ids: boyAssignmentIds,
-    }),
+    })
+    invalidateDirectory()
+    return result
+  },
   unassign: (boyAssignmentIds) =>
     api.post('/groups/unassign', { boy_ids: boyAssignmentIds }),
   template: (classId) =>

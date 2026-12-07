@@ -1,4 +1,4 @@
-import { ChipSelect, Field, Input, Select, Textarea } from '../../components/ui/Field'
+import { Checkbox, ChipSelect, Field, Input, Select, Textarea } from '../../components/ui/Field'
 import { FATHERS, SKILLS } from '../../lib/constants'
 
 /** The servant form body. */
@@ -138,23 +138,15 @@ export function TeacherFormFields({
           />
         </Field>
 
-        <Field label="آخر اعتراف" htmlFor="t-visit">
+        <Field label="الرقم القومى" htmlFor="t-national">
           <Input
-            id="t-visit"
-            type="date"
-            max={new Date().toISOString().slice(0, 10)}
-            value={form.lastVisitDate}
-            onChange={set('lastVisitDate')}
-          />
-        </Field>
-
-        <Field label="رابط الموقع الجغرافى" htmlFor="t-loc">
-          <Input
-            id="t-loc"
+            id="t-national"
             dir="ltr"
-            placeholder="https://maps.app.goo.gl/..."
-            value={form.location}
-            onChange={set('location')}
+            inputMode="numeric"
+            maxLength={20}
+            placeholder="14 رقم"
+            value={form.nationalId}
+            onChange={set('nationalId')}
           />
         </Field>
       </div>
@@ -168,6 +160,12 @@ export function TeacherFormFields({
           onChange={set('address')}
         />
       </Field>
+
+      <Checkbox
+        label="محتاج متابعة (يظهر بعلامة حمرا في القوائم)"
+        checked={form.issueFlag}
+        onChange={set('issueFlag')}
+      />
 
       <Field label="ملاحظات" htmlFor="t-note">
         <Textarea

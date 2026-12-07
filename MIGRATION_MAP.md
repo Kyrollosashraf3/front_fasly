@@ -223,3 +223,44 @@
 - `src/features/followup/*`, `checks/*`, `tasks/*`, `myTrip/*`, `servantTrips/*`,
   `dashboard/*`, `profile/*`, `locations/*`, `reveal/*`, `notifications/*`.
 - `src/router/AppRoutes.jsx` + `src/components/layout/navLinks.js` — معرّفات المسارات.
+
+---
+
+## 8. سجل جولة الإصلاح الأخيرة (ديسمبر 2026)
+
+- **`vite.config.js`**: قائمة الـ proxy كانت لسه على `/boys` و`/teachers` (مش موجودين).
+  أضفنا `/persons`, `/user-assignments`, `/roles`, `/trip-attendance`, `/teams`,
+  `/team-members`, `/seed` وشلنا المسارات القديمة. من غير ده أي شاشة تعمل في dev
+  هترجع 404 من Vite نفسه.
+- **`TeacherAPI.create/update`**: كانا يبعتوا حمولة الفورم كما هي بدون تغليفها في
+  `person`، فالتعديل ما كانش بيحفظ أي بيانات شخص. دلوقتي الشخص بيتحول عبر
+  `toPersonBody/toPersonPatch` والتكليف (الفصل) بيتحدّث منفصل.
+- **الملف الشخصي**: `/teachers/me` مش موجود. بقى `PersonAPI.get(personId)` +
+  `PersonAPI.update(personId)`، والبيانات من `fullName/birthDate/...`.
+  «آخر اعتراف» للقراءة فقط لأنه في `PersonResponse` ومش في `PersonUpdate`.
+- **الحسابات (`UserDialog`)**: البحث والربط بقوا على صفوف التكليف canonical
+  (`assignmentId`/`fullName`/`classId`)، والحساب بيتبعت مع `person_id`، مع
+  `teacher_id`/`boy_id` (قيمهم assignment ids) عند حدود الـ API فقط لأنها لسه
+  في `UserCreate`. `linkedLabel` بيحل الربط من `person_id` لو الحقلين فاضيين.
+- **الإشعارات**: بقت تبعت `teacher_assignment_ids` (اسم الحقل في `SendCreate`).
+- **الافتقاد الأداء**: فلتر الخادم بيبدأ من `myTeacherAssignmentId` بتاع الـ
+  assignment النشط بدل `user.teacher_id`.
+- **الرحلات/المسابقات/الحضانات**: كل الشاشات اللي كانت بتقرأ `boy_name`/`boy_id`
+  من صفوف canonical اتظبطت (`BoyAccount`, `RegisterRecitation`, `TaskDues`,
+  `RevealPage`, `VisitMapPage`, `ServantTripReports`).
+- **`useBoyDrawer`**: بيترجم صفوف `/dashboard/*` القديمة لشكل canonical قبل ما
+  يفتح `BoyProfileModal`.
+- **فورم الخادم**: بقى فيه `nationalId` و`issue_flag`؛ وشلنا «آخر اعتراف» و«رابط
+  الموقع» لأنهما مش موجودين في `PersonUpdate` (كانا بيتجاهلوا بصمت).
+- **تنظيف**: حذف `BoyAccount_backup.jsx` (كان ملف بايتات تالف بيكسر الـ lint) و
+  مكوّنات المجموعات الميتة (`AssignGame`, `AssignPanes`, `GroupCards`,
+  `BoyMoveModal`) لأن `GroupsPage` بقى بيستخدم board واحد.
+
+### المتبقي عند حدود الـ API فقط
+
+`boy_id` / `teacher_id` لسه مذكورين في:
+`src/lib/endpoints.js` و`src/lib/adapters.js` (ترجمة الـ wire)،
+`src/features/profile/accountHelpers.js` + `UserDialog.jsx` (حقول `users`
+القديمة)، `src/features/servantTrips/*` (شكل `summary` المحلي)، وشاشات
+`/dashboard/*` و`/locations/map` اللي لسه بترجع أسماء قديمة من السيرفر.
+مفيش أي شاشة بتبعت أو بتقرأ الأسماء دي من صفوف الدليل canonical.

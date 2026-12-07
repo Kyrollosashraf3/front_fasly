@@ -12,7 +12,7 @@ import './myTrip.css'
  * far, as values and as two bars. The class size is extra context, not part of
  * the expected.
  */
-export default function TripStatus({ tripId, tripCost, tripName }) {
+export default function TripStatus({ tripId, tripCost }) {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)

@@ -20,8 +20,8 @@ export default function RegisterRecitation({ task, onSaved, onClose }) {
   const toast = useToast()
 
   const [boys, setBoys] = useState([])
-  // boy_id -> the date he recited *this* task, so the block reads as this
-  // competition's own record and never as "he recited somewhere else".
+  // boy assignment id -> the date he recited *this* task, so the block reads
+  // as this competition's own record and never as "he recited elsewhere".
   const [recitedDates, setRecitedDates] = useState(() => new Map())
   const [loadingBoys, setLoadingBoys] = useState(true)
   const [query, setQuery] = useState('')
@@ -42,7 +42,7 @@ export default function RegisterRecitation({ task, onSaved, onClose }) {
         setBoys(Array.isArray(boysData) ? boysData : [])
         setRecitedDates(
           new Map(
-            (Array.isArray(valuesData) ? valuesData : []).map((v) => [v.boy_id, v.action_date]),
+            (Array.isArray(valuesData) ? valuesData : []).map((v) => [v.assignmentId, v.action_date]),
           ),
         )
       })
@@ -60,14 +60,14 @@ export default function RegisterRecitation({ task, onSaved, onClose }) {
   const matches = useMemo(() => {
     const term = normalizeSearch(query)
     if (!term) return []
-    if (selectedBoy && query === selectedBoy.boy_name) return []
-    return boys.filter((b) => normalizeSearch(b.boy_name).includes(term)).slice(0, 8)
+    if (selectedBoy && query === selectedBoy.fullName) return []
+    return boys.filter((b) => normalizeSearch(b.fullName).includes(term)).slice(0, 8)
   }, [boys, query, selectedBoy])
 
   const selectBoy = (boy) => {
-    if (recitedDates.has(boy.id)) return
+    if (recitedDates.has(boy.assignmentId)) return
     setSelectedBoy(boy)
-    setQuery(boy.boy_name)
+    setQuery(boy.fullName)
   }
 
   const clearBoy = () => {
@@ -84,15 +84,15 @@ export default function RegisterRecitation({ task, onSaved, onClose }) {
     setBusy(true)
     try {
       await TaskValueAPI.create({
-        task_id: task.id,
-        boy_id: selectedBoy.id,
-        action_date: date || undefined,
+        taskId: task.id,
+        assignmentId: selectedBoy.assignmentId,
+        date: date || undefined,
         received,
       })
       toast.success(
         received
-          ? `تم تسجيل تسميع ${selectedBoy.boy_name} واستلامه ${task.value} طايو.`
-          : `تم تسجيل تسميع ${selectedBoy.boy_name} — الطايو لسه مستحقاته.`,
+          ? `تم تسجيل تسميع ${selectedBoy.fullName} واستلامه ${task.value} طايو.`
+          : `تم تسجيل تسميع ${selectedBoy.fullName} — الطايو لسه مستحقاته.`,
       )
       onSaved?.()
     } catch (err) {
@@ -111,7 +111,7 @@ export default function RegisterRecitation({ task, onSaved, onClose }) {
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)
-              if (selectedBoy && e.target.value !== selectedBoy.boy_name) setSelectedBoy(null)
+              if (selectedBoy && e.target.value !== selectedBoy.fullName) setSelectedBoy(null)
             }}
             placeholder={loadingBoys ? 'جارٍ تحميل أولاد الفصل...' : 'اكتب اسم الولد...'}
             autoComplete="off"
@@ -120,16 +120,16 @@ export default function RegisterRecitation({ task, onSaved, onClose }) {
           {matches.length > 0 && (
             <div className="tasks__search-list">
               {matches.map((b) => {
-                const recitedOn = recitedDates.get(b.id)
+                const recitedOn = recitedDates.get(b.assignmentId)
                 return (
                   <button
-                    key={b.id}
+                    key={b.assignmentId}
                     type="button"
                     className="tasks__search-item"
                     disabled={recitedOn !== undefined}
                     onClick={() => selectBoy(b)}
                   >
-                    <span>{b.boy_name}</span>
+                    <span>{b.fullName}</span>
                     {recitedOn !== undefined && (
                       <span className="tasks__search-done">
                         سمّع هنا من قبل — {formatShort(recitedOn)}
@@ -148,7 +148,7 @@ export default function RegisterRecitation({ task, onSaved, onClose }) {
           {selectedBoy && (
             <div className="tasks__selected-chip">
               <span>
-                مختار: <strong>{selectedBoy.boy_name}</strong>
+                مختار: <strong>{selectedBoy.fullName}</strong>
               </span>
               <button
                 type="button"

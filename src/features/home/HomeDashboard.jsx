@@ -25,7 +25,6 @@ const wordsFor = (isSuperAdmin) => ({
 
 /** Counts that read as Arabic, not as a number glued to a dual. */
 const fridays = (n) => (n === 1 ? 'جمعة واحدة' : n === 2 ? 'جمعتين' : `${n} جمع`)
-const reviews = (n) => (n === 1 ? 'متابعة واحدة' : n === 2 ? 'متابعتين' : `${n} متابعات`)
 
 function Stat({ value, label, tone = '' }) {
   return (

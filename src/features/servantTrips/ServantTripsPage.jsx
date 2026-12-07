@@ -98,7 +98,7 @@ export default function ServantTripsPage() {
     } catch (err) { toast.error(err) }
   }
   const removePayment = useCallback(async (payment) => {
-    if (!await modal.confirm({ title: 'حذف حركة الاشتراك؟', message: `${payment.teacher_name} — ${num(payment.value)} جنيه` })) return
+    if (!await modal.confirm({ title: 'حذف حركة الاشتراك؟', message: `${payment.teacherName || payment.boyName || ''} — ${num(payment.value)} جنيه` })) return
     try {
       await ServantTripSubscriptionAPI.remove(payment.id)
       toast.success('تم حذف الحركة.')
