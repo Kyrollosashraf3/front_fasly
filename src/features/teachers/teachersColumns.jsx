@@ -9,10 +9,10 @@ import { NoteCell } from '../boys/boyBits'
 export function teachersColumns({ multi, classLabel, canWrite, openEdit, remove }) {
   return [
     {
-      key: 'teacher_name',
+      key: 'fullName',
       label: 'الاسم',
       mobile: 'الاسم',
-      render: (t) => <span className="table__name">{t.teacher_name}</span>,
+      render: (t) => <span className="table__name">{t.fullName}</span>,
     },
     ...(multi
       ? [
@@ -21,8 +21,8 @@ export function teachersColumns({ multi, classLabel, canWrite, openEdit, remove 
             label: 'الفصل',
             width: 150,
             mobile: 'الفصل',
-            sortValue: (t) => classLabel(t.class_id),
-            render: (t) => <span className="small muted">{classLabel(t.class_id)}</span>,
+            sortValue: (t) => classLabel(t.classId),
+            render: (t) => <span className="small muted">{classLabel(t.classId)}</span>,
           },
         ]
       : []),
@@ -47,19 +47,19 @@ export function teachersColumns({ multi, classLabel, canWrite, openEdit, remove 
       align: 'center',
       mobile: 'تواصل',
       sortable: false,
-      render: (t) => <ContactActions phone={t.phone} phone2={t.phone_2} />,
+      render: (t) => <ContactActions phone={t.phone} phone2={t.phone2} />,
     },
     {
-      key: 'last_visit_date',
+      key: 'lastVisitDate',
       label: 'آخر اعتراف / زيارة',
       width: 170,
       mobile: 'آخر زيارة',
-      sortValue: (t) => t.last_visit_date || null,
+      sortValue: (t) => t.lastVisitDate || null,
       render: (t) =>
-        t.last_visit_date ? (
+        t.lastVisitDate ? (
           <span className="row" style={{ gap: 6 }}>
             <Icon name="calendar" size={14} />
-            {formatDate(t.last_visit_date, { withDay: false })}
+            {formatDate(t.lastVisitDate, { withDay: false })}
           </span>
         ) : (
           <Badge kind="neutral">لم يُسجّل</Badge>

@@ -56,7 +56,7 @@ export default function RegisterSubscription({ trip, onSaved, onClose }) {
       return undefined
     }
     let cancelled = false
-    SubscriptionAPI.getBoyTripSummary(trip.id, selectedBoy.id)
+    SubscriptionAPI.getBoyTripSummary(trip.id, selectedBoy.assignmentId)
       .then((data) => {
         if (!cancelled) setSummary(data)
       })
@@ -71,8 +71,8 @@ export default function RegisterSubscription({ trip, onSaved, onClose }) {
   const matches = useMemo(() => {
     const term = normalizeSearch(query)
     if (!term) return []
-    if (selectedBoy && query === selectedBoy.boy_name) return []
-    return boys.filter((b) => normalizeSearch(b.boy_name).includes(term)).slice(0, 8)
+    if (selectedBoy && query === selectedBoy.fullName) return []
+    return boys.filter((b) => normalizeSearch(b.fullName).includes(term)).slice(0, 8)
   }, [boys, query, selectedBoy])
 
   const remaining = summary?.remaining
@@ -88,7 +88,7 @@ export default function RegisterSubscription({ trip, onSaved, onClose }) {
 
   const selectBoy = (boy) => {
     setSelectedBoy(boy)
-    setQuery(boy.boy_name)
+    setQuery(boy.fullName)
   }
 
   const clearBoy = () => {
@@ -110,7 +110,7 @@ export default function RegisterSubscription({ trip, onSaved, onClose }) {
     setBusy(true)
     try {
       await SubscriptionAPI.create({
-        boy_id: selectedBoy.id,
+        assignmentId: selectedBoy.assignmentId,
         trip_id: trip.id,
         type,
         value: amount,
@@ -119,8 +119,8 @@ export default function RegisterSubscription({ trip, onSaved, onClose }) {
       })
       toast.success(
         reserving
-          ? `تم حجز اسم ${selectedBoy.boy_name} - المبلغ يتسجل بعدين.`
-          : `تم تسجيل ${num(amount)} جنيه لـ ${selectedBoy.boy_name}.`,
+          ? `تم حجز اسم ${selectedBoy.fullName} - المبلغ يتسجل بعدين.`
+          : `تم تسجيل ${num(amount)} جنيه لـ ${selectedBoy.fullName}.`,
       )
       onSaved?.()
     } catch (err) {
@@ -139,7 +139,7 @@ export default function RegisterSubscription({ trip, onSaved, onClose }) {
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)
-              if (selectedBoy && e.target.value !== selectedBoy.boy_name) setSelectedBoy(null)
+              if (selectedBoy && e.target.value !== selectedBoy.fullName) setSelectedBoy(null)
             }}
             placeholder={loadingBoys ? 'جارٍ تحميل أولاد الفصل...' : 'اكتب اسم الولد...'}
             autoComplete="off"
@@ -149,12 +149,12 @@ export default function RegisterSubscription({ trip, onSaved, onClose }) {
             <div className="mytrip__search-list">
               {matches.map((b) => (
                 <button
-                  key={b.id}
+                  key={b.assignmentId}
                   type="button"
                   className="mytrip__search-item"
                   onClick={() => selectBoy(b)}
                 >
-                  {b.boy_name}
+                  {b.fullName}
                 </button>
               ))}
             </div>
@@ -167,7 +167,7 @@ export default function RegisterSubscription({ trip, onSaved, onClose }) {
           {selectedBoy && (
             <div className="mytrip__selected-chip">
               <span>
-                مختار: <strong>{selectedBoy.boy_name}</strong>
+                مختار: <strong>{selectedBoy.fullName}</strong>
               </span>
               <button type="button" className="mytrip__chip-remove" onClick={clearBoy} aria-label="مسح الولد">
                 <Icon name="close" size={13} />

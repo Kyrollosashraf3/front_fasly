@@ -1,19 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
-import { useQuery } from '../../hooks'
+import { useDebounced, useQuery } from '../../hooks'
 import { GroupAPI } from '../../lib/endpoints'
+import { normalizeSearch } from '../../lib/search'
+import { classesForStage } from '../../lib/stages'
 
-/**
- * useGroups — data and actions behind the /groups picker board.
- *
- *   servants[]  one per servant in the class (boys may be empty)
- *   active      the servant whose group is open, or null
- *   unassigned  boys who are in no group yet
- *
- * A boy may sit in exactly one group, so every action is a single
- * assign / unassign call followed by a refetch.
- */
+/** Query, filters and dialogs for the groups board. */
 export function useGroups() {
   const { user, can, classes, classReady } = useAuth()
   const toast = useToast()
@@ -49,8 +42,8 @@ export function useGroups() {
   const servants = useMemo(
     () =>
       (data?.groups || []).map((g) => ({
-        id: String(g.teacher_id),
-        name: g.teacher_name,
+        id: String(g.teacherAssignmentId),
+        name: g.teacherName,
         boys: g.boys || [],
       })),
     [data],
@@ -62,7 +55,7 @@ export function useGroups() {
   /** One mutation at a time: keeps double clicks from racing each other. */
   const run = async (boy, action, message) => {
     if (!canWrite || busyId != null) return false
-    setBusyId(boy.boy_id)
+    setBusyId(boy.assignmentId)
     try {
       const res = await action()
       toast.success(message(res))
@@ -80,24 +73,24 @@ export function useGroups() {
   const assign = (boy, teacherId) =>
     run(
       boy,
-      () => GroupAPI.assign(Number(teacherId), [boy.boy_id]),
-      (res) => `اتضاف ${boy.boy_name} لمجموعة ${res.teacher_name}.`,
+      () => GroupAPI.assign(Number(teacherId), [boy.assignmentId]),
+      (res) => `اتضاف ${boy.fullName} لمجموعة ${res.teacher_name}.`,
     )
 
   /** Take a boy out of his group only — the boy row itself is untouched. */
   const remove = (boy) =>
     run(
       boy,
-      () => GroupAPI.unassign([boy.boy_id]),
-      () => `${boy.boy_name} بقى بدون مجموعة.`,
+      () => GroupAPI.unassign([boy.assignmentId]),
+      () => `${boy.fullName} بقى بدون مجموعة.`,
     )
 
   /** Move a boy straight from one servant to another. */
   const move = (boy, teacherId) =>
     run(
       boy,
-      () => GroupAPI.assign(Number(teacherId), [boy.boy_id]),
-      (res) => `اتنقل ${boy.boy_name} لمجموعة ${res.teacher_name}.`,
+      () => GroupAPI.assign(Number(teacherId), [boy.assignmentId]),
+      (res) => `اتنقل ${boy.fullName} لمجموعة ${res.teacher_name}.`,
     )
 
   return {

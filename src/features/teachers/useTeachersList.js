@@ -53,9 +53,9 @@ export function useTeachersList() {
     return (teachers || []).filter(
       (t) =>
         !q ||
-        normalizeSearch(t.teacher_name).includes(q) ||
+        normalizeSearch(t.fullName).includes(q) ||
         normalizeSearch(t.phone).includes(q) ||
-        normalizeSearch(t.phone_2).includes(q) ||
+        normalizeSearch(t.phone2).includes(q) ||
         normalizeSearch(t.zone).includes(q) ||
         normalizeSearch(t.address).includes(q),
     )
@@ -73,13 +73,13 @@ export function useTeachersList() {
 
   const remove = async (teacher) => {
     const ok = await modal.confirm({
-      title: `حذف "${teacher.teacher_name}"؟`,
+      title: `حذف "${teacher.fullName}"؟`,
       message: 'لو الخادم عنده افتقاد أو متابعة مسجّلة، السيرفر هيرفض الحذف.',
       confirmLabel: 'حذف',
     })
     if (!ok) return
     try {
-      await TeacherAPI.remove(teacher.id)
+      await TeacherAPI.remove(teacher.assignmentId)
       toast.success('تم حذف الخادم.')
       refetch()
     } catch (err) {

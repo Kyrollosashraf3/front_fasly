@@ -29,7 +29,7 @@ export function TeacherForm({ open, onClose, teacher, defaultClassId, onSaved })
     // A class-less servant (أمين مرحلة / أدمن عام لاحقًا) starts blank for the
     // super admin - he is the only one who may save one without a class.
     const next = formStateFor(teacher, isSuperAdmin ? '' : defaultClassId, classes)
-    if (!teacher && isSuperAdmin) next.church_id = String(selectedChurchId ?? '')
+    if (!teacher && isSuperAdmin) next.churchId = String(selectedChurchId ?? '')
     setInitial(JSON.stringify(next))
     setForm(next)
   }, [open, teacher, defaultClassId, classes, isSuperAdmin, selectedChurchId])
@@ -39,29 +39,29 @@ export function TeacherForm({ open, onClose, teacher, defaultClassId, onSaved })
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
   const setChurch = (e) => {
     const churchId = e.target.value
-    setForm((current) => ({ ...current, church_id: churchId, class_id: '' }))
+    setForm((current) => ({ ...current, churchId: churchId, classId: '' }))
   }
   /** Only the church-wide amin saves a servant outside every class. */
   const canSkipClass = isSuperAdmin
 
   const performSave = async () => {
-    if (!form.teacher_name.trim()) {
-      setErrors({ teacher_name: 'اسم الخادم مطلوب.' })
+    if (!form.fullName.trim()) {
+      setErrors({ fullName: 'اسم الخادم مطلوب.' })
       return false
     }
-    if (!canSkipClass && !form.class_id) {
-      setErrors({ class_id: 'اختار الفصل اللي الخادم هيتبقى معاه.' })
+    if (!canSkipClass && !form.classId) {
+      setErrors({ classId: 'اختار الفصل اللي الخادم هيتبقى معاه.' })
       return false
     }
-    if (!isEdit && isSuperAdmin && !form.church_id) {
-      setErrors({ church_id: 'اختر الكنيسة.' })
+    if (!isEdit && isSuperAdmin && !form.churchId) {
+      setErrors({ churchId: 'اختر الكنيسة.' })
       return false
     }
     setBusy(true)
     try {
       const payload = buildPayload(form)
-      if (isEdit) await TeacherAPI.update(teacher.id, payload)
-      else await TeacherAPI.create({ ...payload, church_id: Number(form.church_id) })
+      if (isEdit) await TeacherAPI.update(teacher.assignmentId, payload)
+      else await TeacherAPI.create({ ...payload, churchId: Number(form.churchId) })
       toast.success(isEdit ? 'تم تعديل بيانات الخادم.' : 'تمت إضافة الخادم.')
       setInitial(JSON.stringify(form))
       onClose()
@@ -108,7 +108,7 @@ export function TeacherForm({ open, onClose, teacher, defaultClassId, onSaved })
       open={open}
       onClose={requestClose}
       title={isEdit ? 'تعديل بيانات الخادم' : 'إضافة خادم جديد'}
-      sub={isEdit ? teacher.teacher_name : 'الخدمات المسندة للفصل'}
+      sub={isEdit ? teacher.fullName : 'الخدمات المسندة للفصل'}
       footer={
         <>
           <Button variant="secondary" onClick={requestClose}>

@@ -10,6 +10,7 @@ import { ImportResult } from '../../components/ui/ImportResult'
 import { ErrorState, SkeletonRows } from '../../components/ui/States'
 import { GroupAPI } from '../../lib/endpoints'
 import { useGroups } from './useGroups'
+import { normalizeSearch } from '../../lib/search'
 import './groups.css'
 
 /**
@@ -62,16 +63,16 @@ export default function GroupsPage() {
     () => [
       ...servants.flatMap((s) =>
         s.boys.map((b) => ({
-          value: String(b.boy_id),
-          label: b.boy_name,
+          value: String(b.assignmentId),
+          label: b.fullName,
           hint: s.name,
           servantId: s.id,
           boy: b,
         })),
       ),
       ...unassigned.map((b) => ({
-        value: String(b.boy_id),
-        label: b.boy_name,
+        value: String(b.assignmentId),
+        label: b.fullName,
         hint: 'بدون مجموعة',
         servantId: '',
         boy: b,
@@ -85,11 +86,11 @@ export default function GroupsPage() {
     if (!option) return
     if (option.servantId) {
       setActiveId(option.servantId)
-      setFoundId(option.boy.boy_id)
+      setFoundId(option.boy.assignmentId)
       return
     }
     if (active && canWrite) {
-      setFoundId(option.boy.boy_id)
+      setFoundId(option.boy.assignmentId)
       assign(option.boy, active.id)
       return
     }
@@ -149,8 +150,8 @@ export default function GroupsPage() {
   ].filter(Boolean)
 
   const boyClass = (b) =>
-    `groups-boy${busyId === b.boy_id ? ' is-busy' : ''}${
-      b.boy_id === foundId ? ' is-found' : ''
+    `groups-boy${busyId === b.assignmentId ? ' is-busy' : ''}${
+      b.assignmentId === foundId ? ' is-found' : ''
     }`
 
   return (
@@ -230,17 +231,17 @@ export default function GroupsPage() {
                   <div className="groups-boys">
                     {active.boys.map((b) => (
                       <div
-                        key={b.boy_id}
-                        ref={b.boy_id === foundId ? foundRef : null}
+                        key={b.assignmentId}
+                        ref={b.assignmentId === foundId ? foundRef : null}
                         className={boyClass(b)}
                       >
-                        <span className="groups-boy__name">{b.boy_name}</span>
+                        <span className="groups-boy__name">{b.fullName}</span>
                         {canWrite && (
                           <span className="groups-boy__actions">
                             <button
                               type="button"
                               className="groups-boy__btn"
-                              aria-label={`نقل ${b.boy_name} لخادم تاني`}
+                              aria-label={`نقل ${b.fullName} لخادم تاني`}
                               title="نقل لخادم تاني"
                               onClick={() => setMoving(b)}
                             >
@@ -249,7 +250,7 @@ export default function GroupsPage() {
                             <button
                               type="button"
                               className="groups-boy__btn groups-boy__btn--danger"
-                              aria-label={`إزالة ${b.boy_name} من المجموعة`}
+                              aria-label={`إزالة ${b.fullName} من المجموعة`}
                               title="إزالة من المجموعة"
                               onClick={() => remove(b)}
                             >
@@ -295,24 +296,24 @@ export default function GroupsPage() {
                   {unassigned.map((b) =>
                     active && canWrite ? (
                       <button
-                        key={b.boy_id}
+                        key={b.assignmentId}
                         type="button"
-                        ref={b.boy_id === foundId ? foundRef : null}
+                        ref={b.assignmentId === foundId ? foundRef : null}
                         className={`${boyClass(b)} groups-boy--unassigned is-pickable`}
-                        aria-label={`إضافة ${b.boy_name} لمجموعة ${active.name}`}
+                        aria-label={`إضافة ${b.fullName} لمجموعة ${active.name}`}
                         title={`إضافة لمجموعة ${active.name}`}
                         onClick={() => assign(b, active.id)}
                       >
-                        <span className="groups-boy__name">{b.boy_name}</span>
+                        <span className="groups-boy__name">{b.fullName}</span>
                         <Icon name="plus" size={14} className="groups-boy__plus" />
                       </button>
                     ) : (
                       <div
-                        key={b.boy_id}
-                        ref={b.boy_id === foundId ? foundRef : null}
+                        key={b.assignmentId}
+                        ref={b.assignmentId === foundId ? foundRef : null}
                         className={`${boyClass(b)} groups-boy--unassigned`}
                       >
-                        <span className="groups-boy__name">{b.boy_name}</span>
+                        <span className="groups-boy__name">{b.fullName}</span>
                       </div>
                     ),
                   )}
@@ -329,7 +330,7 @@ export default function GroupsPage() {
         open={Boolean(moving)}
         size="sm"
         title="نقل الولد"
-        sub={moving?.boy_name}
+        sub={moving?.fullName}
         onClose={closeMove}
       >
         <div className="groups-move">

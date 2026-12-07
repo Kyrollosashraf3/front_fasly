@@ -16,23 +16,23 @@ export function TeacherFormFields({
 }) {
   return (
     <form className="stack" onSubmit={onSubmit} noValidate>
-      <Field label="اسم الخادم" required htmlFor="t-name" error={errors.teacher_name}>
+      <Field label="اسم الخادم" required htmlFor="t-name" error={errors.fullName}>
         <Input
           id="t-name"
           placeholder="مثال: أ. مينا عادل"
-          value={form.teacher_name}
-          error={errors.teacher_name}
-          onChange={set('teacher_name')}
+          value={form.fullName}
+          error={errors.fullName}
+          onChange={set('fullName')}
         />
       </Field>
 
       <div className="grid-2">
         {showChurch && (
-          <Field label="الكنيسة" required htmlFor="t-church" error={errors.church_id}>
+          <Field label="الكنيسة" required htmlFor="t-church" error={errors.churchId}>
             <Select
               id="t-church"
-              value={form.church_id}
-              error={errors.church_id}
+              value={form.churchId}
+              error={errors.churchId}
               onChange={onChurchChange}
               searchable
               searchPlaceholder="ابحث باسم الكنيسة..."
@@ -52,19 +52,19 @@ export function TeacherFormFields({
         </Field>
 
         <Field label="التليفون الثانى" htmlFor="t-phone2">
-          <Input id="t-phone2" dir="ltr" placeholder="01012345678" value={form.phone_2} onChange={set('phone_2')} />
+          <Input id="t-phone2" dir="ltr" placeholder="01012345678" value={form.phone2} onChange={set('phone2')} />
         </Field>
 
         <Field
           label="الفصل"
           required={!canSkipClass}
           htmlFor="t-class"
-          error={errors.class_id}
+          error={errors.classId}
         >
           <Select
             id="t-class"
-            value={form.class_id}
-            onChange={set('class_id')}
+            value={form.classId}
+            onChange={set('classId')}
             searchable
             searchPlaceholder="ابحث باسم الفصل..."
           >
@@ -74,7 +74,7 @@ export function TeacherFormFields({
               <option value="">— اختر الفصل —</option>
             )}
             {classes
-              .filter((c) => !showChurch || (form.church_id && String(c.church_id) === form.church_id))
+              .filter((c) => !showChurch || (form.churchId && String(c.church_id) === form.churchId))
               .map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -90,8 +90,8 @@ export function TeacherFormFields({
         <Field label="أب الاعتراف" htmlFor="t-father">
           <Select
             id="t-father"
-            value={form.father_name}
-            onChange={set('father_name')}
+            value={form.fatherName}
+            onChange={set('fatherName')}
             searchable
             searchPlaceholder="ابحث باسم أبونا..."
           >
@@ -133,8 +133,8 @@ export function TeacherFormFields({
             id="t-birth"
             type="date"
             max={new Date().toISOString().slice(0, 10)}
-            value={form.birth_date}
-            onChange={set('birth_date')}
+            value={form.birthDate}
+            onChange={set('birthDate')}
           />
         </Field>
 
@@ -143,8 +143,8 @@ export function TeacherFormFields({
             id="t-visit"
             type="date"
             max={new Date().toISOString().slice(0, 10)}
-            value={form.last_visit_date}
-            onChange={set('last_visit_date')}
+            value={form.lastVisitDate}
+            onChange={set('lastVisitDate')}
           />
         </Field>
 

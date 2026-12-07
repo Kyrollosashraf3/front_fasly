@@ -49,7 +49,7 @@ export default function SubscriptionAnalysis({ tripId }) {
       // فلتر الحالة
       if (statusFilter !== 'all' && statusOf(r) !== statusFilter) return false
       // فلتر الاسم
-      if (q && !normalizeSearch(r.boy_name).includes(q)) return false
+      if (q && !normalizeSearch(r.fullName).includes(q)) return false
       return true
     })
   }, [rows, nameFilter, statusFilter])
@@ -119,9 +119,9 @@ export default function SubscriptionAnalysis({ tripId }) {
             const complete = (r.remaining ?? 0) <= 0
             const reserved = isReserved(r)
             return (
-              <div key={r.boy_id} className="mytrip__analysis-card">
+              <div key={r.assignmentId} className="mytrip__analysis-card">
                 <div className="mytrip__analysis-card-name">
-                  {r.boy_name}
+                  {r.fullName}
                   <Badge kind={complete ? 'green' : reserved ? 'neutral' : 'gold'}>
                     {complete ? 'مكتمل' : reserved ? 'حجز اسم' : 'جزئي'}
                   </Badge>

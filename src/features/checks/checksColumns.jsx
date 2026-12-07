@@ -7,12 +7,12 @@ export function checkColumns({ sheet, canWrite }) {
 
   return [
     {
-      key: 'teacher_name',
+      key: 'fullName',
       label: 'الخادم',
       mobile: 'الخادم',
       render: (t) => (
         <div className="check-person">
-          <span className="table__name">{t.teacher_name}</span>
+          <span className="table__name">{t.fullName}</span>
           {t.phone && <span className="xsmall muted ltr">{t.phone}</span>}
         </div>
       ),
@@ -31,10 +31,10 @@ export function checkColumns({ sheet, canWrite }) {
           key={f.key}
           type="checkbox"
           className="att-check"
-          aria-label={`${f.label}: ${t.teacher_name}`}
-          checked={Boolean(getMark(t.id)[f.key])}
+          aria-label={`${f.label}: ${t.fullName}`}
+          checked={Boolean(getMark(t.assignmentId)[f.key])}
           disabled={!canWrite}
-          onChange={(e) => setFlag(t.id, f.key, e.target.checked)}
+          onChange={(e) => setFlag(t.assignmentId, f.key, e.target.checked)}
         />
       ),
     })),
@@ -43,9 +43,9 @@ export function checkColumns({ sheet, canWrite }) {
       label: 'ملاحظة',
       width: 200,
       mobile: 'ملاحظة',
-      sortValue: (t) => getMark(t.id).note || null,
+      sortValue: (t) => getMark(t.assignmentId).note || null,
       render: (t) => {
-        const note = getMark(t.id).note
+        const note = getMark(t.assignmentId).note
         if (!canWrite) return note ? <span className="small">{note}</span> : <span className="muted xsmall">—</span>
         return (
           <button type="button" className="note-btn" onClick={() => askNote(t)} title="إضافة ملاحظة">

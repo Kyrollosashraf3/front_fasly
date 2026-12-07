@@ -206,14 +206,14 @@ function TripForm({ trip, onClose, onSave, onDelete }) {
 }
 
 function PaymentForm({ trip, summary, payment, onClose, onSave }) {
-  const [teacherId, setTeacherId] = useState(String(payment?.teacher_id || ''))
+  const [teacherId, setTeacherId] = useState(String(payment?.teacherAssignmentId || ''))
   const [type, setType] = useState(payment?.type || 'charge')
   const [value, setValue] = useState(payment ? String(payment.value) : '')
   const [date, setDate] = useState(payment?.date || payment?.created_at?.slice(0, 10) || todayISO())
   const [note, setNote] = useState(payment?.note || '')
   const [busy, setBusy] = useState(false)
   const row = summary.find((item) => String(item.teacher_id) === teacherId)
-  const sameTeacher = payment && teacherId === String(payment.teacher_id)
+  const sameTeacher = payment && teacherId === String(payment.teacherAssignmentId)
   const oldDelta = sameTeacher ? (payment.type === 'recover' ? -Number(payment.value) : Number(payment.value)) : 0
   const balance = (row?.remaining ?? trip.cost) + oldDelta
   const charged = (row?.total_charged ?? 0) - (sameTeacher && payment.type === 'charge' ? Number(payment.value) : 0)

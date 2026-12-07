@@ -36,7 +36,7 @@ export function useTeacherCheckSheet({ classId, setPicked, canWrite }) {
     if (!data) return
     const next = {}
     for (const c of data.checks || []) {
-      next[c.teacher_id] = {
+      next[c.teacherAssignmentId] = {
         attend: c.attend,
         prepare: c.prepare,
         liturgy: c.liturgy,
@@ -55,15 +55,15 @@ export function useTeacherCheckSheet({ classId, setPicked, canWrite }) {
 
   const rows = useMemo(() => {
     const q = normalizeSearch(debounced)
-    return (data?.teachers || []).filter((t) => !q || normalizeSearch(t.teacher_name).includes(q))
+    return (data?.teachers || []).filter((t) => !q || normalizeSearch(t.fullName).includes(q))
   }, [data, debounced])
 
   const dirty = useMemo(() => {
     if (!data) return false
-    const server = new Map((data.checks || []).map((c) => [c.teacher_id, c]))
+    const server = new Map((data.checks || []).map((c) => [c.teacherAssignmentId, c]))
     for (const t of data.teachers || []) {
-      const local = marks[t.id]
-      const remote = server.get(t.id)
+      const local = marks[t.assignmentId]
+      const remote = server.get(t.assignmentId)
       if (!remote && !local) continue
       if (!remote) return true
       const l = local || EMPTY_MARK
@@ -77,7 +77,7 @@ export function useTeacherCheckSheet({ classId, setPicked, canWrite }) {
 
   const stats = useMemo(() => {
     const total = data?.teachers?.length || 0
-    const done = (data?.teachers || []).filter((t) => getMark(t.id).attend).length
+    const done = (data?.teachers || []).filter((t) => getMark(t.assignmentId).attend).length
     return { total, done }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, marks])
@@ -85,14 +85,14 @@ export function useTeacherCheckSheet({ classId, setPicked, canWrite }) {
   const setAllPresent = (value) => {
     setMarks((m) => {
       const next = { ...m }
-      for (const t of data?.teachers || []) next[t.id] = { ...getMark(t.id), attend: value }
+      for (const t of data?.teachers || []) next[t.assignmentId] = { ...getMark(t.assignmentId), attend: value }
       return next
     })
   }
 
   const askNote = async (teacher) => {
-    const note = await modal.prompt({ title: `ملاحظة — ${teacher.teacher_name}`, value: getMark(teacher.id).note })
-    if (note !== null) setMarks((m) => ({ ...m, [teacher.id]: { ...getMark(teacher.id), note } }))
+    const note = await modal.prompt({ title: `ملاحظة — ${teacher.fullName}`, value: getMark(teacher.assignmentId).note })
+    if (note !== null) setMarks((m) => ({ ...m, [teacher.assignmentId]: { ...getMark(teacher.assignmentId), note } }))
   }
 
   const save = async () => {
@@ -101,9 +101,9 @@ export function useTeacherCheckSheet({ classId, setPicked, canWrite }) {
       await CheckAPI.saveBulk({
         date,
         items: (data?.teachers || []).map((t) => ({
-          teacher_id: t.id,
-          ...getMark(t.id),
-          note: getMark(t.id).note || null,
+          teacher_id: t.assignmentId,
+          ...getMark(t.assignmentId),
+          note: getMark(t.assignmentId).note || null,
         })),
       })
       toast.success(`تم حفظ متابعة ${formatDate(date)}.`)

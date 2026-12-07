@@ -1,19 +1,19 @@
 import { SKILLS } from '../../lib/constants'
 
 export const EMPTY = {
-  teacher_name: '',
+  fullName: '',
   phone: '',
-  phone_2: '',
-  birth_date: '',
+  phone2: '',
+  birthDate: '',
   zone: '',
   address: '',
   location: '',
-  father_name: '',
+  fatherName: '',
   skills: [],
   custom: '',
-  class_id: '',
-  church_id: '',
-  last_visit_date: '',
+  classId: '',
+  churchId: '',
+  lastVisitDate: '',
   note: '',
 }
 
@@ -25,33 +25,33 @@ export const compact = (obj) =>
 /** Form values for a teacher (or a blank form) — also used as the dirty baseline. */
 export function formStateFor(teacher, defaultClassId, classes) {
   if (!teacher) {
-    return { ...EMPTY, class_id: String(defaultClassId ?? classes[0]?.id ?? '') }
+    return { ...EMPTY, classId: String(defaultClassId ?? classes[0]?.id ?? '') }
   }
   return {
-    teacher_name: teacher.teacher_name,
+    fullName: teacher.fullName,
     phone: teacher.phone || '',
-    phone_2: teacher.phone_2 || '',
-    birth_date: teacher.birth_date || '',
+    phone2: teacher.phone2 || '',
+    birthDate: teacher.birthDate || '',
     zone: teacher.zone || '',
     address: teacher.address || '',
     location: teacher.location || '',
-    father_name: teacher.father_name || '',
+    fatherName: teacher.fatherName || '',
     skills: Array.isArray(teacher.skills)
       ? teacher.skills.filter((s) => SKILLS.includes(s))
       : [],
     custom: Array.isArray(teacher.skills)
       ? teacher.skills.filter((s) => !SKILLS.includes(s)).join('، ')
       : '',
-    class_id: teacher.class_id == null ? '' : String(teacher.class_id),
-    last_visit_date: teacher.last_visit_date || '',
+    classId: teacher.classId == null ? '' : String(teacher.classId),
+    lastVisitDate: teacher.lastVisitDate || '',
     note: teacher.note || '',
   }
 }
 
 /** Request body for create/update: blanks dropped, custom skills merged in. */
 export function buildPayload(form) {
-  const { custom, class_id, ...rest } = form
-  delete rest.church_id
+  const { custom, classId, ...rest } = form
+  delete rest.churchId
   // The typed «أخرى» skill lives inside the same `skills` array.
   const customText = custom.trim()
   const skillsOut = [...form.skills]
@@ -62,11 +62,11 @@ export function buildPayload(form) {
 
   const payload = compact({
     ...rest,
-    teacher_name: form.teacher_name.trim(),
-    last_visit_date: form.last_visit_date || null,
+    fullName: form.fullName.trim(),
+    lastVisitDate: form.lastVisitDate || null,
     note: form.note.trim(),
     phone: form.phone.trim(),
-    phone_2: form.phone_2.trim(),
+    phone2: form.phone2.trim(),
     zone: form.zone.trim(),
     address: form.address.trim(),
     location: form.location.trim(),
@@ -74,9 +74,9 @@ export function buildPayload(form) {
   })
   // "" means "clear it" - PATCH only obeys an explicit null, and compact
   // would drop the key entirely.
-  payload.father_name = form.father_name || null
-  // A servant may sit outside every class: empty (or «بدون فصل») is sent as
+  payload.fatherName = form.fatherName || null
+  // A servant may sit outside every class: empty (or "بدون فصل") is sent as
   // null - the backend decides who is allowed that (super admin only).
-  payload.class_id = class_id === '' ? null : Number(class_id)
+  payload.classId = classId === '' ? null : Number(classId)
   return payload
 }
