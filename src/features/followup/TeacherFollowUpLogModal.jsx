@@ -27,7 +27,7 @@ export function TeacherFollowUpLogModal({
     setNote(existing?.note || '')
   }, [
     open,
-    teacher?.id,
+    teacher?.assignmentId,
     existing?.id,
     existing?.action_date,
     existing?.note,
@@ -54,7 +54,7 @@ export function TeacherFollowUpLogModal({
       open={open}
       onClose={onClose}
       size="sm"
-      title={teacher.teacher_name}
+      title={teacher.fullName}
       sub={existing ? 'تعديل الافتقاد المسجّل' : 'تسجيل افتقاد خادم'}
       footer={
         <>

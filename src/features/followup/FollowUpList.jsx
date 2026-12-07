@@ -27,14 +27,14 @@ export function FollowUpList({
   return (
     <ul className="fu-list">
       {rows.map((boy) => {
-        const log = followedByBoy.get(boy.id)
-        const count = countByBoy.get(boy.id) || 0
+        const log = followedByBoy.get(boy.assignmentId)
+        const count = countByBoy.get(boy.assignmentId) || 0
         return (
-          <li key={boy.id} className={`fu-row${log ? ' is-logged' : ''}`}>
+          <li key={boy.assignmentId} className={`fu-row${log ? ' is-logged' : ''}`}>
             <div className="fu-row__who">
               <BoyName boy={boy} classId={classId} onSaved={refetch} />
               <BoyLocationActions boy={boy} onSaved={refetch} />
-              <ContactActions phone={boy.phone} phone2={boy.phone_2} />
+              <ContactActions phone={boy.phone} phone2={boy.phone2} />
             </div>
 
             <div className="fu-row__log">
@@ -48,7 +48,7 @@ export function FollowUpList({
                   <Icon name="edit" size={14} />
                   <Badge kind={KIND[log.status] || 'neutral'}>{followLabel(log.status)}</Badge>
                   <span className="xsmall muted">{formatDate(log.action_date, { withDay: false })}</span>
-                  <span className="xsmall muted">· {nameOfTeacher(log.teacher_id)}</span>
+                  <span className="xsmall muted">· {nameOfTeacher(log.teacherAssignmentId)}</span>
                   {count > 1 && (
                     <span className="fu-log__n" title="عدد الافتقادات المسجلة في هذا اليوم">
                       {count}

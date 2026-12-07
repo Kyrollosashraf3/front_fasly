@@ -24,7 +24,7 @@ import './followup.css'
 const statusLabel = (value) => STATUS_OPTIONS.find((option) => option.value === value)?.label || value
 
 export default function TeacherFollowUpPage({ onTypeChange }) {
-  const { classLabel, can, user } = useAuth()
+  const { classLabel, can, user, myTeacherAssignmentId } = useAuth()
   const scope = useClassScope()
   const toast = useToast()
   const [date, setDate] = useState(todayISO())
@@ -37,15 +37,15 @@ export default function TeacherFollowUpPage({ onTypeChange }) {
   const query = useDebounced(search, 200)
 
   const classId = scope.routeClassId || (scope.multi ? scope.picked : scope.firstClassId)
-  const classParams = classId ? { class_id: Number(classId) } : {}
+  const classParams = classId ? { classId: Number(classId) } : {}
   const { data, loading, error, refetch } = useQuery(
     async () => {
       const [teachers, todays, history] = await Promise.all([
         TeacherAPI.list(classParams),
-        TeacherFollowUpAPI.list({ ...classParams, action_date: date }),
+        TeacherFollowUpAPI.list({ ...classParams, date }),
         TeacherFollowUpAPI.list({
           ...classParams,
-          ...(historyDate ? { action_date: historyDate } : {}),
+          ...(historyDate ? { date: historyDate } : {}),
         }),
       ])
       return { teachers, todays, history }
@@ -56,7 +56,7 @@ export default function TeacherFollowUpPage({ onTypeChange }) {
   const latestToday = useMemo(() => {
     const map = new Map()
     for (const record of data?.todays || []) {
-      if (!map.has(record.teacher_id)) map.set(record.teacher_id, record)
+      if (!map.has(record.boyAssignmentId)) map.set(record.boyAssignmentId, record)
     }
     return map
   }, [data?.todays])
@@ -64,15 +64,16 @@ export default function TeacherFollowUpPage({ onTypeChange }) {
   const rows = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase()
     return (data?.teachers || []).filter((teacher) => {
-      const matchesName = !normalized || teacher.teacher_name.toLocaleLowerCase().includes(normalized)
-      const visited = latestToday.has(teacher.id)
+      const matchesName = !normalized || teacher.fullName.toLocaleLowerCase().includes(normalized)
+      const visited = latestToday.has(teacher.assignmentId)
       return matchesName && (status === 'all' || (status === 'done' ? visited : !visited))
     })
   }, [data?.teachers, latestToday, query, status])
 
   const allClassesLabel = user?.role === 'general_admin' ? 'فصول المرحلة' : 'كل الفصول'
-  const nameOfTeacher = (id) =>
-    data?.teachers?.find((teacher) => teacher.id === id)?.teacher_name || `خادم #${id}`
+  const nameOfTeacher = (assignmentId) =>
+    data?.teachers?.find((teacher) => String(teacher.assignmentId) === String(assignmentId))
+      ?.fullName || (assignmentId ? `خادم #${assignmentId}` : '—')
 
   const log = async (teacher, values) => {
     setSaving(true)
@@ -83,7 +84,13 @@ export default function TeacherFollowUpPage({ onTypeChange }) {
         note: values.note || null,
       }
       if (values.existing) await TeacherFollowUpAPI.update(values.existing.id, body)
-      else await TeacherFollowUpAPI.create({ ...body, teacher_id: teacher.id })
+      else
+        await TeacherFollowUpAPI.create({
+          ...body,
+          teacherAssignmentId: myTeacherAssignmentId,
+          boyAssignmentId: teacher.assignmentId,
+          subjectTeacherAssignmentId: teacher.assignmentId,
+        })
       toast.success(values.existing ? 'تم تعديل الافتقاد.' : 'تم تسجيل افتقاد الخادم.')
       refetch()
       return true
@@ -121,7 +128,7 @@ export default function TeacherFollowUpPage({ onTypeChange }) {
 
   const historyColumns = [
     { key: 'action_date', label: 'التاريخ', width: 130, mobile: 'التاريخ', render: (row) => formatDate(row.action_date, { withDay: false }) },
-    { key: 'teacher_id', label: 'الخادم', mobile: 'الخادم', render: (row) => nameOfTeacher(row.teacher_id) },
+    { key: 'boyAssignmentId', label: 'الخادم', mobile: 'الخادم', render: (row) => nameOfTeacher(row.boyAssignmentId) },
     { key: 'status', label: 'الطريقة', width: 130, mobile: 'الطريقة', render: (row) => <Badge kind={KIND[row.status] || 'neutral'}>{statusLabel(row.status)}</Badge> },
     { key: 'note', label: 'الملاحظات', mobile: 'الملاحظات', render: (row) => row.note || <span className="muted xsmall">—</span> },
     {
@@ -132,7 +139,9 @@ export default function TeacherFollowUpPage({ onTypeChange }) {
       mobile: '',
       sortable: false,
       render: (row) => {
-        const teacher = data?.teachers?.find((item) => item.id === row.teacher_id)
+        const teacher = data?.teachers?.find(
+          (item) => String(item.assignmentId) === String(row.boyAssignmentId),
+        )
         if (!teacher || !can.writeDirectory(user)) return null
         return (
           <div className="table__actions">
@@ -230,15 +239,15 @@ export default function TeacherFollowUpPage({ onTypeChange }) {
         ) : (
           <ul className="fu-list">
             {rows.map((teacher) => {
-              const entry = latestToday.get(teacher.id)
+              const entry = latestToday.get(teacher.assignmentId)
               return (
-                <li key={teacher.id} className={`fu-row${entry ? ' is-logged' : ''}`}>
+                <li key={teacher.assignmentId} className={`fu-row${entry ? ' is-logged' : ''}`}>
                   <div className="fu-row__who">
-                    <strong>{teacher.teacher_name}</strong>
+                    <strong>{teacher.fullName}</strong>
                     <TeacherLocationActions teacher={teacher} onSaved={refetch} />
-                    <ContactActions phone={teacher.phone} phone2={teacher.phone_2} />
+                    <ContactActions phone={teacher.phone} phone2={teacher.phone2} />
                     <span className="xsmall muted">
-                      {teacher.class_id ? classLabel(teacher.class_id) : 'بدون فصل'}
+                      {teacher.classId ? classLabel(teacher.classId) : 'بدون فصل'}
                     </span>
                   </div>
                   <div className="fu-row__log">

@@ -1,10 +1,164 @@
 /**
  * endpoints.js — thin, named wrappers around `api` grouped by domain.
+ *
  * Screens import from here instead of hand-writing paths, so a route change
  * is a one-line edit and every call site reads like English.
+ *
+ * ---------------------------------------------------------------------------
+ * THE ID RULE (person + assignment migration)
+ * ---------------------------------------------------------------------------
+ * Every "boy" or "servant" row a screen sees is a **user assignment**, and the
+ * id it uses is an `assignmentId`. `personId` is only for `/persons/{id}`.
+ *
+ * The backend still names many wire fields `boy_id` / `teacher_id` /
+ * `boy_name`; on the server those `*_id` values already ARE assignment ids.
+ * This file is the *only* place that knows those wire names — it translates
+ * them to `assignmentId` / `teacherAssignmentId` / `fullName` before anything
+ * reaches a screen. Screens must never send or read the legacy names.
  */
 
 import { api, download } from './api'
+import {
+  ROLE_IDS,
+  buildDirectory,
+  roleNamesFrom,
+  toAssignment,
+  toGroupBoard,
+  toPerson,
+  toPersonBody,
+  toPersonPatch,
+} from './adapters'
+import { ROLE_NAMES } from './roles'
+
+/* ------------------------------------------------------------------ wire */
+/**
+ * Legacy wire keys, kept in one object with an explanatory comment so the
+ * translation is auditable. These are *backend field names*, not app ids:
+ * every `*_id` here carries an assignment id. Do not use them outside this
+ * module.
+ */
+const WIRE = {
+  boyAssignment: 'boy_id',
+  teacherAssignment: 'teacher_id',
+  boyAssignmentNew: 'boy_assignment_id',
+  teacherAssignmentNew: 'teacher_assignment_id',
+  boyName: 'boy_name',
+  teacherName: 'teacher_name',
+  assignment: 'user_assignment_id',
+}
+
+/* ----------------------------------------------------------- role lookup */
+let roleCache = null
+
+async function roleNames() {
+  if (roleCache) return roleCache
+  try {
+    roleCache = roleNamesFrom(await api.get('/roles'))
+  } catch {
+    roleCache = { ...ROLE_NAMES }
+  }
+  return roleCache
+}
+
+export const invalidateRoles = () => {
+  roleCache = null
+}
+
+/** The role id for a canonical role name (seed order is the fallback). */
+export async function roleIdFor(name) {
+  const map = await roleNames()
+  const wanted = String(name || '').toLowerCase()
+  for (const [id, value] of Object.entries(map)) {
+    if (String(value).toLowerCase() === wanted) return Number(id)
+  }
+  return ROLE_IDS[wanted] ?? null
+}
+
+/* ------------------------------------------------------ directory loader */
+let directoryPromise = null
+let directoryAt = 0
+const DIRECTORY_TTL = 1500
+
+/** Drop the short-lived directory cache after any write. */
+export function invalidateDirectory() {
+  directoryPromise = null
+  directoryAt = 0
+}
+
+async function fetchDirectoryRaw() {
+  const [persons, assignments, classes, groups] = await Promise.all([
+    api.get('/persons'),
+    api.get('/user-assignments'),
+    api.get('/classes'),
+    api.get('/groups').catch(() => null),
+  ])
+  return { persons, assignments, classes, groups }
+}
+
+/**
+ * Persons + assignments + classes + groups, joined into canonical rows.
+ * Cached for a moment so one screen that reads boys then servants does not
+ * fire eight requests; every mutation calls `invalidateDirectory()`.
+ */
+export async function loadDirectory({ force = false } = {}) {
+  if (!force && directoryPromise && Date.now() - directoryAt < DIRECTORY_TTL) {
+    return directoryPromise
+  }
+  directoryAt = Date.now()
+  directoryPromise = fetchDirectoryRaw()
+    .then((raw) => buildDirectory(raw))
+    .catch((err) => {
+      directoryPromise = null
+      throw err
+    })
+  return directoryPromise
+}
+
+const byName = (a, b) =>
+  String(a.fullName || '').localeCompare(String(b.fullName || ''), 'ar')
+
+export const DirectoryAPI = {
+  /** Every active row the login may see. */
+  all: async () => {
+    const dir = await loadDirectory()
+    return dir.rows.filter((row) => row.isActive).sort(byName)
+  },
+
+  /** Active BOY assignments. */
+  boys: async (params = {}) => {
+    const rows = (await DirectoryAPI.all()).filter((row) => row.roleName === 'user')
+    const classId = params.classId ?? params.class_id
+    if (classId) {
+      const wanted = String(classId)
+      return rows.filter((row) => String(row.classId) === wanted)
+    }
+    return rows
+  },
+
+  /** Active servant rows: TEACHER and ADMIN assignments. */
+  teachers: async (params = {}) => {
+    const rows = (await DirectoryAPI.all()).filter((row) =>
+      ['teacher', 'admin'].includes(row.roleName),
+    )
+    const classId = params.classId ?? params.class_id
+    if (classId) {
+      const wanted = String(classId)
+      return rows.filter((row) => String(row.classId) === wanted)
+    }
+    return rows
+  },
+
+  byAssignment: async (assignmentId) => {
+    const dir = await loadDirectory()
+    return dir.byAssignment.get(Number(assignmentId)) || null
+  },
+
+  /** The shared persons list, for the "search before create" step. */
+  persons: async () => {
+    const dir = await loadDirectory()
+    return [...dir.personById.values()]
+  },
+}
 
 /* ------------------------------------------------------------------ auth */
 export const AuthAPI = {
@@ -25,6 +179,75 @@ export const AuthAPI = {
   signup: (body) => api.post('/auth/signup', body),
 }
 
+/* -------------------------------------------------------------- persons */
+export const PersonAPI = {
+  /** Canonical person rows. */
+  list: async () => (await api.get('/persons')).map(toPerson).filter(Boolean),
+  /** Compact picker rows: `{ personId, fullName, phone, gender, roles, classIds }`. */
+  directory: async () => {
+    const rows = await api.get('/persons/directory')
+    return (rows || []).map((row) => ({
+      personId: row.id,
+      churchId: row.church_id,
+      fullName: row.full_name ?? '',
+      phone: row.phone ?? '',
+      gender: row.gender ?? '',
+      roles: row.roles || [],
+      classIds: row.class_ids || [],
+    }))
+  },
+  get: async (personId) => toPerson(await api.get(`/persons/${personId}`)),
+  create: async (person) => toPerson(await api.post('/persons', toPersonBody(person))),
+  update: async (personId, person) => {
+    const saved = toPerson(await api.patch(`/persons/${personId}`, toPersonPatch(person)))
+    invalidateDirectory()
+    return saved
+  },
+  remove: async (personId) => {
+    const result = await api.del(`/persons/${personId}`)
+    invalidateDirectory()
+    return result
+  },
+}
+
+/* --------------------------------------------------------- assignments */
+export const AssignmentAPI = {
+  /** All assignments in the login's scope (the directory source). */
+  list: async () => (await api.get('/user-assignments')).map((row) => toAssignment(row)),
+  get: async (assignmentId) =>
+    toAssignment(await api.get(`/user-assignments/${assignmentId}`)),
+  create: async (body) => {
+    const saved = await api.post('/user-assignments', {
+      person_id: body.personId,
+      role_id: body.roleId,
+      class_id: body.classId ?? null,
+      church_id: body.churchId ?? null,
+      is_active: body.isActive ?? true,
+    })
+    invalidateDirectory()
+    return toAssignment(saved)
+  },
+  update: async (assignmentId, body) => {
+    const payload = {}
+    if (body.classId !== undefined) payload.class_id = body.classId
+    if (body.isActive !== undefined) payload.is_active = body.isActive
+    if (body.roleId !== undefined) payload.role_id = body.roleId
+    const saved = await api.patch(`/user-assignments/${assignmentId}`, payload)
+    invalidateDirectory()
+    return toAssignment(saved)
+  },
+  remove: async (assignmentId) => {
+    const result = await api.del(`/user-assignments/${assignmentId}`)
+    invalidateDirectory()
+    return result
+  },
+}
+
+/* ----------------------------------------------------------------- roles */
+export const RoleAPI = {
+  list: () => api.get('/roles'),
+}
+
 /* --------------------------------------------------------------- classes */
 export const ClassAPI = {
   list: () => api.get('/classes'),
@@ -34,57 +257,471 @@ export const ClassAPI = {
   remove: (id) => api.del(`/classes/${id}`),
 }
 
-/* ------------------------------------------------------------------ boys */
+/* ------------------------------------------------- shared create / update */
+/**
+ * Create a person and the assignment that gives him a role.
+ * `person` uses canonical keys; `roleName` is `'user'`, `'teacher'` …
+ * A boy may be dropped straight into a servant's group.
+ */
+export async function createPersonWithAssignment({
+  person,
+  personId = null,
+  roleName = 'user',
+  classId = null,
+  churchId = null,
+  teacherAssignmentId = null,
+}) {
+  // Search-before-create: the form may already have found the person and only
+  // needs the role assignment (a second role for the same human).
+  const created = personId
+    ? { id: personId }
+    : await api.post('/persons', {
+        ...toPersonBody(person),
+        church_id: churchId ?? undefined,
+      })
+  const assignment = await AssignmentAPI.create({
+    personId: created.id,
+    roleId: await roleIdFor(roleName),
+    classId,
+    churchId: churchId ?? created.church_id ?? null,
+  })
+
+  if (roleName === 'user' && teacherAssignmentId) {
+    await GroupAPI.assign(teacherAssignmentId, [assignment.assignmentId])
+  }
+  return { person: toPerson(created), assignment }
+}
+
+/**
+ * Update a person's shared fields and/or his assignment (class / active state).
+ * `teacherAssignmentId` is only sent by the boy form when the servant actually
+ * changed, so a plain phone edit never reshuffles groups.
+ */
+export async function updatePersonWithAssignment(
+  assignmentId,
+  {
+    person,
+    classId,
+    isActive,
+    teacherAssignmentId,
+    currentTeacherAssignmentId,
+  } = {},
+) {
+  const assignment = await AssignmentAPI.get(assignmentId)
+  if (person) await PersonAPI.update(assignment.personId, person)
+  if (classId !== undefined || isActive !== undefined) {
+    await AssignmentAPI.update(assignmentId, { classId, isActive })
+  }
+  if (teacherAssignmentId !== undefined) {
+    if (teacherAssignmentId) {
+      await GroupAPI.assign(teacherAssignmentId, [assignmentId])
+    } else if (currentTeacherAssignmentId) {
+      await GroupAPI.unassign([assignmentId])
+    }
+  }
+  return AssignmentAPI.get(assignmentId)
+}
+
+/* ----------------------------------------------------- search duplicates */
+/** Normalise a name for comparison (same rule as the old duplicate scan). */
+const nameKey = (value) =>
+  String(value || '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase()
+
+const phoneKey = (value) =>
+  String(value || '')
+    .trim()
+    .replace(/[^\d]/g, '')
+    .replace(/^0020/, '0')
+    .replace(/^20/, '0')
+
+/**
+ * Find people who likely are the person being added. There is no backend
+ * duplicate endpoint, so this scans `/persons` client-side. Returns the same
+ * clash shape the forms already render.
+ */
+export async function findPersonMatches({ fullName, phone, nationalId, roleName = 'user' } = {}) {
+  const [people, directory] = await Promise.all([PersonAPI.list(), loadDirectory()])
+  const wantedName = nameKey(fullName)
+  const wantedPhone = phoneKey(phone)
+  const wantedNational = String(nationalId || '').trim()
+
+  const matches = []
+  for (const person of people) {
+    let score = 0
+    let via = ''
+    if (wantedNational && person.nationalId && wantedNational === person.nationalId) {
+      score = 100
+      via = 'national_id'
+    } else if (wantedPhone && [person.phone, person.phone2].some((p) => phoneKey(p) === wantedPhone)) {
+      score = 100
+      via = 'phone'
+    } else if (wantedName && nameKey(person.fullName) === wantedName) {
+      score = 100
+      via = 'same_name'
+    } else if (wantedName.length > 6) {
+      const existing = nameKey(person.fullName)
+      if (existing.includes(wantedName) || wantedName.includes(existing)) {
+        score = 80
+        via = 'nested_name'
+      }
+    }
+    if (score) {
+      const roleRow = (directory.byPerson.get(person.personId) || []).find(
+        (row) => row.roleName === roleName && row.isActive,
+      )
+      matches.push({
+        personId: person.personId,
+        assignmentId: roleRow?.assignmentId ?? null,
+        classId: roleRow?.classId ?? null,
+        fullName: person.fullName,
+        phone: person.phone,
+        score,
+        via,
+      })
+    }
+  }
+  matches.sort((a, b) => b.score - a.score)
+  if (!matches.length) return null
+  return {
+    code: matches[0].score >= 100 ? 'person_name_taken' : 'person_name_similar',
+    matches,
+  }
+}
+
+/* ----------------------------------------------------------------- boys */
 export const BoyAPI = {
-  list: (params) => api.get('/boys', params),
-  get: (id) => api.get(`/boys/${id}`),
-  create: (body) => api.post('/boys', body),
-  update: (id, body) => api.patch(`/boys/${id}`, body),
-  remove: (id) => api.del(`/boys/${id}`),
-  /** Boys whose names look alike: { threshold, scope, class_id }. */
-  duplicates: (params) => api.get('/boys/duplicate-names', params),
-  import: (file) => api.upload('/boys/import', file),
-  template: () => download('/boys/template', null, 'boys-template.xlsx'),
-  export: (classId) => download('/boys/export', { class_id: classId }, 'boys.xlsx'),
+  /** Active boy assignments, optionally narrowed to one class. */
+  list: (params) => DirectoryAPI.boys(params),
+  get: (assignmentId) => DirectoryAPI.byAssignment(assignmentId),
+
+  /**
+   * Add a boy. `person` carries the shared fields; `classId`,
+   * `teacherAssignmentId` and `churchId` decide the assignment.
+   */
+  create: ({ person, personId, classId, teacherAssignmentId, churchId }) =>
+    createPersonWithAssignment({
+      person,
+      personId,
+      roleName: 'user',
+      classId,
+      churchId,
+      teacherAssignmentId,
+    }),
+
+  update: (assignmentId, body) =>
+    updatePersonWithAssignment(assignmentId, body),
+
+  /** End the boy's assignment (keeps the person and his history). */
+  endAssignment: (assignmentId) =>
+    AssignmentAPI.update(assignmentId, { isActive: false }),
+
+  /** Remove the shared person row entirely (server refuses if history exists). */
+  deletePerson: (personId) => PersonAPI.remove(personId),
+
+  /** Backwards-compatible name used by older screens — ends the assignment. */
+  remove: (assignmentId) => BoyAPI.endAssignment(assignmentId),
+
+  duplicates: (params = {}) =>
+    findPersonMatches({
+      fullName: params.full_name,
+      phone: params.phone,
+      nationalId: params.national_id,
+    }),
+
+  /**
+   * The duplicate-names card. No backend scanner exists, so it groups the
+   * visible boys client-side by an exact normalized name (the old screen's
+   * fuzzy threshold is no longer available — see MIGRATION_MAP).
+   */
+  duplicateGroups: async ({ classId } = {}) => {
+    const boys = await DirectoryAPI.boys({ classId })
+    const byKey = new Map()
+    for (const boy of boys) {
+      const key = String(boy.fullName || '').trim().replace(/\s+/g, ' ').toLowerCase()
+      if (!key) continue
+      if (!byKey.has(key)) byKey.set(key, [])
+      byKey.get(key).push(boy)
+    }
+    const groups = []
+    for (const [key, members] of byKey) {
+      if (members.length < 2) continue
+      groups.push({
+        key,
+        score: 100,
+        exact: true,
+        via: 'same_name',
+        same_class: new Set(members.map((m) => m.classId)).size === 1,
+        members: members.map((m) => ({
+          assignmentId: m.assignmentId,
+          fullName: m.fullName,
+          classId: m.classId,
+          className: m.className,
+          phone: m.phone,
+          birthDate: m.birthDate,
+          age: m.age ?? null,
+          teacherName: m.teacherName,
+          teacherAssignmentId: m.teacherAssignmentId,
+        })),
+      })
+    }
+    return { checked: boys.length, groups }
+  },
+
+  // No `/boys/import|template|export` route exists yet (see MIGRATION_MAP).
+  import: () =>
+    Promise.reject(new Error('استيراد الأولاد غير متاح على السيرفر بعد.')),
+  template: () =>
+    Promise.reject(new Error('نموذج إكسل للأولاد غير متاح على السيرفر بعد.')),
+  export: () =>
+    Promise.reject(new Error('تصدير الأولاد غير متاح على السيرفر بعد.')),
 }
 
 /* -------------------------------------------------------------- teachers */
 export const TeacherAPI = {
-  list: (params) => api.get('/teachers', params),
-  get: (id) => api.get(`/teachers/${id}`),
-  /** The logged-in servant's own record. */
-  me: () => api.get('/teachers/me'),
-  /** A servant editing himself — the phone and the class stay locked. */
-  updateMe: (body) => api.patch('/teachers/me', body),
-  create: (body) => api.post('/teachers', body),
-  update: (id, body) => api.patch(`/teachers/${id}`, body),
-  remove: (id) => api.del(`/teachers/${id}`),
-  import: (file) => api.upload('/teachers/import', file),
-  template: () => download('/teachers/template', null, 'teachers-template.xlsx'),
-  export: (classId) => download('/teachers/export', { class_id: classId }, 'teachers.xlsx'),
+  list: (params) => DirectoryAPI.teachers(params),
+  get: (assignmentId) => DirectoryAPI.byAssignment(assignmentId),
+
+  /** The logged-in servant's own row (his first servant assignment). */
+  me: async () => {
+    const rows = await DirectoryAPI.teachers()
+    return rows[0] || null
+  },
+
+  create: ({ person, personId, classId, churchId }) =>
+    createPersonWithAssignment({
+      person,
+      personId,
+      roleName: 'teacher',
+      classId,
+      churchId,
+    }),
+
+  update: (assignmentId, body) =>
+    updatePersonWithAssignment(assignmentId, { ...body, teacherAssignmentId: undefined }),
+
+  endAssignment: (assignmentId) =>
+    AssignmentAPI.update(assignmentId, { isActive: false }),
+
+  deletePerson: (personId) => PersonAPI.remove(personId),
+
+  remove: (assignmentId) => TeacherAPI.endAssignment(assignmentId),
+
+  import: () =>
+    Promise.reject(new Error('استيراد الخدامين غير متاح على السيرفر بعد.')),
+  template: () =>
+    Promise.reject(new Error('نموذج إكسل للخدامين غير متاح على السيرفر بعد.')),
+  export: () =>
+    Promise.reject(new Error('تصدير الخدامين غير متاح على السيرفر بعد.')),
 }
 
 /* ------------------------------------------------------------ attendance */
+const attendRow = (row) => ({
+  ...row,
+  assignmentId: row.user_assignment_id ?? row.assignmentId ?? null,
+})
+
 export const AttendAPI = {
-  list: (params) => api.get('/attendance', params),
-  saveBulk: (body) => api.post('/attendance/bulk', body),
-  update: (id, body) => api.patch(`/attendance/${id}`, body),
-  remove: (id) => api.del(`/attendance/${id}`),
+  list: async ({ classId, date } = {}) => {
+    const rows = await api.get('/attendance', {
+      class_id: classId,
+      action_date: date,
+    })
+    return (rows || []).map(attendRow)
+  },
+  /** One call for the whole sheet; each line is an assignment id. */
+  saveBulk: ({ date, items }) =>
+    api.post('/attendance/bulk', {
+      date,
+      items: (items || []).map((item) => ({
+        [WIRE.assignment]: item.assignmentId,
+        present: Boolean(item.present),
+        liturgy: Boolean(item.liturgy),
+        note: item.note || null,
+      })),
+    }),
+  update: (recordId, body) => api.patch(`/attendance/${recordId}`, body),
+  remove: (recordId) => api.del(`/attendance/${recordId}`),
 }
 
 /* ------------------------------------------------------------- follow-up */
+const followRow = (row) => ({
+  ...row,
+  teacherAssignmentId: row.teacher_assignment_id ?? row.teacherAssignmentId ?? null,
+  boyAssignmentId: row.boy_assignment_id ?? row.boyAssignmentId ?? null,
+  subjectTeacherAssignmentId:
+    row.subject_teacher_id ?? row.subjectTeacherAssignmentId ?? null,
+})
+
 export const FollowUpAPI = {
-  list: (params) => api.get('/follow-ups', params),
-  create: (body) => api.post('/follow-ups', body),
-  update: (id, body) => api.patch(`/follow-ups/${id}`, body),
-  remove: (id) => api.del(`/follow-ups/${id}`),
+  /**
+   * The backend still accepts `boy_id` / `teacher_id` query params; both are
+   * assignment ids. We translate from the canonical names here.
+   */
+  list: async (params = {}) => {
+    const rows = await api.get('/follow-ups', {
+      class_id: params.classId,
+      [WIRE.teacherAssignment]: params.teacherAssignmentId,
+      [WIRE.boyAssignment]: params.boyAssignmentId,
+      subject_teacher_id: params.subjectTeacherAssignmentId,
+      subject_type: params.subjectType,
+      team_id: params.teamId,
+      action_date: params.date,
+    })
+    return (rows || []).map(followRow)
+  },
+  create: (body) =>
+    api.post('/follow-ups', {
+      [WIRE.teacherAssignmentNew]: body.teacherAssignmentId,
+      [WIRE.boyAssignmentNew]: body.boyAssignmentId,
+      subject_teacher_id: body.subjectTeacherAssignmentId,
+      subject_type: body.subjectType,
+      status: body.status,
+      action_date: body.date ?? body.action_date,
+      note: body.note,
+    }),
+  update: (recordId, body) => api.patch(`/follow-ups/${recordId}`, body),
+  remove: (recordId) => api.del(`/follow-ups/${recordId}`),
 }
 
+/**
+ * Servant follow-ups. `/teacher-follow-ups` does not exist; the same rows live
+ * in `/follow-ups` with `subject_type=servant` and a servant assignment id in
+ * `boy_assignment_id` (the followed-up person is a servant).
+ */
 export const TeacherFollowUpAPI = {
-  list: (params) => api.get('/teacher-follow-ups', params),
-  create: (body) => api.post('/teacher-follow-ups', body),
-  update: (id, body) => api.patch(`/teacher-follow-ups/${id}`, body),
-  remove: (id) => api.del(`/teacher-follow-ups/${id}`),
+  list: (params = {}) => FollowUpAPI.list({ ...params, subjectType: 'servant' }),
+  create: (body) =>
+    FollowUpAPI.create({
+      ...body,
+      subjectType: 'servant',
+      subjectTeacherAssignmentId: body.subjectTeacherAssignmentId ?? body.boyAssignmentId,
+    }),
+  update: FollowUpAPI.update,
+  remove: FollowUpAPI.remove,
+}
+
+/* --------------------------------------------------------- servant checks */
+const checkRow = (row) => ({
+  ...row,
+  teacherAssignmentId: row.teacher_assignment_id ?? row.teacher_id ?? null,
+})
+
+export const CheckAPI = {
+  list: async ({ classId, date } = {}) => {
+    const rows = await api.get('/teacher-checks', {
+      class_id: classId,
+      action_date: date,
+    })
+    return (rows || []).map(checkRow)
+  },
+  create: (body) =>
+    api.post('/teacher-checks', {
+      [WIRE.teacherAssignment]: body.teacherAssignmentId,
+      [WIRE.teacherAssignmentNew]: body.teacherAssignmentId,
+      attend: Boolean(body.attend),
+      prepare: Boolean(body.prepare),
+      liturgy: Boolean(body.liturgy),
+      follow: Boolean(body.follow),
+      teachers_meeting: Boolean(body.teachersMeeting),
+      date: body.date,
+      note: body.note,
+    }),
+  saveBulk: ({ date, items }) =>
+    api.post('/teacher-checks/bulk', {
+      date,
+      items: (items || []).map((item) => ({
+        [WIRE.teacherAssignment]: item.teacherAssignmentId,
+        [WIRE.teacherAssignmentNew]: item.teacherAssignmentId,
+        attend: Boolean(item.attend),
+        prepare: Boolean(item.prepare),
+        liturgy: Boolean(item.liturgy),
+        follow: Boolean(item.follow),
+        teachers_meeting: Boolean(item.teachersMeeting),
+        note: item.note || null,
+      })),
+    }),
+  update: (recordId, body) => api.patch(`/teacher-checks/${recordId}`, body),
+  remove: (recordId) => api.del(`/teacher-checks/${recordId}`),
+}
+
+/* ----------------------------------------------------------------- tasks */
+export const TaskAPI = {
+  list: (params) => api.get('/tasks', params),
+  get: (id) => api.get(`/tasks/${id}`),
+  create: (body) => api.post('/tasks', body),
+  update: (id, body) => api.patch(`/tasks/${id}`, body),
+  remove: (id) => api.del(`/tasks/${id}`),
+}
+
+/* --------------------------------------------------------- task values */
+const taskValueRow = (row) => ({
+  ...row,
+  assignmentId: row.boy_assignment_id ?? row.boy_id ?? null,
+  fullName: row.boy_name ?? '',
+})
+
+export const TaskValueAPI = {
+  list: async (params = {}) => {
+    const rows = await api.get('/task-values', {
+      task_id: params.taskId,
+      received: params.received,
+      class_id: params.classId,
+    })
+    return (rows || []).map(taskValueRow)
+  },
+  get: async (id) => taskValueRow(await api.get(`/task-values/${id}`)),
+  create: (body) =>
+    api.post('/task-values', {
+      task_id: body.taskId,
+      [WIRE.boyAssignmentNew]: body.assignmentId,
+      action_date: body.date,
+      received: Boolean(body.received),
+    }),
+  /** The dues sheet: tick every طايو handed over, then save once. */
+  saveBulk: (items) => api.patch('/task-values/bulk', { items }),
+  update: (id, body) => api.patch(`/task-values/${id}`, body),
+  remove: (id) => api.del(`/task-values/${id}`),
+}
+
+/* ------------------------------------------------------------ trip attendance */
+const tripAttRow = (row) => ({
+  ...row,
+  assignmentId:
+    row.boy_assignment_id ?? row.teacher_assignment_id ?? row.assignment_id ?? null,
+  teacherAssignmentId: row.teacher_assignment_id ?? row.teacher_id ?? null,
+  fullName: row.boy_name ?? row.teacher_name ?? row.person_name ?? '',
+})
+
+export const TripAttendanceAPI = {
+  list: async ({ tripId } = {}) =>
+    ((await api.get('/trip-attendance', { trip_id: tripId })) || []).map(tripAttRow),
+  sheet: async (tripId) => {
+    const sheet = await api.get(`/trip-attendance/sheet/${tripId}`)
+    return {
+      ...sheet,
+      rows: (sheet.rows || []).map(tripAttRow),
+    }
+  },
+  save: (tripId, items) =>
+    api.post(`/trip-attendance/${tripId}/attendance`, {
+      items: (items || []).map((item) => ({
+        [WIRE.boyAssignmentNew]: item.assignmentId,
+        [WIRE.teacherAssignmentNew]: item.teacherAssignmentId,
+        attend_flag: Boolean(item.attendFlag),
+      })),
+    }),
+  assign: (tripId, teacherAssignmentId, boyAssignmentIds) =>
+    api.post(`/trip-attendance/${tripId}/assign`, {
+      [WIRE.teacherAssignment]: teacherAssignmentId,
+      boy_ids: boyAssignmentIds,
+    }),
+  unassign: (tripId, boyAssignmentIds) =>
+    api.post(`/trip-attendance/${tripId}/unassign`, { boy_ids: boyAssignmentIds }),
+  update: (rowId, body) => api.patch(`/trip-attendance/${rowId}`, body),
+  remove: (rowId) => api.del(`/trip-attendance/${rowId}`),
 }
 
 /* ------------------------------------------------------------------ trips */
@@ -96,74 +733,135 @@ export const TripAPI = {
   remove: (id) => api.del(`/trips/${id}`),
 }
 
+/**
+ * Church-wide servant trips. The backend has no `/servant-trips` router: these
+ * are ordinary trips with `target_type='teacher'`. Subscriptions use the same
+ * `/subscriptions` rows; the canonical subject id is a teacher assignment.
+ */
 export const ServantTripAPI = {
-  list: (params) => api.get('/servant-trips', params),
-  get: (id) => api.get(`/servant-trips/${id}`),
-  create: (body) => api.post('/servant-trips', body),
-  update: (id, body) => api.patch(`/servant-trips/${id}`, body),
-  remove: (id) => api.del(`/servant-trips/${id}`),
+  list: (params = {}) => TripAPI.list({ ...params, target_type: 'teacher' }),
+  get: (tripId) => TripAPI.get(tripId),
+  create: (body) => TripAPI.create({ ...body, target_type: 'teacher' }),
+  update: (tripId, body) => TripAPI.update(tripId, body),
+  remove: (tripId) => TripAPI.remove(tripId),
 }
 
 export const ServantTripSubscriptionAPI = {
-  getForTrip: (id) => api.get(`/servant-trip-subscriptions/trip/${id}`),
-  summary: (id) => api.get(`/servant-trip-subscriptions/trip/${id}/summary`),
-  create: (body) => api.post('/servant-trip-subscriptions', body),
-  update: (id, body) => api.patch(`/servant-trip-subscriptions/${id}`, body),
-  remove: (id) => api.del(`/servant-trip-subscriptions/${id}`),
+  getForTrip: async (tripId) => {
+    const rows = await SubscriptionAPI.getForTrip(tripId)
+    return rows.filter((row) => row.teacherAssignmentId != null)
+  },
+  summary: async (tripId) => {
+    const rows = await ServantTripSubscriptionAPI.getForTrip(tripId)
+    return rows
+      .filter((row) => row.assignmentId != null)
+      .map((row) => ({
+        teacher_id: row.assignmentId,
+        teacher_name: row.boyName || row.teacherName || '',
+        total_paid: (row.totalPaid ?? 0) - (row.totalRecovered ?? 0),
+        remaining: (row.tripCost ?? 0) - (row.totalPaid ?? 0),
+        registered: Boolean(row.registered),
+      }))
+  },
+  create: (body) =>
+    SubscriptionAPI.create({
+      assignmentId: body.teacher_id,
+      teacherAssignmentId: body.teacher_id,
+      tripId: body.trip_id,
+      type: body.type,
+      value: body.value,
+      note: body.note,
+      date: body.date,
+    }),
+  update: SubscriptionAPI.update,
+  remove: SubscriptionAPI.remove,
 }
-
 
 /* -------------------------------------------------------- subscriptions */
+const subscriptionRow = (row) => ({
+  ...row,
+  assignmentId: row.boy_assignment_id ?? row.boy_id ?? null,
+  teacherAssignmentId: row.teacher_assignment_id ?? null,
+  boyName: row.boy_name ?? '',
+  teacherName: row.teacher_name ?? '',
+  tripName: row.trip_name ?? '',
+})
+
 export const SubscriptionAPI = {
-  list: (params) => api.get('/subscriptions', params),
-  getForTrip: (tripId) => api.get(`/subscriptions/trip/${tripId}`),
-  getBoys: (tripId) => api.get(`/subscriptions/trip/${tripId}/boys`),
-  getTripSummary: (tripId) => api.get(`/subscriptions/trip/${tripId}/summary`),
-  getBoyTripSummary: (tripId, boyId) =>
-    api.get(`/subscriptions/trip/${tripId}/boy/${boyId}/summary`),
-  create: (body) => api.post('/subscriptions', body),
+  list: async () => ((await api.get('/subscriptions')) || []).map(subscriptionRow),
+  getForTrip: async (tripId) =>
+    ((await api.get(`/subscriptions/trip/${tripId}`)) || []).map(subscriptionRow),
+  getBoys: async (tripId) =>
+    ((await api.get(`/subscriptions/trip/${tripId}/boys`)) || []).map((row) => ({
+      assignmentId: row.boy_id,
+      fullName: row.boy_name,
+      totalPaid: row.total_paid,
+    })),
+  getTripSummary: async (tripId) =>
+    ((await api.get(`/subscriptions/trip/${tripId}/summary`)) || []).map((row) => ({
+      assignmentId: row.boy_id,
+      fullName: row.boy_name,
+      tripId: row.trip_id,
+      tripName: row.trip_name,
+      tripCost: row.trip_cost,
+      totalCharged: row.total_charged,
+      totalRecovered: row.total_recovered,
+      totalPaid: row.total_paid,
+      remaining: row.remaining,
+      registered: row.registered,
+    })),
+  getBoyTripSummary: async (tripId, assignmentId) => {
+    const row = await api.get(`/subscriptions/trip/${tripId}/boy/${assignmentId}/summary`)
+    return {
+      ...row,
+      assignmentId: row.boy_id,
+      fullName: row.boy_name,
+      tripId: row.trip_id,
+      tripName: row.trip_name,
+      tripCost: row.trip_cost,
+      totalCharged: row.total_charged,
+      totalRecovered: row.total_recovered,
+      totalPaid: row.total_paid,
+      remaining: row.remaining,
+      registered: row.registered,
+    }
+  },
+  create: (body) =>
+    api.post('/subscriptions', {
+      [WIRE.boyAssignmentNew]: body.assignmentId,
+      [WIRE.teacherAssignmentNew]: body.teacherAssignmentId,
+      trip_id: body.tripId,
+      type: body.type,
+      value: body.value,
+      note: body.note,
+      date: body.date,
+    }),
   update: (id, body) => api.patch(`/subscriptions/${id}`, body),
   remove: (id) => api.del(`/subscriptions/${id}`),
-};
-
-/* -------------------------------------------------------------- tasks */
-export const TaskAPI = {
-  list: (params) => api.get('/tasks', params),
-  get: (id) => api.get(`/tasks/${id}`),
-  create: (body) => api.post('/tasks', body),
-  update: (id, body) => api.patch(`/tasks/${id}`, body),
-  remove: (id) => api.del(`/tasks/${id}`),
-}
-
-/* --------------------------------------------------------- task values */
-export const TaskValueAPI = {
-  list: (params) => api.get('/task-values', params),
-  get: (id) => api.get(`/task-values/${id}`),
-  create: (body) => api.post('/task-values', body),
-  /** The dues sheet: tick every طايو handed over, then save once. */
-  saveBulk: (items) => api.patch('/task-values/bulk', { items }),
-  update: (id, body) => api.patch(`/task-values/${id}`, body),
-  remove: (id) => api.del(`/task-values/${id}`),
-}
-
-/* ------------------------- myTrip (رحلتي) ------------------------- */
-/* -------------------------------------------------------- servant checks */
-export const CheckAPI = {
-  list: (params) => api.get('/teacher-checks', params),
-  saveBulk: (body) => api.post('/teacher-checks/bulk', body),
-  update: (id, body) => api.patch(`/teacher-checks/${id}`, body),
-  remove: (id) => api.del(`/teacher-checks/${id}`),
 }
 
 /* ---------------------------------------------------------------- groups */
 export const GroupAPI = {
-  list: (params) => api.get('/groups', params),
-  assign: (teacherId, boyIds) => api.post('/groups/assign', { teacher_id: teacherId, boy_ids: boyIds }),
-  unassign: (boyIds) => api.post('/groups/unassign', { boy_ids: boyIds }),
+  list: async (params = {}) => {
+    const raw = await api.get('/groups', {
+      class_id: params.classId ?? params.class_id,
+      [WIRE.teacherAssignment]: params.teacherAssignmentId,
+      team_id: params.teamId,
+    })
+    return toGroupBoard(raw)
+  },
+  assign: (teacherAssignmentId, boyAssignmentIds) =>
+    api.post('/groups/assign', {
+      [WIRE.teacherAssignment]: teacherAssignmentId,
+      boy_ids: boyAssignmentIds,
+    }),
+  unassign: (boyAssignmentIds) =>
+    api.post('/groups/unassign', { boy_ids: boyAssignmentIds }),
   template: (classId) =>
     download('/groups/template', { class_id: classId }, 'follow-up-groups-template.xlsx'),
   import: (file) => api.upload('/groups/import', file),
-  export: (classId) => download('/groups/export', { class_id: classId }, 'follow-up-groups.xlsx'),
+  export: (classId) =>
+    download('/groups/export', { class_id: classId }, 'follow-up-groups.xlsx'),
 }
 
 /* ------------------------------------------------------------- dashboard */
@@ -172,7 +870,19 @@ export const DashboardAPI = {
   /** "تفاصيل الخدام" as a plain .xlsx, in the order the screen shows it. */
   exportTeachers: (params) =>
     download('/dashboard/teachers/export', params, 'servants-details.xlsx'),
-  boyProfile: (boyId) => api.get(`/dashboard/boys/${boyId}`),
+  boyProfile: async (assignmentId) => {
+    // The dashboard still answers with legacy field names. Translate the only
+    // two the screen reads so feature code stays canonical.
+    const raw = await api.get(`/dashboard/boys/${assignmentId}`)
+    return {
+      ...raw,
+      followups: (raw.followups || []).map((row) => ({
+        ...row,
+        teacherAssignmentId: row.teacher_assignment_id ?? row.teacher_id ?? null,
+        teacherName: row.teacher_name ?? null,
+      })),
+    }
+  },
   birthdays: (params) => api.get('/dashboard/birthdays', params),
   followUpPerformance: (params) => api.get('/dashboard/follow-up', params),
   /** The home screen's own numbers: last week and the season, already scoped
@@ -185,31 +895,27 @@ export const DashboardAPI = {
 }
 
 /* ---------------------------------------------------------------- locations */
-/** Location tracking for boys (GPS capture on the boy's profile row). */
+/**
+ * Location tracking. The backend still exposes `/locations/boys/{id}` and
+ * `/locations/teachers/{id}`; both path ids are assignment ids. There is no
+ * unified person route yet (see MIGRATION_MAP questions).
+ */
 export const LocationAPI = {
-  /** Record a boy's current GPS location (lat, lng). */
-  recordBoyLocation: (boyId, body) =>
-    api.post(`/locations/boys/${boyId}`, body),
-  /** Record a servant's current GPS location. */
-  recordTeacherLocation: (teacherId, body) =>
-    api.post(`/locations/teachers/${teacherId}`, body),
-  /** The boy himself records his own house location. */
+  recordBoyLocation: (assignmentId, body) =>
+    api.post(`/locations/boys/${assignmentId}`, body),
+  recordTeacherLocation: (assignmentId, body) =>
+    api.post(`/locations/teachers/${assignmentId}`, body),
   recordMyLocation: (body) => api.post('/locations/boys/me', body),
-  /** Get the latest recorded location for a boy. */
-  getCurrentBoyLocation: (boyId) =>
-    api.get(`/locations/boys/${boyId}/current`),
+  getCurrentBoyLocation: (assignmentId) =>
+    api.get(`/locations/boys/${assignmentId}/current`),
   /**
    * The home-visit map: every house in scope, the nearest-first route, its
    * legs and the drawable polyline.
-   *
-   * Params: `latitude`, `longitude` (the servant's current position),
-   * `scope` (`group|class|all`), `teacher_id`, `class_id`.
    */
   route: (params) => api.get('/locations/map', params),
 }
 
 /* ---------------------------------------------------------------- churches */
-/** Churches (tenant directory + the global header filter). */
 export const ChurchAPI = {
   list: () => api.get('/churches'),
   get: (id) => api.get(`/churches/${id}`),
@@ -223,13 +929,12 @@ export const SeedAPI = {
 }
 
 /* ------------------------------------------------------- notifications */
-/** Web push: this browser's subscription, and the amin's sends. */
 export const NotificationAPI = {
   vapidKey: () => api.get('/notifications/vapid-key'),
   subscribe: (body) => api.put('/notifications/subscription', body),
   /** `class_id` narrows the counts to one audience; empty means every class. */
   status: (params) => api.get('/notifications/status', params),
-  /** `teacher_ids` narrows the send to named servants of the chosen class. */
+  /** `teacher_assignment_ids` narrows the send to named servants. */
   send: (body) => api.post('/notifications/send', body),
   log: (params) => api.get('/notifications/log', params),
   /** The header bell — every message written for *this* login. */

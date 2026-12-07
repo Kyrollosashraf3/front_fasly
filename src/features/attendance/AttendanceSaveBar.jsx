@@ -1,6 +1,5 @@
 import { Icon } from '../../components/ui/Icon'
 import { Button } from '../../components/ui/Button'
-import { Badge } from '../../components/ui/Badge'
 
 /** The floating save bar; reserves space on the phone for the fixed bar. */
 export function AttendanceSaveBar({ sheet, canWrite, canAdd, onAddBoy }) {

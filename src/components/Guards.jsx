@@ -52,7 +52,7 @@ export function RoleGuard({ allow, children }) {
  * then bounce home exactly like the old router did.
  */
 export function RequireClass({ children }) {
-  const { classReady, canAccess } = useAuth()
+  const { classReady, canAccess, accessibleClassIds } = useAuth()
   const { classId } = useParams()
 
   if (!classReady) {
@@ -62,6 +62,30 @@ export function RequireClass({ children }) {
       </div>
     )
   }
-  if (!canAccess(classId)) return <Navigate to="/" replace />
+  const inScope =
+    accessibleClassIds == null ||
+    accessibleClassIds.map(String).includes(String(classId))
+  if (!inScope || !canAccess(classId)) return <Navigate to="/" replace />
+  return children ?? <Outlet />
+}
+
+/**
+ * RequireAssignment — some screens only make sense once the user has picked
+ * the assignment (role + class) he is acting as. Bounce to the class picker
+ * until one is selected.
+ */
+export function RequireAssignment({ children }) {
+  const { activeAssignment, assignments, isAuthenticated, isSuperAdmin } = useAuth()
+  if (!isAuthenticated) return <Navigate to="/signup" replace />
+  // A platform owner has no class assignment; every other login is expected
+  // to hold at least one active assignment.
+  if (assignments.length === 0 && !isSuperAdmin) return <Navigate to="/" replace />
+  if (assignments.length > 0 && !activeAssignment) {
+    return (
+      <div style={{ display: 'grid', placeItems: 'center', minHeight: '40vh' }}>
+        <Loading label="جارٍ اختيار المهمة النشطة..." />
+      </div>
+    )
+  }
   return children ?? <Outlet />
 }

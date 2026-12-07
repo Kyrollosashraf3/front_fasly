@@ -1,67 +1,98 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { clearToken, getToken, setToken, setUnauthorizedHandler } from '../lib/api'
-import { AuthAPI, ClassAPI, BoyAPI, TeacherAPI } from '../lib/endpoints'
+import {
+  clearAssignmentId,
+  clearToken,
+  getToken,
+  setAssignmentId,
+  setToken,
+  setUnauthorizedHandler,
+} from '../lib/api'
+import { AuthAPI, ClassAPI } from '../lib/endpoints'
 import { listenForResubscribe, syncPush } from '../lib/push'
-import { can, isBoy, isGeneralAdmin, isManager, isServant, isSuperAdmin, isAbona } from '../lib/roles'
+import {
+  can,
+  isAbona,
+  isGeneralAdmin,
+  isSuperAdmin,
+  makeCan,
+  ROLES,
+} from '../lib/roles'
+
+const ASSIGNMENT_STORAGE_KEY = 'fasly_active_assignment_id'
 
 const AuthContext = createContext(null)
 
+/** One assignment row from `/auth/me.assignments` -> canonical shape. */
+function normaliseAssignment(raw) {
+  if (!raw) return null
+  const roleName = String(raw.role_name ?? raw.roleName ?? raw.role?.name ?? '').toLowerCase()
+  return {
+    id: raw.id,
+    personId: raw.person_id ?? raw.personId ?? null,
+    roleId: raw.role_id ?? raw.roleId ?? null,
+    roleName,
+    role: raw.role ?? (roleName ? { name: roleName } : null),
+    classId: raw.class_id ?? raw.classId ?? null,
+    className: raw.class_name ?? raw.className ?? '',
+    churchId: raw.church_id ?? raw.churchId ?? null,
+    isActive: raw.is_active !== false,
+  }
+}
+
 /**
- * AuthContext — session + identity + the class catalogue.
+ * AuthContext — session + identity + assignments + class catalogue.
  *
- * Flow: login() posts the token, then loads `me` and resolves which classes
- * this login may open (super_admin: all; a stage amin: the group handed to his
- * account; admin, servant and boy - only the class he belongs to).
- * `classes` is cached here so every screen shares one request.
+ * Person + assignment architecture:
+ *   - /auth/me         -> the login account: person_id + *his own* assignments
+ *   - /classes         -> the class catalogue, narrowed to the active assignment
+ *
+ * `/user-assignments` is intentionally NOT used here: for staff it returns
+ * every assignment in scope, not the caller's. The caller's own list is
+ * `me.assignments`, which is the only correct source for the picker.
+ *
+ * Flow: login() -> token -> bootstrap(token):
+ *   1. AuthAPI.me()                      -> setUser + setAssignments
+ *   2. pick the persisted active assignment (or the first active one)
+ *   3. ClassAPI.list() narrowed to the assignment's scope -> setClasses
  */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
+  const [assignments, setAssignments] = useState([])
+  const [activeAssignmentId, setActiveAssignmentIdState] = useState(null)
   const [classes, setClasses] = useState([])
   const [status, setStatus] = useState('loading') // loading | ready
   const [classReady, setClassReady] = useState(false)
   const bootstrapRef = useRef(false)
 
   /**
-   * Which classes does this login belong to? (null = he sees every class)
-   * Only a super_admin is class-less. A stage amin is handed a group on his
-   * account (`managed_class_ids`, already inside `/auth/me`); an admin is
-   * attached to a servant and a servant/boy to his own class, so their answer
-   * comes from the owner link.
+   * Which class ids may this login open under the given assignment?
+   * null = every class (super_admin / abona). Derived from the active
+   * assignment's class_id plus managed_class_ids on /auth/me.
    */
-  const resolveMyClasses = useCallback(async (me) => {
-    if (!me || isSuperAdmin(me)) return null
-    if (isAbona(me)) return null
-    if (isGeneralAdmin(me)) return me.managed_class_ids || []
-    try {
-      if (me.teacher_id) {
-        const t = await TeacherAPI.get(me.teacher_id)
-        return t?.class_id ? [t.class_id] : []
-      }
-      if (me.boy_id) {
-        const b = await BoyAPI.get(me.boy_id)
-        return b?.class_id ? [b.class_id] : []
-      }
-    } catch {
-      return []
-    }
-    return []
+  const resolveMyClasses = useCallback((me, assignment) => {
+    if (!me || !assignment) return null
+    if (isSuperAdmin(me, assignment)) return null
+    if (isAbona(me, assignment)) return null
+    if (isGeneralAdmin(me, assignment)) return me.managed_class_ids || []
+    // a single-class amin / servant / boy: his assignment carries one class_id
+    return assignment.classId != null ? [assignment.classId] : []
   }, [])
 
-  /** Loads /classes and narrows it to what this login may open. */
+  /** Loads /classes and narrows it to what the active assignment may open. */
   const syncClasses = useCallback(
-    async (me) => {
+    async (me, assignment) => {
       setClassReady(false)
       try {
         const all = await ClassAPI.list()
-        if (!me || isSuperAdmin(me)) {
+        if (!me || !assignment) {
+          setClasses(isSuperAdmin(me, null) ? all : [])
+          return isSuperAdmin(me, null) ? all : []
+        }
+        if (isSuperAdmin(me, assignment) || isAbona(me, assignment)) {
           setClasses(all)
           return all
         }
-        if (isAbona(me)) {
-          setClasses(all)
-          return all
-        }
-        const mine = await resolveMyClasses(me)
+        const mine = resolveMyClasses(me, assignment) || []
         const scoped = all.filter((c) => mine.includes(c.id))
         setClasses(scoped)
         return scoped
@@ -75,21 +106,41 @@ export function AuthProvider({ children }) {
     [resolveMyClasses],
   )
 
+  /**
+   * Restore the session. `preferredAssignmentId` comes from localStorage at
+   * call time (not from React state), so a restore never depends on a stale
+   * closure over `activeAssignmentId`.
+   */
   const bootstrap = useCallback(
-    async (token) => {
+    async (token, preferredAssignmentId = null) => {
       setToken(token)
       const me = await AuthAPI.me()
       setUser(me)
-      await syncClasses(me)
-      return me
+
+      const list = (me.assignments || [])
+        .map(normaliseAssignment)
+        .filter((a) => a && a.id != null)
+      setAssignments(list)
+
+      const wanted = preferredAssignmentId ?? readStoredAssignmentId()
+      const active =
+        list.find((a) => String(a.id) === String(wanted)) ||
+        list.find((a) => a.isActive) ||
+        list[0] ||
+        null
+      setActiveAssignmentIdState(active ? active.id : null)
+      if (active) setAssignmentId(active.id)
+      else clearAssignmentId()
+
+      await syncClasses(me, active)
+      return { user: me, assignments: list, activeAssignment: active }
     },
     [syncClasses],
   )
 
   /**
    * A subscription belongs to the phone, not to the login: signing in here
-   * re-registers whichever browser this is under the account now using it, so a
-   * shared phone follows the servant holding it instead of the last one who did.
+   * re-registers whichever browser this is under the account now using it.
    */
   useEffect(() => {
     if (user) syncPush().catch(() => {})
@@ -107,19 +158,20 @@ export function AuthProvider({ children }) {
       setStatus('ready')
       return
     }
-    AuthAPI.me()
-      .then((me) => {
-        setUser(me)
-        return syncClasses(me)
+    bootstrap(token, readStoredAssignmentId())
+      .catch(() => {
+        clearToken()
+        clearAssignmentId()
       })
-      .catch(() => clearToken())
       .finally(() => setStatus('ready'))
-  }, [syncClasses])
+  }, [bootstrap])
 
   // A 401 from anywhere in the app ends the session exactly once.
   useEffect(() => {
     setUnauthorizedHandler(() => {
       setUser(null)
+      setAssignments([])
+      setActiveAssignmentIdState(null)
       setClasses([])
       setClassReady(false)
     })
@@ -129,35 +181,81 @@ export function AuthProvider({ children }) {
   const login = useCallback(
     async (identifier, password) => {
       const { access_token } = await AuthAPI.login(identifier, password)
-      return bootstrap(access_token)
+      clearAssignmentId()
+      return bootstrap(access_token, null)
     },
     [bootstrap],
   )
 
   /** The signup screen already holds a token - open the session with it. */
   const loginWithToken = useCallback(
-    async (access_token) => bootstrap(access_token),
+    async (access_token) => bootstrap(access_token, null),
     [bootstrap],
   )
 
   const logout = useCallback(() => {
     clearToken()
+    clearAssignmentId()
     setUser(null)
+    setAssignments([])
+    setActiveAssignmentIdState(null)
     setClasses([])
     setClassReady(false)
   }, [])
 
-  const refreshClasses = useCallback(() => syncClasses(user), [syncClasses, user])
-  const refreshUser = useCallback(
-    () => AuthAPI.me().then(setUser).catch(() => {}),
-    [],
+  const activeAssignment = useMemo(
+    () =>
+      assignments.find((a) => String(a.id) === String(activeAssignmentId)) ||
+      assignments.find((a) => a.isActive) ||
+      assignments[0] ||
+      null,
+    [assignments, activeAssignmentId],
   )
+
+  /** Switch the assignment the app acts as, and re-narrow the class list. */
+  const setActiveAssignment = useCallback(
+    (nextId) => {
+      const next = assignments.find((a) => String(a.id) === String(nextId)) || null
+      setActiveAssignmentIdState(next ? next.id : null)
+      if (next) setAssignmentId(next.id)
+      else clearAssignmentId()
+      syncClasses(user, next).catch(() => {})
+    },
+    [assignments, user, syncClasses],
+  )
+
+  const refreshClasses = useCallback(
+    () => syncClasses(user, activeAssignment),
+    [syncClasses, user, activeAssignment],
+  )
+
+  const refreshUser = useCallback(async () => {
+    try {
+      const me = await AuthAPI.me()
+      setUser(me)
+      const list = (me.assignments || [])
+        .map(normaliseAssignment)
+        .filter((a) => a && a.id != null)
+      setAssignments(list)
+      return me
+    } catch {
+      return null
+    }
+  }, [])
 
   const value = useMemo(() => {
     const classMap = new Map(classes.map((c) => [c.id, c]))
+    const role = activeAssignment?.roleName || user?.role
+    const manager = [ROLES.ADMIN, ROLES.GENERAL_ADMIN, ROLES.ABONA, ROLES.SUPER_ADMIN].includes(role)
+    const activeRoles = assignments.filter((a) => a.isActive).map((a) => a.roleName)
+    const activeOf = (roleName) =>
+      assignments.find((a) => a.isActive && a.roleName === roleName)?.id ?? null
     return {
       user,
-      classes,
+      personId: user?.person_id ?? user?.personId ?? null,
+      assignments,
+      activeAssignment,
+      setActiveAssignment,
       classReady,
       ready: status === 'ready',
       isAuthenticated: Boolean(user),
@@ -175,20 +273,71 @@ export function AuthProvider({ children }) {
           : classMap.get(Number(id))?.name || `صف ${id}`,
       canAccess: (id) => classMap.has(Number(id)),
       // role helpers, so screens never touch role strings
-      isManager: isManager(user),
-      isSuperAdmin: isSuperAdmin(user),
-      isGeneralAdmin: isGeneralAdmin(user),
+      isManager: manager,
+      isSuperAdmin: role === ROLES.SUPER_ADMIN,
+      isGeneralAdmin: role === ROLES.GENERAL_ADMIN,
       /** Worth showing a class picker: an amin whose reach holds several classes. */
-      canPickClass: isManager(user) && classes.length > 1,
+      canPickClass: manager && classes.length > 1,
       /** What "no class chosen" is called for this login — the church's classes or his own. */
-      allClassesLabel: isSuperAdmin(user) ? 'كل الفصول' : 'فصولي',
-      isServant: isServant(user),
-      isBoy: isBoy(user),
-      can,
+      allClassesLabel: role === ROLES.SUPER_ADMIN ? 'كل الفصول' : 'فصولي',
+      isServant: role === ROLES.TEACHER,
+      isBoy: role === ROLES.USER,
+      /** Permissions bound to the active assignment (new screens use this). */
+      can: makeCan(user, activeAssignment),
+      /** Backward-compatible permissions (old screens: can.writeDirectory(user)). */
+      canLegacy: can,
+      /** The distinct roles this person holds across his active assignments. */
+      availableRoles: [...new Set(activeRoles.filter(Boolean))],
+      /** Class ids reachable through the active assignment (null = all). */
+      accessibleClassIds: resolveMyClasses(user, activeAssignment),
+      /** The church the active assignment belongs to (or the legacy church_id). */
+      currentChurch: activeAssignment?.churchId ?? user?.church_id,
+      /** The class of the active assignment (or null). */
+      currentClass: activeAssignment?.classId ?? null,
+      /** The active assignment's role key (or legacy fallback). */
+      currentRole: role,
+      /**
+       * The caller's own assignment id for the role a screen needs. A person
+       * may hold several assignments, so these ignore the active picker and
+       * resolve the first active row of that role.
+       */
+      myTeacherAssignmentId:
+        (role === ROLES.TEACHER || role === ROLES.ADMIN ? activeAssignment?.id : null) ??
+        activeOf(ROLES.TEACHER) ??
+        activeOf(ROLES.ADMIN) ??
+        user?.teacher_id ??
+        null,
+      myBoyAssignmentId:
+        (role === ROLES.USER ? activeAssignment?.id : null) ??
+        activeOf(ROLES.USER) ??
+        user?.boy_id ??
+        null,
     }
-  }, [user, classes, classReady, status, login, loginWithToken, logout, refreshClasses, refreshUser])
+  }, [
+    user,
+    assignments,
+    activeAssignment,
+    classes,
+    classReady,
+    status,
+    login,
+    loginWithToken,
+    logout,
+    refreshClasses,
+    refreshUser,
+    setActiveAssignment,
+    resolveMyClasses,
+  ])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+function readStoredAssignmentId() {
+  try {
+    return localStorage.getItem(ASSIGNMENT_STORAGE_KEY)
+  } catch {
+    return null
+  }
 }
 
 export function useAuth() {

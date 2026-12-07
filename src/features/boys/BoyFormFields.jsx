@@ -79,22 +79,22 @@ export function BoyFormFields({
           </Field>
         )}
 
-        <Field label="تاريخ الميلاد" htmlFor="boy-birth" error={errors.birth_date} hint={age !== null ? `السن: ${age} سنة` : 'اختياري'}>
+        <Field label="تاريخ الميلاد" htmlFor="boy-birth" error={errors.birthDate} hint={age !== null ? `السن: ${age} سنة` : 'اختياري'}>
           <Input
             id="boy-birth"
             type="date"
-            value={form.birth_date}
-            error={errors.birth_date}
-            onChange={set('birth_date')}
+            value={form.birthDate}
+            error={errors.birthDate}
+            onChange={set('birthDate')}
           />
         </Field>
 
-        <Field label="الفصل" required htmlFor="boy-class" error={errors.class_id}>
+        <Field label="الفصل" required htmlFor="boy-class" error={errors.classId}>
           <Select
             id="boy-class"
-            value={form.class_id}
-            error={errors.class_id}
-            onChange={set('class_id')}
+            value={form.classId}
+            error={errors.classId}
+            onChange={set('classId')}
             searchable
             searchPlaceholder="ابحث باسم الفصل..."
           >
@@ -115,20 +115,20 @@ export function BoyFormFields({
           <Field
             label="الخادم"
             htmlFor="boy-servant"
-            error={errors.teacher_id}
+            error={errors.teacherAssignmentId}
             hint="الخادم المسئول عن افتقاده"
           >
             <Select
               id="boy-servant"
-              value={form.teacher_id}
-              onChange={set('teacher_id')}
+              value={form.teacherAssignmentId}
+              onChange={set('teacherAssignmentId')}
               searchable
               searchPlaceholder="ابحث باسم الخادم..."
             >
               <option value="">— من غير خادم —</option>
               {(servants || []).map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.teacher_name}
+                <option key={t.assignmentId} value={t.assignmentId}>
+                  {t.fullName}
                 </option>
               ))}
             </Select>
@@ -150,8 +150,8 @@ export function BoyFormFields({
             id="boy-phone2"
             dir="ltr"
             placeholder="01012345678"
-            value={form.phone_2}
-            onChange={set('phone_2')}
+            value={form.phone2}
+            onChange={set('phone2')}
           />
         </Field>
 
@@ -162,8 +162,8 @@ export function BoyFormFields({
         <Field label="أب الاعتراف" htmlFor="boy-father">
           <Select
             id="boy-father"
-            value={form.father_name}
-            onChange={set('father_name')}
+            value={form.fatherName}
+            onChange={set('fatherName')}
             searchable
             searchPlaceholder="ابحث باسم أبونا..."
           >
@@ -183,8 +183,8 @@ export function BoyFormFields({
             inputMode="numeric"
             maxLength={20}
             placeholder="14 رقم"
-            value={form.national_id}
-            onChange={set('national_id')}
+            value={form.nationalId}
+            onChange={set('nationalId')}
           />
         </Field>
 
@@ -217,8 +217,8 @@ export function BoyFormFields({
             id="boy-visit"
             type="date"
             max={new Date().toISOString().slice(0, 10)}
-            value={form.last_visit_date}
-            onChange={set('last_visit_date')}
+            value={form.lastVisitDate}
+            onChange={set('lastVisitDate')}
           />
         </Field>
       </div>
@@ -245,8 +245,8 @@ export function BoyFormFields({
 
       <Checkbox
         label="محتاج متابعة (يظهر بعلامة حمرا في القوائم)"
-        checked={form.issue_flag}
-        onChange={set('issue_flag')}
+        checked={form.issueFlag}
+        onChange={set('issueFlag')}
       />
     </form>
   )

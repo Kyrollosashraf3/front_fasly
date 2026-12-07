@@ -3,6 +3,7 @@ import { useChurch } from '../../context/ChurchContext'
 import { useTopbarTitle } from '../../context/TitleContext'
 import { userLabel } from '../../lib/constants'
 import { isSuperAdmin } from '../../lib/roles'
+import { AssignmentPicker } from '../ui/AssignmentPicker'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 import { NotificationsBell } from './NotificationsBell'
@@ -59,6 +60,7 @@ export function Topbar({ onMenu }) {
             {churches[0].name}
           </span>
         ) : null}
+        <AssignmentPicker />
       </div>
 
       <div className="topbar__right">

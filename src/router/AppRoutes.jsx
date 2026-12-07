@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { RequireAuth, RequireClass, RoleGuard } from '../components/Guards'
+import { RequireAuth, RequireAssignment, RequireClass, RoleGuard } from '../components/Guards'
 import { AppShell } from '../components/layout/AppShell'
 
 import LoginPage from '../features/auth/LoginPage'
@@ -38,7 +38,8 @@ export function AppRoutes() {
       <Route path="/signup" element={<SignUpPage />} />
 
       <Route element={<RequireAuth />}>
-        <Route element={<AppShell />}>
+        <Route element={<RequireAssignment />}>
+          <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
 
           <Route
@@ -253,6 +254,7 @@ export function AppRoutes() {
           <Route path="profile" element={<ProfilePage />} />
 
           <Route path="*" element={<NotFound />} />
+        </Route>
         </Route>
       </Route>
     </Routes>

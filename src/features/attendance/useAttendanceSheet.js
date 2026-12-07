@@ -26,7 +26,7 @@ import {
  *   - saving a new sheet, and editing or cancelling one saved boy,
  *   - guarding navigation while ticks are still unsaved.
  */
-export function useAttendanceSheet({ classId, canWrite, canAdd, setPicked }) {
+export function useAttendanceSheet({ classId, canWrite, setPicked }) {
   const toast = useToast()
   const modal = useModal()
 
@@ -36,10 +36,10 @@ export function useAttendanceSheet({ classId, canWrite, canAdd, setPicked }) {
   const [view, setView] = useState('all')
   const [marks, setMarks] = useState({})
   const [saving, setSaving] = useState(false)
-  // Boy ids whose ✕ was switched to a temporary ✓: he says he was there that
-  // Friday, so saving writes him «حاضر» on that earlier date.
+  // Assignment ids whose flag was switched to a temporary tick: he says he was
+  // there that Friday, so saving writes him present on that earlier date.
   const [makeup, setMakeup] = useState(() => new Set())
-  // Boy ids whose already-saved row is unlocked for a correction.
+  // Assignment ids whose already-saved row is unlocked for a correction.
   const [editing, setEditing] = useState(() => new Set())
   const [addOpen, setAddOpen] = useState(false)
 
@@ -73,19 +73,19 @@ export function useAttendanceSheet({ classId, canWrite, canAdd, setPicked }) {
     setMarks(seedMarks(data.attends))
   }, [data])
 
-  const getMark = (boyId) => marks[boyId] || EMPTY_MARK
+  const getMark = (assignmentId) => marks[assignmentId] || EMPTY_MARK
 
-  const setMark = (boyId, patch) =>
-    setMarks((m) => ({ ...m, [boyId]: { ...getMark(boyId), ...patch } }))
+  const setMark = (assignmentId, patch) =>
+    setMarks((m) => ({ ...m, [assignmentId]: { ...getMark(assignmentId), ...patch } }))
 
   const serverById = useMemo(() => savedIndex(data?.attends), [data])
 
-  const isSaved = (boyId) => savedRecord(serverById.get(boyId))
+  const isSaved = (assignmentId) => savedRecord(serverById.get(assignmentId))
 
   /** A saved boy is locked (his chips disabled) until he is opened to edit. */
-  const isLocked = (boyId) => isSaved(boyId) && !editing.has(boyId)
+  const isLocked = (assignmentId) => isSaved(assignmentId) && !editing.has(assignmentId)
 
-  const rowChanged = (boyId) => rowDiffers(serverById.get(boyId), getMark(boyId))
+  const rowChanged = (assignmentId) => rowDiffers(serverById.get(assignmentId), getMark(assignmentId))
 
   const { rowSaving, saveRow, cancelRow, persistRow } = useRowEdit({
     getMark,
@@ -98,12 +98,12 @@ export function useAttendanceSheet({ classId, canWrite, canAdd, setPicked }) {
 
   /**
    * Only brand-new ticks (boys with no saved present row) drive the global
-   * save — a saved boy is changed on his own row through «تعديل» instead.
+   * save — a saved boy is changed on his own row through «حفظ» instead.
    */
   const dirty = useMemo(() => {
     for (const boy of data?.boys || []) {
-      if (savedRecord(serverById.get(boy.id))) continue
-      if (getMark(boy.id).present) return true
+      if (savedRecord(serverById.get(boy.assignmentId))) continue
+      if (getMark(boy.assignmentId).present) return true
     }
     return false
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -145,18 +145,18 @@ export function useAttendanceSheet({ classId, canWrite, canAdd, setPicked }) {
   useEffect(() => {
     setMakeup((prev) => {
       if (!prev.size) return prev
-      const next = new Set([...prev].filter((boyId) => previousAbsent.has(boyId)))
+      const next = new Set([...prev].filter((assignmentId) => previousAbsent.has(assignmentId)))
       return next.size === prev.size ? prev : next
     })
   }, [previousAbsent])
 
-  /** Switch the previous-Friday ✕ of one boy to a temporary ✓ (and back). */
-  const toggleMakeup = (boyId) => {
-    if (!canWrite || !previousAbsent.has(boyId)) return
+  /** Switch the previous-Friday flag of one boy to a temporary tick (and back). */
+  const toggleMakeup = (assignmentId) => {
+    if (!canWrite || !previousAbsent.has(assignmentId)) return
     setMakeup((prev) => {
       const next = new Set(prev)
-      if (next.has(boyId)) next.delete(boyId)
-      else next.add(boyId)
+      if (next.has(assignmentId)) next.delete(assignmentId)
+      else next.add(assignmentId)
       return next
     })
   }
@@ -173,7 +173,7 @@ export function useAttendanceSheet({ classId, canWrite, canAdd, setPicked }) {
       // API rejects an empty bulk, so the call is skipped.
       if (items.length) await AttendAPI.saveBulk({ date, items })
 
-      // The corrected «he was actually there» ticks are written on the Friday
+      // The corrected "he was actually there" ticks are written on the Friday
       // each one was flagged for — one bulk per date, because the payload
       // carries a single date.
       for (const batch of makeupBatches(makeup, previousAbsent))
@@ -198,7 +198,11 @@ export function useAttendanceSheet({ classId, canWrite, canAdd, setPicked }) {
   }
 
   // Warn before leaving with a Friday sheet that still has unsaved ticks.
-  useUnsavedGuard(canWrite && unsaved, save, `فيه تعديلات حضور لسه متحفظتش ليوم ${formatDate(date)}.`)
+  useUnsavedGuard(
+    canWrite && unsaved,
+    save,
+    `في حضور لسه متسجلش للجمعة ${formatDate(date)}.`,
+  )
 
   /**
    * Opening the quick "add boy" form reloads the sheet, which would wipe any
@@ -207,9 +211,9 @@ export function useAttendanceSheet({ classId, canWrite, canAdd, setPicked }) {
   const openAddBoy = async () => {
     if (canWrite && unsaved) {
       const ok = await modal.confirm({
-        title: 'تحفظ الحضور الأول؟',
-        message: 'فيه تعديلات حضور لسه متحفظتش. الأفضل تحفظها قبل ما تضيف ولد جديد عشان متضيعش.',
-        confirmLabel: 'احفظ وكمّل',
+        title: 'إضافة ولد جديد؟',
+        message: 'في حضور لسه متسجلش. تحب تحفظه الأول قبل ما تفتح إضافة الولد؟',
+        confirmLabel: 'حفظ ومتابعة',
         kind: 'primary',
       })
       if (!ok) return
@@ -225,8 +229,8 @@ export function useAttendanceSheet({ classId, canWrite, canAdd, setPicked }) {
     if (canWrite && unsaved) {
       const ok = await modal.confirm({
         title: 'تغيير التاريخ؟',
-        message: 'فيه تعديلات حضور لسه متحفظتش. لو غيّرت التاريخ هتخسرها.',
-        confirmLabel: 'تغيير والتجاهل',
+        message: 'في حضور لسه متسجلش. لو غيّرت التاريخ هتخسره.',
+        confirmLabel: 'غيّر التاريخ',
         kind: 'danger',
       })
       if (!ok) return
@@ -240,8 +244,8 @@ export function useAttendanceSheet({ classId, canWrite, canAdd, setPicked }) {
     if (canWrite && unsaved) {
       const ok = await modal.confirm({
         title: 'تغيير الفصل؟',
-        message: 'فيه تعديلات حضور لسه متحفظتش. لو غيّرت الفصل هتخسرها.',
-        confirmLabel: 'تغيير والتجاهل',
+        message: 'في حضور لسه متسجلش. لو غيّرت الفصل هتخسره.',
+        confirmLabel: 'غيّر الفصل',
         kind: 'danger',
       })
       if (!ok) return

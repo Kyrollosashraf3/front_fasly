@@ -1,9 +1,16 @@
 /**
- * roles.js — the permission matrix in one place.
+ * roles.js — the permission matrix in one place (assignment-aware).
  *
- * The backend enforces all of this (see app/core/data/base.py); these helpers
- * only decide what the UI shows. Keeping them declarative means a screen never
- * has to reason about role strings — it asks `can.writeDirectory(user)`.
+ * The backend enforces all of this; these helpers only decide what the UI shows.
+ *
+ * A person may hold several assignments (e.g. ADMIN in one class and TEACHER
+ * in another), so permissions are resolved against the *active assignment*
+ * carried on the user object (`user.activeAssignment`), falling back to the
+ * legacy `user.role` when no assignment is selected.
+ *
+ * Every `can.*` helper keeps its old `(user)` signature so existing call sites
+ * keep working — they now read the effective role from `user.activeAssignment`
+ * instead of a single flat `user.role`.
  */
 
 export const ROLES = {
@@ -15,9 +22,25 @@ export const ROLES = {
   SUPER_ADMIN: 'super_admin',
 }
 
+/**
+ * Assignment role ids, as seeded by the backend. Used to label assignments and
+ * to create the right role when the directory asks for one.
+ */
+export const ROLE_NAMES = {
+  1: ROLES.USER,
+  2: ROLES.TEACHER,
+  3: ROLES.ADMIN,
+  4: ROLES.GENERAL_ADMIN,
+  5: ROLES.ABONA,
+  6: ROLES.SUPER_ADMIN,
+}
+
+/** The assignment roles that count as a "servant" (group teacher) row. */
+export const SERVANT_ROLE_NAMES = [ROLES.TEACHER, ROLES.ADMIN]
+
 export const MANAGER_ROLES = [ROLES.ADMIN, ROLES.GENERAL_ADMIN, ROLES.ABONA, ROLES.SUPER_ADMIN]
 
-/** The roles that invent a class — a stage amin is handed his, he does not add any. */
+/** The roles that own/create a class — a stage amin is handed his, he does not add any. */
 export const CLASS_KEEPERS = [ROLES.ADMIN, ROLES.ABONA, ROLES.SUPER_ADMIN]
 
 export const ROLE_LABELS = {
@@ -47,100 +70,173 @@ export const ROLE_OPTIONS = [
   { value: 'abona', label: 'أبونا الكنيسة (كل فصول الكنيسة)' },
 ]
 
-/** The roles only the church-wide amin may hand out — and the classes that go with them. */
+/** The roles only the platform owner may hand out. */
 export const SUPER_ONLY_ROLES = [ROLES.SUPER_ADMIN, ROLES.GENERAL_ADMIN]
 
-const roleOf = (user) => user?.role
-export const isManager = (user) => MANAGER_ROLES.includes(roleOf(user))
-
-export const can = {
-  /** Read/write the boys & servants directory, classes and accounts. */
-  writeDirectory: (user) => isManager(user),
-
-  /**
-   * Add or edit a boy's file. Any staff member may (the backend allows the
-   * class amin, a servant of that class and the super admin; a boy cannot).
-   */
-  writeBoys: (user) => roleOf(user) !== ROLES.USER,
-
-  /**
-   * Edit one boy's file (name, phones, address, ...). Any non-boy login may:
-   * the backend allows the class amin, a servant of that class and the super
-   * admin, and refuses a boy writing his own row.
-   */
-  editBoys: (user) => roleOf(user) !== ROLES.USER,
-
-  /** Create/rename/delete a class — only a class amin or the church-wide amin. */
-  manageClasses: (user) => CLASS_KEEPERS.includes(roleOf(user)),
-
-  /** Fill the Friday attendance sheet. */
-  writeAttendance: (user) => roleOf(user) !== ROLES.USER,
-
-  /** Log a weekly follow-up contact (a servant logs only his own). */
-  writeFollowUp: (user) => roleOf(user) !== ROLES.USER,
-
-  /** The weekly servant check sheet — managers write everyone, a servant his own row. */
-  writeChecks: (user) => roleOf(user) !== ROLES.USER,
-
-  /** See the servant check sheet at all (a servant sees and fills his own). */
-  seeChecks: (user) => roleOf(user) !== ROLES.USER,
-
-  /** Assign boys to servant groups. */
-  writeGroups: (user) => isManager(user),
-
-  /** See the servants directory at all (a boy never does). */
-  seeServants: (user) => roleOf(user) !== ROLES.USER,
-
-  /** See the groups page. */
-  seeGroups: (user) => roleOf(user) !== ROLES.USER,
-
-  /** The "اكشفلي" random-picker page. */
-  seeReveal: (user) => roleOf(user) !== ROLES.USER,
-
-  /** Boys performance dashboard — any staff member (not a boy). */
-  seeBoysDashboard: (user) => roleOf(user) !== ROLES.USER,
-
-  /** Servants performance dashboard — managers only. */
-  seeTeachersDashboard: (user) => isManager(user),
-
-  /** Follow-up performance dashboard — any staff member (a servant: his own). */
-  seeFollowUpPerformance: (user) => roleOf(user) !== ROLES.USER,
-
-  /** Both performance dashboards (kept for the sidebar/shortcuts). */
-  seeDashboards: (user) => isManager(user),
-
-  /** The birthdays module — staff only, servant sees boys alone. */
-  seeBirthdays: (user) => roleOf(user) !== ROLES.USER,
-
-  /** The account administration table (profile page). */
-  manageAccounts: (user) => isManager(user),
-
-  /** Create/edit/retire trips (class subscriptions). Any staff member may
-   * add a trip for his own class; only the super admin may pick another class. */
-  manageTrips: (user) => roleOf(user) !== ROLES.USER,
-
-  /** Church-wide servant trips are limited to managers. */
-  manageServantTrips: (user) => isManager(user),
-
-  /** Open the competitions module at all (a boy never does). */
-  seeTasks: (user) => roleOf(user) !== ROLES.USER,
-
-  /** Open/close and edit a competition — the class amin or the general amin. */
-  manageTasks: (user) => isManager(user),
-
-  /** Register a boy's recitation and tick the طايو he collected. */
-  writeRecitations: (user) => roleOf(user) !== ROLES.USER,
-
-  /** Send a notification to the servants' phones — his own class for an amin,
-   *  his own group for a stage amin, every class for the church-wide amin. */
-  sendNotifications: (user) => isManager(user),
-
-  /** Grant the super_admin or general_admin role, or hand out a class group. */
-  grantSuperAdmin: (user) => roleOf(user) === ROLES.SUPER_ADMIN,
+/**
+ * Resolve the effective role for a user.
+ * Precedence:
+ *   1. user.activeAssignment?.role?.name   (the selected assignment context)
+ *   2. user.assignment_roles?.[0]          (first active assignment role)
+ *   3. user.role                            (legacy single-role column)
+ * Returns lowercase role key or undefined.
+ */
+export function effectiveRole(user, assignment) {
+  const asg = assignment ?? user?.activeAssignment
+  if (asg?.roleName) return String(asg.roleName).toLowerCase()
+  if (asg?.role?.name) return String(asg.role.name).toLowerCase()
+  if (user?.assignment_roles?.length) return user.assignment_roles[0]
+  return user?.role
 }
 
-export const isSuperAdmin = (user) => roleOf(user) === ROLES.SUPER_ADMIN
-export const isGeneralAdmin = (user) => roleOf(user) === ROLES.GENERAL_ADMIN
-export const isAbona = (user) => roleOf(user) === ROLES.ABONA
-export const isServant = (user) => roleOf(user) === ROLES.TEACHER
-export const isBoy = (user) => roleOf(user) === ROLES.USER
+/** The role name of the active assignment (or legacy fallback). */
+export function roleOf(user, assignment) {
+  return effectiveRole(user, assignment)
+}
+
+export function isManager(user, assignment) {
+  return MANAGER_ROLES.includes(effectiveRole(user, assignment))
+}
+
+export function isSuperAdmin(user, assignment) {
+  return effectiveRole(user, assignment) === ROLES.SUPER_ADMIN
+}
+
+export function isGeneralAdmin(user, assignment) {
+  return effectiveRole(user, assignment) === ROLES.GENERAL_ADMIN
+}
+
+export function isAbona(user, assignment) {
+  return effectiveRole(user, assignment) === ROLES.ABONA
+}
+
+export function isServant(user, assignment) {
+  return effectiveRole(user, assignment) === ROLES.TEACHER
+}
+
+export function isBoy(user, assignment) {
+  return effectiveRole(user, assignment) === ROLES.USER
+}
+/**
+ * Build a `can` permissions object bound to a user + active assignment.
+ *
+ *   const can = makeCan(user, currentAssignment)
+ *   can.writeDirectory()
+ *
+ * If `assignment` is omitted, `user.activeAssignment` is used.
+ */
+export function makeCan(user, assignment) {
+  const asg = assignment ?? user?.activeAssignment
+  const role = effectiveRole(user, asg)
+  const manager = MANAGER_ROLES.includes(role)
+
+  return {
+    /** Read/write the boys & servants directory, classes and accounts. */
+    writeDirectory: () => manager,
+
+    /** Add or edit a boy's file. Any staff member may; a boy cannot. */
+    writeBoys: () => role !== ROLES.USER,
+
+    /** Edit one boy's file. Any non-boy login may. */
+    editBoys: () => role !== ROLES.USER,
+
+    /** Create/rename/delete a class — only a class amin or the church-wide amin. */
+    manageClasses: () => CLASS_KEEPERS.includes(role),
+
+    /** Fill the Friday attendance sheet. */
+    writeAttendance: () => role !== ROLES.USER,
+
+    /** Log a weekly follow-up contact. */
+    writeFollowUp: () => role !== ROLES.USER,
+
+    /** The weekly servant check sheet. */
+    writeChecks: () => role !== ROLES.USER,
+
+    /** See the servant check sheet at all. */
+    seeChecks: () => role !== ROLES.USER,
+
+    /** Assign boys to servant groups. */
+    writeGroups: () => manager,
+
+    /** See the servants directory at all (a boy never does). */
+    seeServants: () => role !== ROLES.USER,
+
+    /** See the groups page. */
+    seeGroups: () => role !== ROLES.USER,
+
+    /** The "اكشفلي" random-picker page. */
+    seeReveal: () => role !== ROLES.USER,
+
+    /** Boys performance dashboard — any staff member (not a boy). */
+    seeBoysDashboard: () => role !== ROLES.USER,
+
+    /** Servants performance dashboard — managers only. */
+    seeTeachersDashboard: () => manager,
+
+    /** Follow-up performance dashboard — any staff member. */
+    seeFollowUpPerformance: () => role !== ROLES.USER,
+
+    /** Both performance dashboards (sidebar/shortcuts). */
+    seeDashboards: () => manager,
+
+    /** The birthdays module — staff only. */
+    seeBirthdays: () => role !== ROLES.USER,
+
+    /** The account administration table (profile page). */
+    manageAccounts: () => manager,
+
+    /** Create/edit/retire trips (class subscriptions). */
+    manageTrips: () => role !== ROLES.USER,
+
+    /** Church-wide servant trips are limited to managers. */
+    manageServantTrips: () => manager,
+
+    /** Open the competitions module at all (a boy never does). */
+    seeTasks: () => role !== ROLES.USER,
+
+    /** Open/close and edit a competition — the class amin or the general amin. */
+    manageTasks: () => manager,
+
+    /** Register a boy's recitation and tick the طايو he collected. */
+    writeRecitations: () => role !== ROLES.USER,
+
+    /** Send a notification to the servants' phones. */
+    sendNotifications: () => manager,
+
+    /** Grant the super_admin or general_admin role, or hand out a class group. */
+    grantSuperAdmin: () => role === ROLES.SUPER_ADMIN,
+  }
+}
+
+/**
+ * Backward-compatible `can` object used by existing call sites as
+ * `can.writeDirectory(user)`. It resolves the active assignment from the user
+ * object itself, so screens that have not yet been migrated keep working.
+ */
+export const can = {
+  writeDirectory: (user) => isManager(user),
+  writeBoys: (user) => roleOf(user) !== ROLES.USER,
+  editBoys: (user) => roleOf(user) !== ROLES.USER,
+  manageClasses: (user) => CLASS_KEEPERS.includes(roleOf(user)),
+  writeAttendance: (user) => roleOf(user) !== ROLES.USER,
+  writeFollowUp: (user) => roleOf(user) !== ROLES.USER,
+  writeChecks: (user) => roleOf(user) !== ROLES.USER,
+  seeChecks: (user) => roleOf(user) !== ROLES.USER,
+  writeGroups: (user) => isManager(user),
+  seeServants: (user) => roleOf(user) !== ROLES.USER,
+  seeGroups: (user) => roleOf(user) !== ROLES.USER,
+  seeReveal: (user) => roleOf(user) !== ROLES.USER,
+  seeBoysDashboard: (user) => roleOf(user) !== ROLES.USER,
+  seeTeachersDashboard: (user) => isManager(user),
+  seeFollowUpPerformance: (user) => roleOf(user) !== ROLES.USER,
+  seeDashboards: (user) => isManager(user),
+  seeBirthdays: (user) => roleOf(user) !== ROLES.USER,
+  manageAccounts: (user) => isManager(user),
+  manageTrips: (user) => roleOf(user) !== ROLES.USER,
+  manageServantTrips: (user) => isManager(user),
+  seeTasks: (user) => roleOf(user) !== ROLES.USER,
+  manageTasks: (user) => isManager(user),
+  writeRecitations: (user) => roleOf(user) !== ROLES.USER,
+  sendNotifications: (user) => isManager(user),
+  grantSuperAdmin: (user) => roleOf(user) === ROLES.SUPER_ADMIN,
+}

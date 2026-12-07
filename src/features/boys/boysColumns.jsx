@@ -26,7 +26,7 @@ export function boysColumns({
       render: (b) => (
         <div className="table__name-row">
           <BoyName boy={b} className="table__name" classId={classId} onSaved={refetch} />
-          <BoyLocationActions boy={b} onSaved={(saved) => patchBoy?.(b.id, saved)} />
+          <BoyLocationActions boy={b} onSaved={(saved) => patchBoy?.(b.assignmentId, saved)} />
         </div>
       ),
     },
@@ -37,8 +37,8 @@ export function boysColumns({
             label: 'الفصل',
             width: 150,
             mobile: 'الفصل',
-            sortValue: (b) => classLabel(b.class_id),
-            render: (b) => <span className="small muted">{classLabel(b.class_id)}</span>,
+            sortValue: (b) => classLabel(b.classId),
+            render: (b) => <span className="small muted">{classLabel(b.classId)}</span>,
           },
         ]
       : []),
@@ -55,8 +55,8 @@ export function boysColumns({
       label: 'السن',
       width: 70,
       mobile: 'السن',
-      sortValue: (b) => calcAge(b.birth_date),
-      render: (b) => calcAge(b.birth_date) ?? '—',
+      sortValue: (b) => calcAge(b.birthDate),
+      render: (b) => calcAge(b.birthDate) ?? '—',
     },
     {
       key: 'phone',

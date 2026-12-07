@@ -40,7 +40,7 @@ export default function FollowUpPage() {
 }
 
 function BoysFollowUpPage({ showTypeToggle, onTypeChange }) {
-  const { classLabel, can, user, isBoy, isServant } = useAuth()
+  const { classLabel, can, user, isBoy, isServant, myTeacherAssignmentId } = useAuth()
   const scope = useClassScope()
   const { multi, classes, setPicked, firstClassId, isGlobal } = scope
   // A follow-up sheet always needs one class: fall back to the first until picked.
@@ -56,14 +56,13 @@ function BoysFollowUpPage({ showTypeToggle, onTypeChange }) {
   const canWrite = can.writeFollowUp(user)
   const canDelete = can.writeDirectory(user)
   const canPickMentor = can.writeDirectory(user)
-  const myTeacherId = user?.teacher_id ?? null
 
   const sheet = useFollowUpSheet({
     classId,
     setPicked,
     canWrite,
     isBoy,
-    myTeacherId,
+    myTeacherAssignmentId,
     canPickMentor,
   })
   const { date, counts, roster, rows, loading, error, refetch, nameOfTeacher, followedByBoy, countByBoy } = sheet
@@ -73,7 +72,7 @@ function BoysFollowUpPage({ showTypeToggle, onTypeChange }) {
     setLogEdit(edit)
   }
 
-  const logExisting = logEdit && logBoy ? followedByBoy.get(logBoy.id) : null
+  const logExisting = logEdit && logBoy ? followedByBoy.get(logBoy.assignmentId) : null
 
   const saveLog = async (boy, values) => {
     const ok = await sheet.saveFollowUp(boy, values, { editId: logExisting?.id })
@@ -164,11 +163,11 @@ function BoysFollowUpPage({ showTypeToggle, onTypeChange }) {
         open={Boolean(logBoy)}
         boy={logBoy}
         defaultDate={date}
-        defaultTeacher={logBoy ? sheet.mentorFor(logBoy.id) : ''}
+        defaultTeacher={logBoy ? sheet.mentorFor(logBoy.assignmentId) : ''}
         teachers={sheet.data?.teachers || []}
         canPickMentor={canPickMentor}
         existing={logExisting}
-        loggedCount={logBoy ? countByBoy.get(logBoy.id) || 0 : 0}
+        loggedCount={logBoy ? countByBoy.get(logBoy.assignmentId) || 0 : 0}
         saving={sheet.saving}
         onSave={saveLog}
         onClose={() => {

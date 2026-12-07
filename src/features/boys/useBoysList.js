@@ -71,17 +71,21 @@ export function useBoysList() {
   }
 
   /** Patch one row in place — used after a GPS capture so the pin flips at once. */
-  const patchBoy = (id, patch) => {
-    setData((list) => (list || []).map((boy) => (boy.id === id ? { ...boy, ...patch } : boy)))
+  const patchBoy = (assignmentId, patch) => {
+    setData((list) =>
+      (list || []).map((boy) =>
+        boy.assignmentId === assignmentId ? { ...boy, ...patch } : boy,
+      ),
+    )
   }
 
   const rows = useMemo(() => {
     const q = normalizeSearch(debounced)
     return (boys || []).filter((b) => {
-      if (flag === 'flagged' && !b.issue_flag) return false
+      if (flag === 'flagged' && !b.issueFlag) return false
       if (!q) return true
       return (
-        normalizeSearch(b.boy_name).includes(q) ||
+        normalizeSearch(b.fullName).includes(q) ||
         normalizeSearch(b.phone).includes(q) ||
         normalizeSearch(b.address).includes(q) ||
         normalizeSearch(b.zone).includes(q)
@@ -89,7 +93,7 @@ export function useBoysList() {
     })
   }, [boys, debounced, flag])
 
-  const flaggedCount = (boys || []).filter((b) => b.issue_flag).length
+  const flaggedCount = (boys || []).filter((b) => b.issueFlag).length
 
   const openCreate = () => {
     setEditing(null)
@@ -103,14 +107,15 @@ export function useBoysList() {
 
   const remove = async (boy) => {
     const ok = await modal.confirm({
-      title: `حذف "${boy.boy_name}"؟`,
-      message: 'لو للولد حضور أو افتقاد مسجّل، السيرفر هيرفض الحذف.',
-      confirmLabel: 'حذف',
+      title: `إنهاء ارتباط "${boy.fullName}"؟`,
+      message:
+        'هيتم إنهاء ارتباطه بالفصل مع الاحتفاظ ببياناته وحضوره وافتقاده. تقدر ترجّعه في أي وقت.',
+      confirmLabel: 'إنهاء الارتباط',
     })
     if (!ok) return
     try {
-      await BoyAPI.remove(boy.id)
-      toast.success('تم حذف الولد.')
+      await BoyAPI.remove(boy.assignmentId)
+      toast.success('تم إنهاء ارتباط الولد.')
       reload()
     } catch (err) {
       toast.error(err.message)

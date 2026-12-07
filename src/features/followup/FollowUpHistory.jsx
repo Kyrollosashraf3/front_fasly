@@ -20,7 +20,7 @@ export function FollowUpHistory({ sheet, classId, canDelete }) {
   const toast = useToast()
   const modal = useModal()
   const {
-    teacherId,
+    teacherAssignmentId,
     historyDate,
     setHistoryDate,
     roster,
@@ -33,19 +33,19 @@ export function FollowUpHistory({ sheet, classId, canDelete }) {
   const { data: history, loading: historyLoading, refetch: refetchHistory } = useQuery(
     () =>
       FollowUpAPI.list({
-        class_id: classId,
-        ...(teacherId ? { teacher_id: teacherId } : {}),
-        ...(historyDate ? { action_date: historyDate } : {}),
+        classId,
+        ...(teacherAssignmentId ? { teacherAssignmentId } : {}),
+        ...(historyDate ? { date: historyDate } : {}),
       }),
-    [classId, teacherId, historyDate, revision],
+    [classId, teacherAssignmentId, historyDate, revision],
     { enabled: Boolean(classId) },
   )
 
   const historyRows = useMemo(() => (history || []).slice(0, 50), [history])
 
-  const nameOfBoy = (id) => roster.find((b) => b.id === id)?.boy_name || `ولد #${id}`
+  const nameOfBoy = (id) => roster.find((b) => b.assignmentId === id)?.fullName || `ولد #${id}`
   /** The same row as a record, so its name cell carries the ✎ marker. */
-  const boyOf = (id) => roster.find((b) => b.id === id) || { id, boy_name: nameOfBoy(id) }
+  const boyOf = (id) => roster.find((b) => b.assignmentId === id) || { assignmentId: id, fullName: nameOfBoy(id) }
 
   const editHistory = async (row) => {
     const next = await modal.prompt({ title: 'تعديل الملاحظة', value: row.note || '' })
@@ -74,8 +74,8 @@ export function FollowUpHistory({ sheet, classId, canDelete }) {
 
   const historyColumns = [
     { key: 'action_date', label: 'تاريخ الافتقاد', width: 130, mobile: 'تاريخ الافتقاد', sortValue: (r) => r.action_date, render: (r) => formatDate(r.action_date, { withDay: false }) },
-    { key: 'teacher_id', label: 'الخادم', width: 150, mobile: 'الخادم', sortValue: (r) => nameOfTeacher(r.teacher_id), render: (r) => nameOfTeacher(r.teacher_id) },
-    { key: 'boy_id', label: 'الولد', mobile: 'الولد', sortValue: (r) => nameOfBoy(r.boy_id), render: (r) => <BoyName boy={boyOf(r.boy_id)} classId={classId} onSaved={refetchHistory} /> },
+    { key: 'teacherAssignmentId', label: 'الخادم', width: 150, mobile: 'الخادم', sortValue: (r) => nameOfTeacher(r.teacherAssignmentId), render: (r) => nameOfTeacher(r.teacherAssignmentId) },
+    { key: 'boyAssignmentId', label: 'الولد', mobile: 'الولد', sortValue: (r) => nameOfBoy(r.boyAssignmentId), render: (r) => <BoyName boy={boyOf(r.boyAssignmentId)} classId={classId} onSaved={refetchHistory} /> },
     {
       key: 'status',
       label: 'الطريقة',

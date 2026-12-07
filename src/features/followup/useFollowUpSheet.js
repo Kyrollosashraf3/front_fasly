@@ -17,13 +17,13 @@ export function useFollowUpSheet({
   setPicked,
   canWrite,
   isBoy,
-  myTeacherId,
+  myTeacherAssignmentId,
   canPickMentor = false,
 }) {
   const toast = useToast()
 
   const [date, setDate] = useState(todayISO())
-  const [teacherId, setTeacherId] = useState('')
+  const [teacherAssignmentId, setTeacherAssignmentId] = useState('')
   const [zone, setZone] = useState('')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('all')
@@ -39,7 +39,7 @@ export function useFollowUpSheet({
         BoyAPI.list({ class_id: classId }),
         isBoy ? Promise.resolve([]) : TeacherAPI.list({ class_id: classId }).catch(() => []),
         isBoy ? Promise.resolve(null) : GroupAPI.list({ class_id: classId }).catch(() => null),
-        FollowUpAPI.list({ class_id: classId, action_date: date }),
+        FollowUpAPI.list({ classId, date }),
       ])
       return { boys, teachers, groups, existing }
     },
@@ -48,8 +48,8 @@ export function useFollowUpSheet({
   )
 
   const roster = useMemo(
-    () => rosterFor(data?.boys, data?.groups, teacherId),
-    [data, teacherId],
+    () => rosterFor(data?.boys, data?.groups, teacherAssignmentId),
+    [data, teacherAssignmentId],
   )
   const zones = useMemo(
     () =>
@@ -78,23 +78,24 @@ export function useFollowUpSheet({
 
   const counts = useMemo(
     () => ({
-      done: zoneRoster.filter((b) => followedByBoy.has(b.id)).length,
+      done: zoneRoster.filter((b) => followedByBoy.has(b.assignmentId)).length,
       total: zoneRoster.length,
     }),
     [zoneRoster, followedByBoy],
   )
 
-  const nameOfTeacher = (id) =>
-    data?.teachers?.find((t) => t.id === id)?.teacher_name || `خادم #${id}`
+  const nameOfTeacher = (assignmentId) =>
+    data?.teachers?.find((t) => String(t.assignmentId) === String(assignmentId))?.fullName ||
+    (assignmentId ? `خادم #${assignmentId}` : '—')
 
   /** The servant a new log is credited to. A servant only ever logs himself. */
-  const mentorFor = (boyId) => {
-    if (!canPickMentor) return myTeacherId || ''
+  const mentorFor = (boyAssignmentId) => {
+    if (!canPickMentor) return myTeacherAssignmentId || ''
     return (
-      groupOwnerByBoy.get(boyId) ??
-      (teacherId ? Number(teacherId) : null) ??
-      myTeacherId ??
-      data?.teachers?.[0]?.id ??
+      groupOwnerByBoy.get(boyAssignmentId) ??
+      (teacherAssignmentId ? Number(teacherAssignmentId) : null) ??
+      myTeacherAssignmentId ??
+      data?.teachers?.[0]?.assignmentId ??
       ''
     )
   }
@@ -106,9 +107,9 @@ export function useFollowUpSheet({
    */
   const saveFollowUp = async (boy, values, { editId = null } = {}) => {
     const targetDate = values.action_date || date
-    const teacher = values.teacher_id || mentorFor(boy.id)
+    const teacher = values.teacherAssignmentId || mentorFor(boy.assignmentId)
     if (!editId && !teacher) {
-      toast.error(`حدد الخادم المسؤول عن ${boy.boy_name}.`)
+      toast.error(`حدد الخادم المسؤول عن ${boy.fullName}.`)
       return false
     }
 
@@ -122,10 +123,10 @@ export function useFollowUpSheet({
         })
       } else {
         await FollowUpAPI.create({
-          teacher_id: Number(teacher),
-          boy_id: boy.id,
+          teacherAssignmentId: Number(teacher),
+          boyAssignmentId: boy.assignmentId,
           status: values.status,
-          action_date: targetDate,
+          date: targetDate,
           note: values.note || null,
         })
       }
@@ -149,14 +150,14 @@ export function useFollowUpSheet({
   const changeClass = (next) => {
     if (!next || next === classId) return
     setPicked(next)
-    setTeacherId('')
+    setTeacherAssignmentId('')
     setZone('')
   }
 
   return {
     date,
-    teacherId,
-    setTeacherId,
+    teacherAssignmentId,
+    setTeacherAssignmentId,
     zone,
     setZone,
     zones,

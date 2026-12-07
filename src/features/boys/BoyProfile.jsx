@@ -19,19 +19,19 @@ import './boy-profile.css'
 export function BoyDetails({ boy, classLabel, showServant = true }) {
   return (
     <div className="details">
-      <DetailRow label="الاسم">{boy.boy_name}</DetailRow>
+      <DetailRow label="الاسم">{boy.fullName}</DetailRow>
       <DetailRow label="النوع">{boy.gender === 'f' ? 'بنت' : 'ولد'}</DetailRow>
       <DetailRow label="السن">
-        {calcAge(boy.birth_date) !== null
-          ? `${calcAge(boy.birth_date)} سنة`
-          : boy.birth_date
-            ? formatDate(boy.birth_date, { withDay: false })
+        {calcAge(boy.birthDate) !== null
+          ? `${calcAge(boy.birthDate)} سنة`
+          : boy.birthDate
+            ? formatDate(boy.birthDate, { withDay: false })
             : '—'}
       </DetailRow>
-      <DetailRow label="الفصل">{classLabel ? classLabel(boy.class_id) : boy.class_id}</DetailRow>
+      <DetailRow label="الفصل">{classLabel ? classLabel(boy.classId) : boy.classId}</DetailRow>
       {/* The assignment is the amin's; showing it to a servant only invites
           him to wonder why his edit changed it. */}
-      {showServant && <DetailRow label="الخادم">{boy.teacher_name || '—'}</DetailRow>}
+      {showServant && <DetailRow label="الخادم">{boy.teacherName || '—'}</DetailRow>}
       <DetailRow label="التليفون">
         {boy.phone ? (
           <a className="row ltr" style={{ gap: 6, justifyContent: 'flex-end' }} href={`tel:${boy.phone}`}>
@@ -42,12 +42,12 @@ export function BoyDetails({ boy, classLabel, showServant = true }) {
           '—'
         )}
       </DetailRow>
-      {boy.phone_2 && <DetailRow label="تليفون تاني">{boy.phone_2}</DetailRow>}
+      {boy.phone2 && <DetailRow label="تليفون تاني">{boy.phone2}</DetailRow>}
       <DetailRow label="المنطقة">{boy.zone}</DetailRow>
       <DetailRow label="العنوان">{boy.address}</DetailRow>
       <DetailRow label="ملاحظات">{boy.note || '—'}</DetailRow>
       <DetailRow label="حالة">
-        {boy.issue_flag ? (
+        {boy.issueFlag ? (
           <Badge kind="red" dot>
             محتاج متابعة
           </Badge>
@@ -130,8 +130,8 @@ export function BoyProfileModal({ open, boy, onClose, onChanged }) {
   const [busyDate, setBusyDate] = useState(null)
 
   const { data, loading, error, refetch } = useQuery(
-    () => DashboardAPI.boyProfile(boy.id),
-    [boy?.id],
+    () => DashboardAPI.boyProfile(boy.assignmentId),
+    [boy?.assignmentId],
     { enabled: open && Boolean(boy) },
   )
 
@@ -155,7 +155,7 @@ export function BoyProfileModal({ open, boy, onClose, onChanged }) {
     if (f.id) {
       const sure = await modal.confirm({
         title: 'تشيل حضور الجمعة؟',
-        message: `${boy.boy_name} — ${formatDate(f.date)}`,
+        message: `${boy.fullName} — ${formatDate(f.date)}`,
         confirmLabel: 'شيل الحضور',
       })
       if (!sure) return
@@ -165,7 +165,7 @@ export function BoyProfileModal({ open, boy, onClose, onChanged }) {
       if (f.id) {
         await AttendAPI.remove(f.id)
       } else {
-        await AttendAPI.saveBulk({ date: f.date, items: [{ boy_id: boy.id, present: true }] })
+        await AttendAPI.saveBulk({ date: f.date, items: [{ assignmentId: boy.assignmentId, present: true }] })
       }
       toast.success(f.id ? 'اتشيل الحضور.' : 'اتسجل حاضر.')
       afterWrite()
@@ -196,11 +196,11 @@ export function BoyProfileModal({ open, boy, onClose, onChanged }) {
       open={open}
       onClose={onClose}
       size="lg"
-      title={boy.boy_name}
+      title={boy.fullName}
       sub={
         profile
           ? `${profile.present} حاضر من ${profile.total} · ${pct !== null ? `${pct}%` : '—'}`
-          : classLabel(boy.class_id)
+          : classLabel(boy.classId)
       }
       headExtra={
         <div className="row" style={{ gap: 8 }}>
@@ -209,8 +209,8 @@ export function BoyProfileModal({ open, boy, onClose, onChanged }) {
               <ScorePill value={pct} />
             </span>
           )}
-          <ContactActions phone={boy.phone} phone2={boy.phone_2} />
-          <BoyNameEdit boy={boy} label={`تعديل بيانات ${boy.boy_name}`} />
+          <ContactActions phone={boy.phone} phone2={boy.phone2} />
+          <BoyNameEdit boy={boy} label={`تعديل بيانات ${boy.fullName}`} />
         </div>
       }
       footer={
@@ -261,8 +261,8 @@ export function BoyProfileModal({ open, boy, onClose, onChanged }) {
                         <span className="profile__dot" />
                         <span className="bold">{formatDate(f.action_date)}</span>
                         <Badge kind="blue">{followLabel(f.status)}</Badge>
-                        {f.teacher_name && (
-                          <span className="xsmall muted">{f.teacher_name}</span>
+                        {f.teacherName && (
+                          <span className="xsmall muted">{f.teacherName}</span>
                         )}
                         {f.note && <span className="small muted">{f.note}</span>}
                         {canRemoveFollowUp && f.id && (

@@ -2,21 +2,21 @@ import { normalizeSearch } from '../../lib/search'
 
 export const EMPTY_MARK = { present: false, liturgy: false, note: '' }
 
-/** boyId -> working mark, seeded from the saved rows of this date. */
+/** assignmentId -> working mark, seeded from the saved rows of this date. */
 export function seedMarks(attends) {
   const next = {}
   for (const a of attends || []) {
-    next[a.boy_id] = { present: a.present, liturgy: a.liturgy ?? false, note: a.note || '' }
+    next[a.assignmentId] = { present: a.present, liturgy: a.liturgy ?? false, note: a.note || '' }
   }
   return next
 }
 
-/** The saved row of each boy for this date, keyed by boy id. */
+/** The saved row of each boy for this date, keyed by assignment id. */
 export function savedIndex(attends) {
-  return new Map((attends || []).map((a) => [a.boy_id, a]))
+  return new Map((attends || []).map((a) => [a.assignmentId, a]))
 }
 
-/** A boy with a saved «حاضر» row for this date (a legacy false row is not). */
+/** A boy with a saved present row for this date (a legacy false row is not). */
 export function savedRecord(record) {
   return Boolean(record && (record.present || record.liturgy))
 }
@@ -36,28 +36,28 @@ export function filterBoys({ boys, query, gender, view, getMark }) {
   const q = normalizeSearch(query)
   return (boys || []).filter((b) => {
     if (gender !== 'all' && b.gender !== gender) return false
-    if (q && !normalizeSearch(b.boy_name).includes(q) && !normalizeSearch(b.phone).includes(q)) return false
-    if (view === 'present' && !getMark(b.id).present) return false
+    if (q && !normalizeSearch(b.fullName).includes(q) && !normalizeSearch(b.phone).includes(q)) return false
+    if (view === 'present' && !getMark(b.assignmentId).present) return false
     // smart "absent" view: a boy only drops off the list once BOTH facts are
     // in — marked present AND marked mass. Ticking one of them keeps him here.
-    if (view === 'absent' && getMark(b.id).present && getMark(b.id).liturgy) return false
+    if (view === 'absent' && getMark(b.assignmentId).present && getMark(b.assignmentId).liturgy) return false
     return true
   })
 }
 
 export function tally(boys, getMark) {
   let present = 0
-  for (const b of boys || []) if (getMark(b.id).present) present += 1
+  for (const b of boys || []) if (getMark(b.assignmentId).present) present += 1
   const total = (boys || []).length
   return { present, absent: total - present, total }
 }
 
 /**
- * boyId -> the Friday he missed *right before* this sheet, used for the small
- * "غاب الجمعة اللي فاتت" flag.
+ * assignmentId -> the Friday he missed *right before* this sheet, used for the
+ * small "غاب الجمعة اللي فاتت" flag.
  *
  * The anchor is the last Friday the class actually has a sheet for — not the
- * last absence. Anchoring to an older absence would leave the ✕ beside a boy
+ * last absence. Anchoring to an older absence would leave the flag beside a boy
  * who came last Friday, and would also bring it back once his make-up for that
  * Friday is saved and the search falls through to an even older absence.
  * A missing row means nothing was recorded that Friday.
@@ -75,24 +75,24 @@ export function previousAbsentMap(history, date) {
   const map = new Map()
   for (const row of rows) {
     if (String(row.date) !== last || row.present) continue
-    map.set(row.boy_id, row.date)
+    map.set(row.assignmentId, row.date)
   }
   return map
 }
 
 /**
  * The pending make-up ticks grouped by the Friday they belong to.
- * `makeup` is the set of boy ids whose ✕ was switched to a ✓; each one is
- * written as «حاضر» on the Friday he was flagged absent for.
+ * `makeup` is the set of assignment ids whose flag was switched to a tick;
+ * each one is written as present on the Friday he was flagged absent for.
  */
 export function makeupBatches(makeup, previousAbsent) {
   const batches = new Map()
-  for (const boyId of makeup || []) {
-    const day = previousAbsent.get(boyId)
+  for (const assignmentId of makeup || []) {
+    const day = previousAbsent.get(assignmentId)
     if (!day) continue
     const key = String(day)
     if (!batches.has(key)) batches.set(key, [])
-    batches.get(key).push({ boy_id: boyId, present: true, liturgy: false })
+    batches.get(key).push({ assignmentId, present: true, liturgy: false })
   }
   return [...batches.entries()].map(([day, items]) => ({ date: day, items }))
 }
@@ -100,11 +100,11 @@ export function makeupBatches(makeup, previousAbsent) {
 /** The ticked, not-yet-saved boys — the only rows a bulk save writes. */
 export function saveItems(boys, isSaved, getMark) {
   return (boys || [])
-    .filter((b) => !isSaved(b.id) && getMark(b.id).present)
+    .filter((b) => !isSaved(b.assignmentId) && getMark(b.assignmentId).present)
     .map((b) => ({
-      boy_id: b.id,
+      assignmentId: b.assignmentId,
       present: true,
-      liturgy: Boolean(getMark(b.id).liturgy),
-      note: getMark(b.id).note || null,
+      liturgy: Boolean(getMark(b.assignmentId).liturgy),
+      note: getMark(b.assignmentId).note || null,
     }))
 }

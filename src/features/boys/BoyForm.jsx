@@ -11,13 +11,20 @@ import { Modal } from '../../components/ui/Modal'
 import { BoyAPI, TeacherAPI } from '../../lib/endpoints'
 import { ApiError } from '../../lib/api'
 import { calcAge } from '../../lib/format'
-import { EMPTY, boyPayload, formStateFor, validateBoy } from './boyFormModel'
+import {
+  EMPTY,
+  boyAssignmentPayload,
+  boyPersonPayload,
+  formStateFor,
+  joinName,
+  validateBoy,
+} from './boyFormModel'
 import { BoyFormFields } from './BoyFormFields'
 
 export { FlagDot, NoteCell } from './boyBits'
 
 /** The server's two answers to a name that is already on file. */
-const CLASH_CODES = ['boy_name_taken', 'boy_name_similar']
+const CLASH_CODES = ['person_name_taken', 'person_name_similar']
 
 const clashOf = (err) => {
   const detail = err instanceof ApiError ? err.detail : null
@@ -27,39 +34,40 @@ const clashOf = (err) => {
 const WHY = {
   same_name: 'نفس الاسم',
   nested_name: 'اسم ناقص أو زيادة اسم',
-  spelling: 'كتابة مختلفة للاسم',
+  phone: 'نفس التليفون',
+  national_id: 'نفس الرقم القومي',
 }
 
 /**
- * NameClashNote — the directory already has this name, or one close to it.
- * A 100% match is refused and only offers the way out (open the boy on file);
- * a look-alike is a question, answered by adding him anyway or by moving to
- * the row that is probably his.
+ * NameClashNote — the directory already has this person, or one close to him.
+ * A full match offers linking a new assignment to the existing person instead
+ * of creating a duplicate human row.
  */
 function NameClashNote({ clash, busy, onConfirm, onGoTo }) {
-  const taken = clash.code === 'boy_name_taken'
+  const taken = clash.code === 'person_name_taken'
+  const first = clash.matches?.[0]
   return (
     <div className={`clash ${taken ? 'clash--taken' : 'clash--similar'}`} role="alert">
       <div className="clash__head">
         <Icon name="alert" size={16} />
         <span className="bold">
-          {taken ? 'مسجّل عندنا نفس الاسم بالظبط' : 'مسجّل عندنا اسم بيشبهه'}
+          {taken ? 'الشخص ده مسجّل عندنا بالفعل' : 'مسجّل عندنا اسم بيشبهه'}
         </span>
       </div>
 
       <ul className="clash__list">
-        {clash.matches.map((match) => (
-          <li key={match.id} className="clash__row">
+        {(clash.matches || []).map((match) => (
+          <li key={match.personId} className="clash__row">
             <button
               type="button"
               className="clash__name"
               title="انتقل لكارت بياناته"
               onClick={() => onGoTo(match)}
             >
-              {match.boy_name}
+              {match.fullName}
             </button>
             <span className="xsmall muted">
-              {match.class_name || '—'}
+              {match.phone || '—'}
               {match.score < 100 && ` · ${match.score}%`}
               {WHY[match.via] && ` · ${WHY[match.via]}`}
             </span>
@@ -70,18 +78,18 @@ function NameClashNote({ clash, busy, onConfirm, onGoTo }) {
       <div className="clash__foot">
         <span className="xsmall muted">
           {taken
-            ? 'مش ممكن يتسجل الولد مرتين — افتح الموجود وعدّل بياناته، أو غيّر الاسم.'
-            : 'لو هو نفس الولد افتح بياناته، ولو ولد تاني كمّل تسجيله.'}
+            ? 'هيتم ربط الدور الجديد بنفس الشخص بدل ما يتسجل مرتين.'
+            : 'لو هو نفس الشخص اربط بيه، ولو شخص تاني كمّل تسجيله.'}
         </span>
         <div className="row" style={{ gap: 8 }}>
-          <Button variant="secondary" onClick={() => onGoTo(clash.matches[0])}>
-            انتقل للموجود
-          </Button>
-          {!taken && (
-            <Button variant="primary" loading={busy} onClick={onConfirm}>
-              تأكيد التسجيل
+          {first?.assignmentId && (
+            <Button variant="secondary" onClick={() => onGoTo(first)}>
+              انتقل للموجود
             </Button>
           )}
+          <Button variant="primary" loading={busy} onClick={onConfirm}>
+            {taken ? 'اربط بنفس الشخص' : 'تأكيد التسجيل'}
+          </Button>
         </div>
       </div>
     </div>
@@ -93,20 +101,20 @@ function NameClashNote({ clash, busy, onConfirm, onGoTo }) {
  *   <BoyForm open onClose={fn} boy={row|null} defaultClassId={n} onSaved={fn} />
  */
 export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
-  const { classes, user, isServant: servantLogin } = useAuth()
+  const { classes, isServant: servantLogin, activeAssignment } = useAuth()
   const { churches, selectedChurchId, isSuperAdmin } = useChurch()
   const toast = useToast()
   const modal = useModal()
 
   // Re-filing a boy under another servant is the amin's job. A servant login
-  // gets no field and no `teacher_id` in the request, so the assignment on
-  // file cannot be cleared or moved by accident while he fixes a phone number.
+  // gets no field, so the assignment on file cannot be moved by accident while
+  // he fixes a phone number.
   const assignsServant = !servantLogin
 
   const [form, setForm] = useState(EMPTY)
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
-  // A name the directory already knows, waiting for the person to answer.
+  // A person the directory already knows, waiting for the person to answer.
   const [clash, setClash] = useState(null)
   // The pristine form, so we can tell an edited form from a visited one.
   const [initial, setInitial] = useState('')
@@ -117,13 +125,28 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
     setClash(null)
     const next = formStateFor(boy, defaultClassId, classes)
     if (!boy && isSuperAdmin) {
-      next.church_id = String(selectedChurchId ?? classes.find((item) => String(item.id) === next.class_id)?.church_id ?? '')
+      next.churchId = String(
+        selectedChurchId ??
+          classes.find((item) => String(item.id) === next.classId)?.church_id ??
+          '',
+      )
     }
     // A new boy a servant is adding is his own, without him choosing.
-    if (!boy && servantLogin && user?.teacher_id) next.teacher_id = String(user.teacher_id)
+    if (!boy && servantLogin && activeAssignment?.id) {
+      next.teacherAssignmentId = String(activeAssignment.id)
+    }
     setInitial(JSON.stringify(next))
     setForm(next)
-  }, [open, boy, defaultClassId, classes, servantLogin, user, isSuperAdmin, selectedChurchId])
+  }, [
+    open,
+    boy,
+    defaultClassId,
+    classes,
+    servantLogin,
+    activeAssignment,
+    isSuperAdmin,
+    selectedChurchId,
+  ])
 
   const isEdit = Boolean(boy)
   const dirty = open && JSON.stringify(form) !== initial
@@ -133,9 +156,9 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
     const churchId = e.target.value
     setForm((current) => ({
       ...current,
-      church_id: churchId,
-      class_id: '',
-      teacher_id: '',
+      churchId,
+      classId: '',
+      teacherAssignmentId: '',
     }))
   }
 
@@ -152,45 +175,72 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
   // Servants of the class being picked - a boy may only be filed under one
   // of them, so the list has to follow the class select.
   const { data: servants, loading: servantsLoading } = useQuery(
-    () => (form.class_id ? TeacherAPI.list({ class_id: form.class_id }) : Promise.resolve([])),
-    [open, form.class_id],
+    () => (form.classId ? TeacherAPI.list({ class_id: form.classId }) : Promise.resolve([])),
+    [open, form.classId],
     { enabled: open && assignsServant },
   )
 
   useEffect(() => {
     if (!assignsServant) return
-    // Only trust a list that has actually arrived for this class. On the render
-    // where `form.class_id` first becomes the boy's class, the query still
-    // holds the previous (empty) result and `servantsLoading` is stale-false;
-    // treating that as "his servant is gone" blanked teacher_id, so the save
-    // sent `teacher_id: null` and silently unfiled him from his group.
+    // Only trust a list that has actually arrived for this class.
     if (!open || servantsLoading || !servants?.length) return
     if (
-      form.teacher_id &&
-      !servants.some((t) => String(t.id) === String(form.teacher_id))
+      form.teacherAssignmentId &&
+      !servants.some((t) => String(t.assignmentId) === String(form.teacherAssignmentId))
     ) {
-      setForm((f) => ({ ...f, teacher_id: '' }))
+      setForm((f) => ({ ...f, teacherAssignmentId: '' }))
     }
-  }, [open, servants, servantsLoading, form.teacher_id, assignsServant])
+  }, [open, servants, servantsLoading, form.teacherAssignmentId, assignsServant])
 
-  const performSave = async ({ confirmSimilar = false } = {}) => {
+  const performSave = async ({ confirmSimilar = false, linkPersonId = null } = {}) => {
     const nextErrors = validateBoy(form, isEdit)
-    if (!isEdit && isSuperAdmin && !form.church_id) nextErrors.church_id = 'اختر الكنيسة.'
+    if (!isEdit && isSuperAdmin && !form.churchId) nextErrors.churchId = 'اختر الكنيسة.'
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return false
-    setBusy(true)
 
-    try {
-      // Adding a boy still files him (under the servant himself); editing an
-      // existing boy never touches the assignment for a servant login.
-      const payload = boyPayload(form, { assignServant: assignsServant || !isEdit })
-      if (isEdit) await BoyAPI.update(boy.id, payload)
-      else
-        await BoyAPI.create({
-          ...payload,
-          church_id: isSuperAdmin ? Number(form.church_id) : undefined,
-          confirm_similar: confirmSimilar,
+    // Search before create: an existing phone / national id / name means this
+    // is the same human taking another role, not a second person row.
+    let personId = linkPersonId
+    if (!isEdit && !personId && !confirmSimilar) {
+      setBusy(true)
+      try {
+        const found = await BoyAPI.duplicates({
+          full_name: joinName(form.name_parts),
+          phone: form.phone,
+          national_id: form.nationalId,
         })
+        if (found) {
+          setClash(found)
+          setBusy(false)
+          return false
+        }
+      } catch {
+        /* duplicate scan is a convenience; a failure must not block the save */
+      } finally {
+        setBusy(false)
+      }
+    }
+
+    setBusy(true)
+    try {
+      const person = boyPersonPayload(form)
+      const assignment = boyAssignmentPayload(form, { assignTeacher: assignsServant || !isEdit })
+      if (isEdit) {
+        await BoyAPI.update(boy.assignmentId, {
+          person,
+          classId: assignment.classId,
+          teacherAssignmentId: assignsServant ? assignment.teacherAssignmentId : undefined,
+          currentTeacherAssignmentId: boy.teacherAssignmentId,
+        })
+      } else {
+        await BoyAPI.create({
+          person,
+          personId,
+          classId: assignment.classId,
+          teacherAssignmentId: assignment.teacherAssignmentId,
+          churchId: isSuperAdmin ? Number(form.churchId) : undefined,
+        })
+      }
       setClash(null)
       toast.success(isEdit ? 'تم تعديل بيانات الولد.' : 'تمت إضافة الولد.')
       setInitial(JSON.stringify(form))
@@ -210,12 +260,12 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
   }
 
   /**
-   * Leave the form for the boy already on file. The typed name is the very
-   * clash being answered, so the form is dropped rather than saved—but only
-   * after the person agrees to lose what else they had filled in.
+   * Leave the form for the person already on file. Only a person who already
+   * has a boy assignment can be opened directly; otherwise the same clash card
+   * simply links the new assignment to him.
    */
   const goToBoy = async (match) => {
-    if (!match) return
+    if (!match?.assignmentId) return
     if (dirty) {
       const ok = await modal.confirm({
         title: 'انتقال لكارت الولد الموجود؟',
@@ -225,18 +275,19 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
       })
       if (!ok) return
     }
-    // Close first: that disarms the unsaved-changes guard, so the jump below
-    // is not mistaken for a back press. A tick later, so the guard has already
-    // stepped off the history entry it parked on top of this page.
     onClose()
     setTimeout(() => {
-      window.location.hash = `#/class/${match.class_id}/boys?boy=${match.id}`
+      window.location.hash = `#/class/${match.classId}/boys?boy=${match.assignmentId}`
     }, 60)
   }
 
   const submit = (e) => {
     e.preventDefault()
-    performSave()
+    // A confirmed exact duplicate links the existing person; a merely similar
+    // name is still a new person unless the user presses «اربط».
+    const personId =
+      clash?.code === 'person_name_taken' ? (clash?.matches?.[0]?.personId ?? null) : null
+    performSave({ confirmSimilar: Boolean(clash), linkPersonId: personId })
   }
 
   /** Close, asking first when the form carries unsaved edits. */
@@ -255,9 +306,9 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
   }
 
   // Block navigation / refresh while the form has unsaved edits.
-  useUnsavedGuard(open && dirty, performSave, 'فيه تعديلات على بيانات الولد لسه متحفظتش.')
+  useUnsavedGuard(open && dirty, perSave(() => performSave()), 'فيه تعديلات على بيانات الولد لسه متحفظتش.')
 
-  const age = calcAge(form.birth_date)
+  const age = calcAge(form.birthDate)
   const selectableChurches = selectedChurchId
     ? churches.filter((church) => church.id === selectedChurchId)
     : churches
@@ -268,7 +319,7 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
       onClose={requestClose}
       size="lg"
       title={isEdit ? 'تعديل بيانات الولد' : 'إضافة ولد جديد'}
-      sub={isEdit ? boy.boy_name : 'البيانات الأساسية للولد'}
+      sub={isEdit ? boy.fullName : 'البيانات الأساسية للولد'}
       footer={
         <>
           <Button variant="secondary" onClick={requestClose}>
@@ -299,7 +350,15 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
             <NameClashNote
               clash={clash}
               busy={busy}
-              onConfirm={() => performSave({ confirmSimilar: true })}
+              onConfirm={() =>
+                performSave({
+                  confirmSimilar: true,
+                  linkPersonId:
+                    clash.code === 'person_name_taken'
+                      ? (clash.matches?.[0]?.personId ?? null)
+                      : null,
+                })
+              }
               onGoTo={goToBoy}
             />
           )
@@ -308,4 +367,11 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
       />
     </Modal>
   )
+}
+
+/** Small wrapper: the guard wants a function, not the promise it returns. */
+function perSave(fn) {
+  return () => {
+    fn()
+  }
 }

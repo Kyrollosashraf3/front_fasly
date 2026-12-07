@@ -52,7 +52,7 @@ export function DuplicateNamesModal({
   setViewing,
   remove,
 }) {
-  const { can, user, isBoy } = useAuth()
+  const { can, user, isBoy, myTeacherAssignmentId } = useAuth()
   const [threshold, setThreshold] = useState(80)
   const [scope, setScope] = useState('all')
   const [busyId, setBusyId] = useState(null)
@@ -75,32 +75,42 @@ export function DuplicateNamesModal({
 
   /** The servant a quick log is credited to: the boy's own, when he serves his class. */
   const mentorFor = (boy) => {
-    if (!canPickMentor) return user?.teacher_id ?? ''
-    const list = teachersOf(boy.class_id)
-    return list.find((t) => t.id === boy.teacher_id)?.id ?? list[0]?.id ?? boy.teacher_id ?? ''
+    if (!canPickMentor) return myTeacherAssignmentId ?? ''
+    const list = teachersOf(boy.classId)
+    return (
+      list.find((t) => String(t.assignmentId) === String(boy.teacherAssignmentId))?.assignmentId ??
+      list[0]?.assignmentId ??
+      boy.teacherAssignmentId ??
+      ''
+    )
   }
 
   const openLog = (member) => {
-    setLogBoy(member)
-    if (!canPickMentor || teachersByClass[member.class_id]) return
-    TeacherAPI.list({ class_id: member.class_id })
-      .then((list) => setTeachersByClass((byClass) => ({ ...byClass, [member.class_id]: list })))
-      .catch(() => setTeachersByClass((byClass) => ({ ...byClass, [member.class_id]: [] })))
+    setLogBoy({
+      ...member,
+      assignmentId: member.id,
+      fullName: member.fullName,
+      classId: member.classId,
+    })
+    if (!canPickMentor || teachersByClass[member.classId]) return
+    TeacherAPI.list({ class_id: member.classId })
+      .then((list) => setTeachersByClass((byClass) => ({ ...byClass, [member.classId]: list })))
+      .catch(() => setTeachersByClass((byClass) => ({ ...byClass, [member.classId]: [] })))
   }
 
   const saveLog = async (boy, values) => {
-    const teacher = values.teacher_id || mentorFor(boy)
+    const teacher = values.teacherAssignmentId || mentorFor(boy)
     if (!teacher) {
-      toast.error(`حدد الخادم المسؤول عن ${boy.boy_name}.`)
+      toast.error(`حدد الخادم المسؤول عن ${boy.fullName}.`)
       return false
     }
     setLogSaving(true)
     try {
       await FollowUpAPI.create({
-        teacher_id: Number(teacher),
-        boy_id: boy.id,
+        teacherAssignmentId: Number(teacher),
+        boyAssignmentId: boy.assignmentId ?? boy.id,
         status: values.status,
-        action_date: values.action_date,
+        date: values.action_date,
         note: values.note || null,
       })
       toast.success('تم تسجيل افتقاد جديد.')
@@ -123,10 +133,10 @@ export function DuplicateNamesModal({
 
   const { data, loading, error, refetch } = useQuery(
     () =>
-      BoyAPI.duplicates({
+      BoyAPI.duplicateGroups({
         threshold,
         scope: effectiveScope,
-        class_id: classId || undefined,
+        classId: classId || undefined,
       }),
     [open, threshold, effectiveScope, classId, version],
     { enabled: open },
@@ -238,19 +248,19 @@ export function DuplicateNamesModal({
 
                   <ul className="dup__rows">
                     {g.members.map((m) => (
-                      <li className="dup__row" key={m.id}>
+                      <li className="dup__row" key={m.assignmentId}>
                         <div className="dup__who">
                           <button
                             type="button"
                             className="dup__name"
                             title="فتح الملف — تعديل الحضور ومسح الافتقاد"
-                            disabled={busyId === m.id}
+                            disabled={busyId === m.assignmentId}
                             onClick={() => withFullBoy(m, setViewing)}
                           >
-                            {m.boy_name}
+                            {m.fullName}
                           </button>
                           <span className="xsmall muted">
-                            {m.class_name || '—'} · {m.age !== null ? `${m.age} سنة` : 'السن مش مسجل'}
+                            {m.className || '—'} · {m.age !== null ? `${m.age} سنة` : 'السن مش مسجل'}
                           </span>
                         </div>
                         <div className="dup__meta">
@@ -262,10 +272,10 @@ export function DuplicateNamesModal({
                             <span className="xsmall muted">من غير تليفون</span>
                           )}
                           <span className="xsmall muted">
-                            {m.birth_date ? formatDate(m.birth_date, { withDay: false }) : '—'}
+                            {m.birthDate ? formatDate(m.birthDate, { withDay: false }) : '—'}
                           </span>
-                          {m.teacher_name && (
-                            <span className="xsmall muted">{m.teacher_name}</span>
+                          {m.teacherName && (
+                            <span className="xsmall muted">{m.teacherName}</span>
                           )}
                         </div>
                         <div className="table__actions">
@@ -282,14 +292,14 @@ export function DuplicateNamesModal({
                           <IconButton
                             icon={<Icon name="eye" size={16} />}
                             label="OO"
-                            disabled={busyId === m.id}
+                            disabled={busyId === m.assignmentId}
                             onClick={() => withFullBoy(m, setViewing)}
                           />
                           {canManageBoys && (
                             <IconButton
                               icon={<Icon name="edit" size={16} />}
                               label="تعديل"
-                              disabled={busyId === m.id}
+                              disabled={busyId === m.assignmentId}
                               onClick={() => withFullBoy(m, openEdit)}
                             />
                           )}
@@ -298,8 +308,10 @@ export function DuplicateNamesModal({
                               icon={<Icon name="trash" size={16} />}
                               label="حذف"
                               danger
-                              disabled={busyId === m.id}
-                              onClick={() => remove({ id: m.id, boy_name: m.boy_name })}
+                              disabled={busyId === m.assignmentId}
+                              onClick={() =>
+                                remove({ assignmentId: m.assignmentId, fullName: m.fullName })
+                              }
                             />
                           )}
                         </div>
@@ -318,7 +330,7 @@ export function DuplicateNamesModal({
         boy={logBoy}
         defaultDate={todayISO()}
         defaultTeacher={logBoy ? mentorFor(logBoy) : ''}
-        teachers={logBoy ? teachersOf(logBoy.class_id) : []}
+        teachers={logBoy ? teachersOf(logBoy.classId) : []}
         canPickMentor={canPickMentor}
         saving={logSaving}
         onSave={saveLog}

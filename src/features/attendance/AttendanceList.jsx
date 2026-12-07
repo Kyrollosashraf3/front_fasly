@@ -40,30 +40,30 @@ export function AttendanceList({ sheet, classId, canWrite, canAdd, onAddBoy }) {
       render: (b) => (
         <span className="table__name">
           <BoyName boy={b} classId={classId} onSaved={refetch} />
-          {previousAbsent.has(b.id) &&
+          {previousAbsent.has(b.assignmentId) &&
             (canWrite ? (
               <button
                 type="button"
-                className={`att-absent-x att-absent-x--action${makeup.has(b.id) ? ' is-made-up' : ''}`}
+                className={`att-absent-x att-absent-x--action${makeup.has(b.assignmentId) ? ' is-made-up' : ''}`}
                 title={
-                  makeup.has(b.id)
+                  makeup.has(b.assignmentId)
                     ? 'هيتسجل حضوره الجمعة اللي فاتت — اضغط للتراجع'
                     : 'غاب الجمعة اللي فاتت — اضغط لتسجيل حضوره'
                 }
                 aria-label={
-                  makeup.has(b.id)
+                  makeup.has(b.assignmentId)
                     ? 'إلغاء تسجيل حضوره الجمعة اللي فاتت'
                     : 'تسجيل حضوره الجمعة اللي فاتت'
                 }
-                aria-pressed={makeup.has(b.id)}
+                aria-pressed={makeup.has(b.assignmentId)}
                 disabled={saving}
                 onClick={(e) => {
                   e.preventDefault()
                   e.stopPropagation()
-                  toggleMakeup(b.id)
+                  toggleMakeup(b.assignmentId)
                 }}
               >
-                {makeup.has(b.id) ? '✓' : '✕'}
+                {makeup.has(b.assignmentId) ? '✓' : '✕'}
               </button>
             ) : (
               <span
@@ -86,26 +86,26 @@ export function AttendanceList({ sheet, classId, canWrite, canAdd, onAddBoy }) {
             mobile: '',
             sortable: false,
             render: (b) => {
-              const locked = isLocked(b.id)
-              const rowEdit = editing.has(b.id)
+              const locked = isLocked(b.assignmentId)
+              const rowEdit = editing.has(b.assignmentId)
               return (
                 <div className="att-marks">
                   <AttMark
                     type="present"
-                    checked={getMark(b.id).present}
+                    checked={getMark(b.assignmentId).present}
                     disabled={locked}
                     // un-ticking presence also un-ticks the mass (mass implies presence)
                     onToggle={(v) =>
-                      setMark(b.id, v ? { present: true } : { present: false, liturgy: false })
+                      setMark(b.assignmentId, v ? { present: true } : { present: false, liturgy: false })
                     }
                   />
                   <AttMark
                     type="liturgy"
-                    checked={Boolean(getMark(b.id).liturgy)}
+                    checked={Boolean(getMark(b.assignmentId).liturgy)}
                     disabled={locked}
                     // ticking the mass ticks presence too — you can't attend mass and be absent
                     onToggle={(v) =>
-                      setMark(b.id, v ? { liturgy: true, present: true } : { liturgy: false })
+                      setMark(b.assignmentId, v ? { liturgy: true, present: true } : { liturgy: false })
                     }
                   />
 
@@ -116,7 +116,7 @@ export function AttendanceList({ sheet, classId, canWrite, canAdd, onAddBoy }) {
                       onClick={() =>
                         setEditing((s) => {
                           const next = new Set(s)
-                          next.add(b.id)
+                          next.add(b.assignmentId)
                           return next
                         })
                       }
@@ -128,13 +128,13 @@ export function AttendanceList({ sheet, classId, canWrite, canAdd, onAddBoy }) {
                       <IconButton
                         icon={<Icon name="check" size={16} />}
                         label="حفظ تعديل الولد"
-                        disabled={rowSaving === b.id || !rowChanged(b.id)}
-                        onClick={() => saveRow(b.id)}
+                        disabled={rowSaving === b.assignmentId || !rowChanged(b.assignmentId)}
+                        onClick={() => saveRow(b.assignmentId)}
                       />
                       <IconButton
                         icon={<Icon name="close" size={15} />}
                         label="إلغاء التعديل"
-                        onClick={() => cancelRow(b.id)}
+                        onClick={() => cancelRow(b.assignmentId)}
                       />
                     </>
                   )}
@@ -186,8 +186,8 @@ export function AttendanceList({ sheet, classId, canWrite, canAdd, onAddBoy }) {
     <Table
       columns={columns}
       rows={rows}
-      rowKey={(b) => b.id}
-      rowClassName={(b) => (getMark(b.id).present ? 'is-present' : '')}
+      rowKey={(b) => b.assignmentId}
+      rowClassName={(b) => (getMark(b.assignmentId).present ? 'is-present' : '')}
       stackOnMobile
       className="att-table"
     />

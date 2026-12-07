@@ -14,10 +14,16 @@ export const API_BASE = RAW_BASE.replace(/\/$/, '')
 
 const TOKEN_KEY = 'fasly_token'
 const CHURCH_KEY = 'fasly_church_id'
+const ASSIGNMENT_KEY = 'fasly_active_assignment_id'
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
 export const setToken = (token) => localStorage.setItem(TOKEN_KEY, token)
 export const clearToken = () => localStorage.removeItem(TOKEN_KEY)
+
+/** The id of the assignment the user is currently acting as (role + class scope). */
+export const getAssignmentId = () => localStorage.getItem(ASSIGNMENT_KEY)
+export const setAssignmentId = (id) => localStorage.setItem(ASSIGNMENT_KEY, id)
+export const clearAssignmentId = () => localStorage.removeItem(ASSIGNMENT_KEY)
 
 /** Status -> Arabic message. The server's `detail` wins when it is a string. */
 const FRIENDLY = {
@@ -78,18 +84,26 @@ async function request(path, { method = 'GET', body, formData, signal, raw = fal
   const churchId = localStorage.getItem(CHURCH_KEY)
   if (churchId && churchId !== '') headers['X-Church-Id'] = churchId
 
+  // The assignment the user is acting as: role + class scope. The backend uses
+  // it to narrow every read/write to what this assignment may touch.
+  const assignmentId = getAssignmentId()
+  if (assignmentId && assignmentId !== '') headers['X-Assignment-Id'] = assignmentId
+
   if (body !== undefined) headers['Content-Type'] = 'application/json'
 
   let payload
   if (formData) payload = formData
   else if (body !== undefined) payload = JSON.stringify(body)
 
-  // Auto-attach church_id to GET queries as well, so links and exports keep
-  // the same tenant without every caller threading the parameter through.
+  // Auto-attach church_id / assignment_id to GET queries as well, so links and
+  // exports keep the same scope without every caller threading parameters.
   let finalPath = path
-  if (method === 'GET' && churchId && churchId !== '') {
+  if (method === 'GET') {
     const sep = path.includes('?') ? '&' : '?'
-    finalPath = `${path}${sep}church_id=${churchId}`
+    let qs = ''
+    if (churchId && churchId !== '') qs += `church_id=${churchId}`
+    if (assignmentId && assignmentId !== '') qs += (qs ? '&' : '') + `assignment_id=${assignmentId}`
+    if (qs) finalPath = `${path}${sep}${qs}`
   }
 
   let res

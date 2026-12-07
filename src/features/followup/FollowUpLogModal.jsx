@@ -35,8 +35,8 @@ export function FollowUpLogModal({
     setDate(existing?.action_date || defaultDate)
     setStatus(existing?.status || '')
     setNote(existing?.note || '')
-    setTeacher(String(existing?.teacher_id || defaultTeacher || ''))
-  }, [open, boy?.id, existing?.id, defaultDate, defaultTeacher])
+    setTeacher(String(existing?.teacherAssignmentId || defaultTeacher || ''))
+  }, [open, boy?.assignmentId, existing?.id, defaultDate, defaultTeacher])
 
   if (!boy) return null
 
@@ -47,19 +47,19 @@ export function FollowUpLogModal({
       action_date: date,
       status,
       note: note.trim(),
-      teacher_id: canPickMentor ? Number(teacher) || null : null,
+      teacherAssignmentId: canPickMentor ? Number(teacher) || null : null,
     })
     if (ok) onClose()
   }
 
-  const teacherName = teachers.find((t) => String(t.id) === String(teacher))?.teacher_name
+  const teacherName = teachers.find((t) => String(t.assignmentId) === String(teacher))?.fullName
 
   return (
     <Modal
       open={open}
       onClose={onClose}
       size="sm"
-      title={boy.boy_name}
+      title={boy.fullName}
       sub={existing ? 'تعديل الافتقاد المسجّل' : 'تسجيل افتقاد جديد'}
       footer={
         <>
@@ -100,8 +100,8 @@ export function FollowUpLogModal({
             >
               <option value="">— اختر الخادم —</option>
               {teachers.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.teacher_name}
+                <option key={t.assignmentId} value={t.assignmentId}>
+                  {t.fullName}
                 </option>
               ))}
             </Select>

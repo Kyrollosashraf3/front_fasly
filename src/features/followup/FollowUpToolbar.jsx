@@ -8,8 +8,8 @@ import { todayISO } from '../../lib/format'
 export function FollowUpToolbar({ sheet, multi, classes, scopeClassId }) {
   const {
     data,
-    teacherId,
-    setTeacherId,
+    teacherAssignmentId,
+    setTeacherAssignmentId,
     zone,
     setZone,
     zones,
@@ -35,8 +35,8 @@ export function FollowUpToolbar({ sheet, multi, classes, scopeClassId }) {
       <label className="row small bold" style={{ gap: 8 }}>
         <Icon name="servant" size={16} />
         <Select
-          value={teacherId}
-          onChange={(e) => setTeacherId(e.target.value)}
+          value={teacherAssignmentId}
+          onChange={(e) => setTeacherAssignmentId(e.target.value)}
           className="select--plain"
           style={{ minWidth: 190 }}
           aria-label="اختيار الخادم"
@@ -45,8 +45,8 @@ export function FollowUpToolbar({ sheet, multi, classes, scopeClassId }) {
         >
           <option value="">كل الخدام</option>
           {(data?.teachers || []).map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.teacher_name}
+            <option key={t.assignmentId} value={t.assignmentId}>
+              {t.fullName}
             </option>
           ))}
         </Select>

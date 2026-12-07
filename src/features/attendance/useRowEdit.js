@@ -12,10 +12,10 @@ export function useRowEdit({ getMark, serverById, setMarks, setEditing, refetch,
    * Persist one already-saved boy: refresh his row while present, remove it
    * when he is unticked — so an absent boy keeps no row at all.
    */
-  const persistRow = async (boyId) => {
-    const record = serverById.get(boyId)
+  const persistRow = async (assignmentId) => {
+    const record = serverById.get(assignmentId)
     if (!record) return
-    const mark = getMark(boyId)
+    const mark = getMark(assignmentId)
     if (mark.present) {
       await AttendAPI.update(record.id, {
         present: true,
@@ -28,14 +28,14 @@ export function useRowEdit({ getMark, serverById, setMarks, setEditing, refetch,
   }
 
   /** Save one opened boy on his own row, without touching anyone else. */
-  const saveRow = async (boyId) => {
-    setRowSaving(boyId)
+  const saveRow = async (assignmentId) => {
+    setRowSaving(assignmentId)
     try {
-      await persistRow(boyId)
-      toast.success('تم تعديل الحضور.')
+      await persistRow(assignmentId)
+      toast.success('تم حفظ تعديل الحضور.')
       setEditing((s) => {
         const next = new Set(s)
-        next.delete(boyId)
+        next.delete(assignmentId)
         return next
       })
       await refetch()
@@ -49,17 +49,21 @@ export function useRowEdit({ getMark, serverById, setMarks, setEditing, refetch,
   }
 
   /** Leave edit mode, throwing the row's local change away. */
-  const cancelRow = (boyId) => {
-    const record = serverById.get(boyId)
+  const cancelRow = (assignmentId) => {
+    const record = serverById.get(assignmentId)
     if (record) {
       setMarks((m) => ({
         ...m,
-        [boyId]: { present: record.present, liturgy: record.liturgy ?? false, note: record.note || '' },
+        [assignmentId]: {
+          present: record.present,
+          liturgy: record.liturgy ?? false,
+          note: record.note || '',
+        },
       }))
     }
     setEditing((s) => {
       const next = new Set(s)
-      next.delete(boyId)
+      next.delete(assignmentId)
       return next
     })
   }
