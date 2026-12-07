@@ -240,17 +240,17 @@ export default function GroupsPage() {
                             <button
                               type="button"
                               className="groups-boy__btn"
-                              aria-label={`نقل ${b.fullName} لخادم تاني`}
-                              title="نقل لخادم تاني"
+                              aria-label={`إضافة ${b.fullName} لخادم تاني كمان`}
+                              title="إضافة لمجموعة تانية كمان"
                               onClick={() => setMoving(b)}
                             >
-                              <Icon name="edit" size={14} />
+                              <Icon name="plus" size={14} />
                             </button>
                             <button
                               type="button"
                               className="groups-boy__btn groups-boy__btn--danger"
-                              aria-label={`إزالة ${b.fullName} من المجموعة`}
-                              title="إزالة من المجموعة"
+                              aria-label={`إزالة ${b.fullName} من المجموعة دي`}
+                              title="إزالة من المجموعة دي"
                               onClick={() => remove(b)}
                             >
                               <Icon name="trash" size={14} />
@@ -328,13 +328,16 @@ export default function GroupsPage() {
       <Modal
         open={Boolean(moving)}
         size="sm"
-        title="نقل الولد"
-        sub={moving?.fullName}
+        title="إضافة الولد لمجموعة تانية"
+        sub={moving ? `${moving.fullName} — مجموعة ${active?.name || ''} هتفضل زي ما هي` : ''}
         onClose={closeMove}
       >
         <div className="groups-move">
           {servants
-            .filter((s) => s.id !== active?.id)
+            .filter(
+              (s) =>
+                !s.boys.some((b) => b.assignmentId === moving?.assignmentId),
+            )
             .map((s) => (
               <button
                 key={s.id}
@@ -347,8 +350,10 @@ export default function GroupsPage() {
                 <span className="groups-servant__count">{s.boys.length}</span>
               </button>
             ))}
-          {servants.length <= 1 && (
-            <p className="groups-hint">مفيش خادم تاني في الفصل ده.</p>
+          {servants.filter(
+            (s) => !s.boys.some((b) => b.assignmentId === moving?.assignmentId),
+          ).length === 0 && (
+            <p className="groups-hint">الولد موجود بالفعل في كل مجموعات الفصل.</p>
           )}
         </div>
       </Modal>

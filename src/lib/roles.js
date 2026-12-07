@@ -176,6 +176,12 @@ export function makeCan(user, assignment) {
     /** See the groups page. */
     seeGroups: () => role !== ROLES.USER,
 
+    /** See the class teams. */
+    seeTeams: () => role !== ROLES.USER,
+
+    /** Create/rename/delete a team and move people in and out of it. */
+    writeTeams: () => manager,
+
     /** The "اكشفلي" random-picker page. */
     seeReveal: () => role !== ROLES.USER,
 
@@ -237,6 +243,8 @@ export const can = {
   writeGroups: (user) => isManager(user),
   seeServants: (user) => roleOf(user) !== ROLES.USER,
   seeGroups: (user) => roleOf(user) !== ROLES.USER,
+  seeTeams: (user) => roleOf(user) !== ROLES.USER,
+  writeTeams: (user) => isManager(user),
   seeReveal: (user) => roleOf(user) !== ROLES.USER,
   seeBoysDashboard: (user) => roleOf(user) !== ROLES.USER,
   seeTeachersDashboard: (user) => isManager(user),

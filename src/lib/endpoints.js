@@ -891,13 +891,65 @@ export const GroupAPI = {
     invalidateDirectory()
     return result
   },
-  unassign: (boyAssignmentIds) =>
-    api.post('/groups/unassign', { boy_ids: boyAssignmentIds }),
+  /** No `teacherAssignmentId` -> out of every group; with it -> that group only. */
+  unassign: (boyAssignmentIds, teacherAssignmentId = null) =>
+    api.post('/groups/unassign', {
+      boy_ids: boyAssignmentIds,
+      ...(teacherAssignmentId ? { [WIRE.teacherAssignment]: teacherAssignmentId } : {}),
+    }),
   template: (classId) =>
     download('/groups/template', { class_id: classId }, 'follow-up-groups-template.xlsx'),
   import: (file) => api.upload('/groups/import', file),
   export: (classId) =>
     download('/groups/export', { class_id: classId }, 'follow-up-groups.xlsx'),
+}
+
+/* ------------------------------------------------------------------ teams */
+const teamRow = (row) => ({
+  teamId: row.id,
+  churchId: row.church_id,
+  classId: row.class_id,
+  className: row.class_name ?? '',
+  name: row.team_name,
+  boysCount: row.member_count ?? 0,
+  servantsCount: row.teacher_count ?? 0,
+})
+
+const teamMemberRow = (row) => ({
+  id: row.id,
+  teamId: row.team_id,
+  assignmentId: row.assignment_id,
+  personId: row.person_id,
+  fullName: row.person_name,
+  roleName: canonicalRoleName(row.role_name),
+  memberType: row.member_type,
+  classId: row.class_id,
+})
+
+export const TeamAPI = {
+  list: async ({ classId } = {}) =>
+    ((await api.get('/teams', { class_id: classId })) || []).map(teamRow),
+  create: async ({ name, classId }) => teamRow(await api.post('/teams', { team_name: name, class_id: classId })),
+  update: async (teamId, body) =>
+    teamRow(
+      await api.patch(`/teams/${teamId}`, {
+        ...(body.name !== undefined ? { team_name: body.name } : {}),
+        ...(body.classId !== undefined ? { class_id: body.classId } : {}),
+      }),
+    ),
+  remove: (teamId) => api.del(`/teams/${teamId}`),
+}
+
+export const TeamMemberAPI = {
+  list: async ({ teamId } = {}) =>
+    ((await api.get('/team-members', { team_id: teamId })) || []).map(teamMemberRow),
+  add: async (teamId, assignmentId) =>
+    teamMemberRow(await api.post('/team-members', { team_id: teamId, assignment_id: assignmentId })),
+  addMany: (teamId, assignmentIds) =>
+    api.post('/team-members/bulk', { team_id: teamId, assignment_ids: assignmentIds }),
+  remove: (rowId) => api.del(`/team-members/${rowId}`),
+  unassign: (teamId, assignmentIds) =>
+    api.post('/team-members/unassign', { team_id: teamId, assignment_ids: assignmentIds }),
 }
 
 /* ------------------------------------------------------------- dashboard */

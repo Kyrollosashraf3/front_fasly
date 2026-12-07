@@ -1,0 +1,119 @@
+/* ==========================================================================
+   «الفرق» — a class split into named teams.
+   ========================================================================== */
+
+.teams-board {
+  margin-top: var(--sp-4);
+}
+
+.teams-grid {
+  display: grid;
+  gap: var(--sp-4);
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+}
+
+.teams-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+}
+
+.teams-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.teams-card__name {
+  margin: 0;
+  font-size: var(--text-lg);
+  color: var(--text-primary);
+}
+
+.teams-card__meta {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.teams-card__actions {
+  display: flex;
+  gap: var(--sp-1);
+}
+
+.teams-card__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.teams-card__btn:hover {
+  color: var(--text-primary);
+  border-color: var(--surface-border);
+}
+
+.teams-card__btn--danger:hover {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.teams-card__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.teams-card__label {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.teams-card__empty {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.teams-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.teams-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+}
+
+.teams-chip--servant {
+  background: var(--navy-soft);
+  border-color: var(--navy-line);
+}
+
+.teams-chip__x {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 11px;
+  line-height: 1;
+  padding: 0 2px;
+}
+
+.teams-chip__x:hover {
+  color: var(--danger);
+}
