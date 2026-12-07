@@ -20,10 +20,11 @@
  * is only for the person endpoints (`/persons/{person_id}`).
  */
 
-import { ROLE_NAMES } from './roles'
+import { canonicalRoleName, ROLE_NAMES } from './roles'
 
 /** Role ids are seeded in this order; `/roles` is preferred when reachable. */
 export const ROLE_IDS = {
+  user: 1,
   boy: 1,
   teacher: 2,
   admin: 3,
@@ -32,13 +33,12 @@ export const ROLE_IDS = {
   super_admin: 6,
 }
 
-const lower = (value) => (value == null ? '' : String(value).toLowerCase())
 
 /** A role list from `/roles`, as `{ [id]: 'boy' }`. Falls back to the seed order. */
 export function roleNamesFrom(roles = []) {
   const map = { ...ROLE_NAMES }
   for (const role of roles) {
-    if (role?.id != null && role?.name) map[role.id] = lower(role.name)
+    if (role?.id != null && role?.name) map[role.id] = canonicalRoleName(role.name)
   }
   return map
 }

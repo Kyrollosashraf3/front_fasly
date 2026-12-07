@@ -74,12 +74,29 @@ export function RequireClass({ children }) {
  * the assignment (role + class) he is acting as. Bounce to the class picker
  * until one is selected.
  */
+function NoAssignment() {
+  const { logout } = useAuth()
+  return (
+    <div className="state-block" style={{ margin: '10vh auto', maxWidth: 440 }}>
+      <div className="state-block__title">حسابك مش مربوط بتكليف</div>
+      <div className="state-block__msg">
+        لسه مفيش دور أو فصل متسجل لحسابك. كلّم أمين الفصل يضيفك، وبعدها سجّل الدخول
+        تاني.
+      </div>
+      <button type="button" className="btn btn-primary" onClick={logout}>
+        تسجيل الخروج
+      </button>
+    </div>
+  )
+}
+
 export function RequireAssignment({ children }) {
   const { activeAssignment, assignments, isAuthenticated, isSuperAdmin } = useAuth()
   if (!isAuthenticated) return <Navigate to="/signup" replace />
   // A platform owner has no class assignment; every other login is expected
-  // to hold at least one active assignment.
-  if (assignments.length === 0 && !isSuperAdmin) return <Navigate to="/" replace />
+  // to hold at least one active assignment. Sending him to "/" would land on
+  // this same guard and loop forever, so explain the state instead.
+  if (assignments.length === 0 && !isSuperAdmin) return <NoAssignment />
   if (assignments.length > 0 && !activeAssignment) {
     return (
       <div style={{ display: 'grid', placeItems: 'center', minHeight: '40vh' }}>

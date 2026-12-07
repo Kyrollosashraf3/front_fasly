@@ -11,6 +11,7 @@ import { AuthAPI, ClassAPI } from '../lib/endpoints'
 import { listenForResubscribe, syncPush } from '../lib/push'
 import {
   can,
+  canonicalRoleName,
   isAbona,
   isGeneralAdmin,
   isSuperAdmin,
@@ -26,9 +27,9 @@ const AuthContext = createContext(null)
 /** One assignment row from `/auth/me.assignments` -> canonical shape. */
 function normaliseAssignment(raw) {
   if (!raw) return null
-  const roleName = String(
+  const roleName = canonicalRoleName(
     raw.role_name ?? raw.roleName ?? raw.role?.name ?? ROLE_NAMES[raw.role_id] ?? '',
-  ).toLowerCase()
+  )
   return {
     id: raw.id,
     personId: raw.person_id ?? raw.personId ?? null,
@@ -259,6 +260,7 @@ export function AuthProvider({ children }) {
       assignments,
       activeAssignment,
       setActiveAssignment,
+      classes,
       classReady,
       ready: status === 'ready',
       isAuthenticated: Boolean(user),

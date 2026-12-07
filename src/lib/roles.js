@@ -35,6 +35,18 @@ export const ROLE_NAMES = {
   6: ROLES.SUPER_ADMIN,
 }
 
+/**
+ * The role names the API stores (`person_roles.name`) are the seed labels
+ * (`BOY`, `TEACHER`, ...), while the UI keys are lowercase and call a boy
+ * `user`. Fold both spellings onto the same canonical key.
+ */
+const ROLE_ALIASES = { boy: ROLES.USER }
+
+export function canonicalRoleName(name) {
+  const key = String(name ?? '').trim().toLowerCase()
+  return ROLE_ALIASES[key] ?? key
+}
+
 /** The assignment roles that count as a "servant" (group teacher) row. */
 export const SERVANT_ROLE_NAMES = [ROLES.TEACHER, ROLES.ADMIN]
 
@@ -83,10 +95,10 @@ export const SUPER_ONLY_ROLES = [ROLES.SUPER_ADMIN, ROLES.GENERAL_ADMIN]
  */
 export function effectiveRole(user, assignment) {
   const asg = assignment ?? user?.activeAssignment
-  if (asg?.roleName) return String(asg.roleName).toLowerCase()
-  if (asg?.role?.name) return String(asg.role.name).toLowerCase()
-  if (user?.assignment_roles?.length) return user.assignment_roles[0]
-  return user?.role
+  if (asg?.roleName) return canonicalRoleName(asg.roleName)
+  if (asg?.role?.name) return canonicalRoleName(asg.role.name)
+  if (user?.assignment_roles?.length) return canonicalRoleName(user.assignment_roles[0])
+  return canonicalRoleName(user?.role)
 }
 
 /** The role name of the active assignment (or legacy fallback). */

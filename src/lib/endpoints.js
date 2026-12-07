@@ -28,7 +28,7 @@ import {
   toPersonBody,
   toPersonPatch,
 } from './adapters'
-import { ROLE_NAMES } from './roles'
+import { canonicalRoleName, ROLE_NAMES } from './roles'
 
 /* ------------------------------------------------------------------ wire */
 /**
@@ -67,9 +67,9 @@ export const invalidateRoles = () => {
 /** The role id for a canonical role name (seed order is the fallback). */
 export async function roleIdFor(name) {
   const map = await roleNames()
-  const wanted = String(name || '').toLowerCase()
+  const wanted = canonicalRoleName(name)
   for (const [id, value] of Object.entries(map)) {
-    if (String(value).toLowerCase() === wanted) return Number(id)
+    if (canonicalRoleName(value) === wanted) return Number(id)
   }
   return ROLE_IDS[wanted] ?? null
 }
