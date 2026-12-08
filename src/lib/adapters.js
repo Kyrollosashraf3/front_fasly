@@ -377,6 +377,17 @@ export function toInvCategory(raw = {}) {
   return { id: raw.id, name: raw.name ?? '' }
 }
 
+/** A storage place inside the store (ref / cupboard / sub-store). */
+export function toInvLocation(raw = {}) {
+  return {
+    id: raw.id,
+    name: raw.name ?? '',
+    note: raw.note ?? '',
+    isActive: raw.is_active !== false,
+    itemsCount: raw.items_count ?? 0,
+  }
+}
+
 export function toInvItem(raw = {}) {
   return {
     id: raw.id,
@@ -387,6 +398,8 @@ export function toInvItem(raw = {}) {
     isReturnable: Boolean(raw.is_returnable),
     lowStockThreshold: raw.low_stock_threshold ?? null,
     location: raw.location ?? '',
+    locationId: raw.location_id ?? null,
+    locationName: raw.location_name ?? raw.location ?? '',
     description: raw.description ?? '',
     qtyOnHand: raw.qty_on_hand ?? 0,
     reserved: raw.reserved ?? 0,
@@ -404,6 +417,8 @@ export function toInvMovement(raw = {}) {
     type: raw.type,
     qty: raw.qty ?? 0,
     personName: raw.person_name ?? '',
+    locationId: raw.location_id ?? null,
+    locationName: raw.location_name ?? '',
     note: raw.note ?? '',
     createdByName: raw.created_by_name ?? '',
     createdAt: raw.created_at,
@@ -422,6 +437,10 @@ export function toInvRequestLine(raw = {}) {
     qtyApproved: raw.qty_approved ?? null,
     qtyIssued: raw.qty_issued ?? 0,
     note: raw.note ?? '',
+    // صنف مش موجود في المخزن وقت الطلب — بيتضاف للأصناف لما الطلب يتقبل.
+    isNewItem: Boolean(raw.is_new_item),
+    requestedCategoryId: raw.requested_category_id ?? null,
+    requestedCategoryName: raw.requested_category_name ?? '',
   }
 }
 

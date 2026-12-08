@@ -27,8 +27,9 @@ const SERVANTS = 'servants'
  * shared, so the two were never separate modules.
  */
 export default function MyTripPage() {
-  const { classes, isManager, canPickClass, isSuperAdmin, allClassesLabel, can, user } =
-    useAuth()
+  const { classes, canPickClass, isSuperAdmin, allClassesLabel, can, user } = useAuth()
+  // The father reads the trips as an overview; only class staff manage them.
+  const manager = can.manageTrips(user)
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const servantTrips = can.manageServantTrips(user)
@@ -151,7 +152,7 @@ export default function MyTripPage() {
             {kind === SERVANTS ? ' — لكل خدام الكنيسة' : ''}
           </div>
         </div>
-        {isManager && (
+        {manager && (
           <Button variant="primary" icon={<Icon name="plus" size={16} />} onClick={openCreate}>
             {kind === SERVANTS ? 'إضافة رحلة للخدام' : 'إضافة رحلة'}
           </Button>
@@ -241,7 +242,7 @@ export default function MyTripPage() {
                 العودة للرحلات النشطة
               </Button>
             ) : (
-              isManager && (
+              manager && (
                 <Button
                   variant="primary"
                   icon={<Icon name="plus" size={16} />}
@@ -269,7 +270,7 @@ export default function MyTripPage() {
                 <span className="mytrip__trip-name">{trip.name}</span>
               </button>
 
-              {isManager && (
+              {manager && (
                 <IconButton
                   className="mytrip__trip-edit"
                   icon={<Icon name="edit" size={15} />}

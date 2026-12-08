@@ -7,7 +7,7 @@ import { EmptyState } from '../../components/ui/States'
 import { useInvItems, useInvStoreActions } from './useInventory'
 
 /* ------------------------------------------------------------- item form */
-export function ItemDialog({ item, categories, onClose, onSaved }) {
+export function ItemDialog({ item, categories, locations = [], onClose, onSaved }) {
   const toast = useToast()
   const { pending, createItem, updateItem, createCategory } = useInvStoreActions()
   const [name, setName] = useState(item?.name || '')
@@ -17,7 +17,9 @@ export function ItemDialog({ item, categories, onClose, onSaved }) {
   const [threshold, setThreshold] = useState(
     item?.lowStockThreshold != null ? String(item.lowStockThreshold) : '',
   )
-  const [location, setLocation] = useState(item?.location || '')
+  const [locationId, setLocationId] = useState(
+    item?.locationId ? String(item.locationId) : '',
+  )
   const [description, setDescription] = useState(item?.description || '')
   const [initialQty, setInitialQty] = useState('0')
   const [newCategory, setNewCategory] = useState('')
@@ -46,7 +48,7 @@ export function ItemDialog({ item, categories, onClose, onSaved }) {
       unit: unit.trim() || 'قطعة',
       isReturnable,
       lowStockThreshold: threshold === '' ? null : Number(threshold),
-      location: location.trim(),
+      locationId: locationId ? Number(locationId) : null,
       description: description.trim(),
     }
 
@@ -138,8 +140,18 @@ export function ItemDialog({ item, categories, onClose, onSaved }) {
           )}
         </div>
 
-        <Field label="المكان">
-          <Input value={location} onChange={(event) => setLocation(event.target.value)} />
+        <Field label="المكان" hint="مكان التخزين في المخزن">
+          <Select
+            value={locationId}
+            onChange={(event) => setLocationId(event.target.value)}
+          >
+            <option value="">بدون مكان</option>
+            {locations.map((place) => (
+              <option key={place.id} value={place.id}>
+                {place.name}
+              </option>
+            ))}
+          </Select>
         </Field>
 
         <Field label="الوصف">
@@ -161,7 +173,7 @@ export function ItemDialog({ item, categories, onClose, onSaved }) {
 }
 
 /* ------------------------------------------------------------- stock in */
-export function StockInDialog({ presetItem, onClose, onSaved }) {
+export function StockInDialog({ presetItem, locations = [], onClose, onSaved }) {
   const toast = useToast()
   const { pending, stockIn } = useInvStoreActions()
   const items = useInvItems({})
@@ -170,6 +182,10 @@ export function StockInDialog({ presetItem, onClose, onSaved }) {
     { key: 1, itemId: presetItem ? String(presetItem.id) : '', qty: '1' },
   ])
   const [note, setNote] = useState('')
+  // المكان اللي البضاعة الجديدة بتتحط فيه — بيتسجل على الحركة وعلى الصنف.
+  const [locationId, setLocationId] = useState(
+    presetItem?.locationId ? String(presetItem.locationId) : '',
+  )
 
   const setLine = (key, patch) =>
     setLines((current) => current.map((line) => (line.key === key ? { ...line, ...patch } : line)))
@@ -190,7 +206,11 @@ export function StockInDialog({ presetItem, onClose, onSaved }) {
       return toast.error('مفيش صنف مكرر في نفس الحركة.')
     }
     try {
-      await stockIn({ note: note.trim() || undefined, lines: valid })
+      await stockIn({
+        note: note.trim() || undefined,
+        locationId: locationId || undefined,
+        lines: valid,
+      })
       toast.success('الكمية دخلت المخزن')
       onSaved?.()
       onClose?.()
@@ -253,6 +273,22 @@ export function StockInDialog({ presetItem, onClose, onSaved }) {
         <Button variant="secondary" size="sm" onClick={addLine}>
           + سطر تاني
         </Button>
+
+        <Field label="مكان التخزين" hint="فين اتحطت البضاعة">
+          <Select
+            value={locationId}
+            onChange={(event) => setLocationId(event.target.value)}
+            searchable
+            searchPlaceholder="ابحث عن مكان..."
+          >
+            <option value="">بدون مكان</option>
+            {locations.map((place) => (
+              <option key={place.id} value={place.id}>
+                {place.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
 
         <Field label="ملاحظة" hint="اختياري">
           <Input value={note} onChange={(event) => setNote(event.target.value)} />
@@ -376,6 +412,116 @@ export function WriteOffDialog({ item, onClose, onSaved }) {
           <Textarea rows={3} value={reason} onChange={(event) => setReason(event.target.value)} />
         </Field>
       </form>
+    </Modal>
+  )
+}
+
+/* -------------------------------------------------------------- locations */
+export function LocationsDialog({ locations, onClose, onChanged }) {
+  const toast = useToast()
+  const { pending, createLocation, updateLocation, removeLocation } = useInvStoreActions()
+  const [name, setName] = useState('')
+  const [editing, setEditing] = useState(null)
+  const [editName, setEditName] = useState('')
+
+  const add = async () => {
+    if (!name.trim()) return
+    try {
+      await createLocation({ name: name.trim() })
+      toast.success('المكان اتضاف')
+      setName('')
+      onChanged?.()
+    } catch (err) {
+      toast.error(err)
+    }
+  }
+
+  const saveEdit = async () => {
+    if (!editName.trim()) return
+    try {
+      await updateLocation(editing.id, { name: editName.trim() })
+      toast.success('المكان اتعدل')
+      setEditing(null)
+      onChanged?.()
+    } catch (err) {
+      toast.error(err)
+    }
+  }
+
+  const remove = async (place) => {
+    try {
+      await removeLocation(place.id)
+      toast.success('المكان اتحذف')
+      onChanged?.()
+    } catch (err) {
+      toast.error(err)
+    }
+  }
+
+  return (
+    <Modal title="أماكن التخزين" onClose={onClose}>
+      <div className="inv-form">
+        <div className="inv-inline">
+          <Input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="مكان جديد (مثال: رف الكيميا)"
+          />
+          <Button variant="primary" loading={pending === 'location'} onClick={add}>
+            إضافة
+          </Button>
+        </div>
+
+        {locations.length === 0 ? (
+          <EmptyState icon="list" title="مفيش أماكن" message="ضيف أول مكان تخزين." inline />
+        ) : (
+          <div className="inv-category-list">
+            {locations.map((place) => (
+              <div className="inv-category" key={place.id}>
+                {editing?.id === place.id ? (
+                  <>
+                    <Input
+                      value={editName}
+                      onChange={(event) => setEditName(event.target.value)}
+                    />
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      loading={pending === 'location'}
+                      onClick={saveEdit}
+                    >
+                      حفظ
+                    </Button>
+                    <Button variant="secondary" size="sm" onClick={() => setEditing(null)}>
+                      إلغاء
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <span className="inv-category__name">{place.name}</span>
+                    <span className="muted small">
+                      <span dir="ltr">{place.itemsCount}</span> صنف
+                    </span>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        setEditing(place)
+                        setEditName(place.name)
+                      }}
+                    >
+                      تعديل
+                    </Button>
+                    <Button variant="secondary" size="sm" onClick={() => remove(place)}>
+                      حذف
+                    </Button>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </Modal>
   )
 }

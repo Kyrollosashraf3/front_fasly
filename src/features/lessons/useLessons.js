@@ -11,6 +11,7 @@ import {
   DirectoryAPI,
   LessonAPI,
   LessonAssignAPI,
+  LessonExcelAPI,
   LessonTypeAPI,
   MissionAPI,
   PlanAPI,
@@ -110,6 +111,9 @@ export function useAssignmentActions() {
     remove: (assignId, force = false) =>
       run('remove', () => LessonAssignAPI.remove(assignId, force)),
     reorder: (body) => run('reorder', () => PlanAPI.reorder(body)),
+    /** استيراد توزيعات من ملف اكسيل واحد. */
+    importFile: (file) =>
+      run('import', () => LessonExcelAPI.importFile(file)),
   }
 }
 

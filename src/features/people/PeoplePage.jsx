@@ -26,6 +26,20 @@ const FILTERS = [
   { value: 'boys', label: 'أولاد' },
   { value: 'servants', label: 'خدام' },
   { value: 'amaneen', label: 'أمناء' },
+  { value: 'inventory', label: 'وسايل' },
+  { value: 'assistants', label: 'سكرتارية' },
+  { value: 'fathers', label: 'آباء كهنة' },
+  { value: 'unassigned', label: 'بدون دور' },
+]
+
+//: الأدوار اللي بتخدم الكنيسة كلها مش فصل واحد — تظهر للأمين الكنيسة والأدمن بس.
+//: «بدون دور» كمان هنا: الشخص اللي ملوش تعيين مش تابع لأي فصل.
+const CHURCH_WIDE_FILTERS = [
+  'amaneen',
+  'inventory',
+  'assistants',
+  'fathers',
+  'unassigned',
 ]
 
 const AMANEEN = ['admin', 'general_admin', 'abona']
@@ -36,6 +50,11 @@ function inFilter(person, filter) {
   if (filter === 'boys') return roles.includes('user')
   if (filter === 'servants') return roles.includes('teacher')
   if (filter === 'amaneen') return roles.some((role) => AMANEEN.includes(role))
+  if (filter === 'inventory') return roles.includes('inventory_assistant')
+  if (filter === 'assistants') return roles.includes('assistant')
+  if (filter === 'fathers') return roles.includes('abona')
+  // مستورد من إكسيل أو اتعمل من حجز اعتراف ولسه مالوش تعيين.
+  if (filter === 'unassigned') return person.assignments.length === 0
   return true
 }
 
@@ -109,7 +128,7 @@ export default function PeoplePage() {
 
   const chips = useMemo(() => {
     if (churchWide) return FILTERS
-    if (amin) return FILTERS.filter((item) => item.value !== 'amaneen')
+    if (amin) return FILTERS.filter((item) => !CHURCH_WIDE_FILTERS.includes(item.value))
     return []
   }, [churchWide, amin])
 
@@ -141,13 +160,18 @@ export default function PeoplePage() {
     const needle = normalizeSearch(search)
     return people.filter((person) => {
       if (!inFilter(person, effectiveFilter)) return false
+      // شخص بدون دور مش تابع لفصل ولا فريق، فحتى لو فيه فلتر فصل ظاهر
+      // بيفضل ظاهر في فلتر «بدون دور» بدل ما يختفي.
+      const unfiled = effectiveFilter === 'unassigned'
       if (
+        !unfiled &&
         classScope &&
         !person.assignments.some((row) => classScope.has(Number(row.classId)))
       ) {
         return false
       }
       if (
+        !unfiled &&
         teamFilter.memberIds &&
         !person.assignments.some((row) =>
           teamFilter.memberIds.has(row.assignmentId),
@@ -162,16 +186,6 @@ export default function PeoplePage() {
       )
     })
   }, [people, effectiveFilter, classScope, teamFilter.memberIds, search])
-
-  const counts = useMemo(
-    () => ({
-      all: people.length,
-      boys: people.filter((person) => inFilter(person, 'boys')).length,
-      servants: people.filter((person) => inFilter(person, 'servants')).length,
-      amaneen: people.filter((person) => inFilter(person, 'amaneen')).length,
-    }),
-    [people],
-  )
 
   const togglePicked = (personId) =>
     setPicked((current) =>
@@ -254,17 +268,7 @@ export default function PeoplePage() {
   return (
     <>
       <div className="page-head">
-        <div>
-          <div className="page-head__sub">
-            {churchWide
-              ? `${counts.all} شخص — ${counts.boys} ولد · ${counts.servants} خادم · ${counts.amaneen} أمين`
-              : servant
-                ? `${counts.boys} ولد في فصلك`
-                : `${counts.boys} ولد${
-                    counts.servants ? ` · ${counts.servants} خادم` : ''
-                  }`}
-          </div>
-        </div>
+        <div />
         <div className="people__head-actions">
           {amin && (
             <Button
@@ -331,7 +335,6 @@ export default function PeoplePage() {
                 onClick={() => setFilter(item.value)}
               >
                 {item.label}
-                <span className="people__filter-count">{counts[item.value]}</span>
               </button>
             ))}
           </div>

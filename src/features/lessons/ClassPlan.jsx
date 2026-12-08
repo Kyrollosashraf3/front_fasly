@@ -13,10 +13,12 @@ import {
   formatMinutes,
   weekStartISO,
 } from '../../lib/format'
+import { LessonExcelAPI } from '../../lib/endpoints'
 import {
   ConfirmDialog,
   EditAssignmentDialog,
   ExtraLessonDialog,
+  ImportAssignmentsDialog,
   ServantsDialog,
 } from './LessonDialogs'
 import { useAssignmentActions } from './useLessons'
@@ -48,6 +50,19 @@ export default function ClassPlan({
   const writePlan = can.writePlan()
   const { pending, update, remove, reorder } = useAssignmentActions()
   const [dialog, setDialog] = useState(null)
+  const [downloading, setDownloading] = useState(false)
+
+  const downloadTemplate = async () => {
+    setDownloading(true)
+    try {
+      await LessonExcelAPI.template()
+      toast.success('نزل النموذج — املاه وارفعه في «رفع توزيعات».')
+    } catch (err) {
+      toast.error(err)
+    } finally {
+      setDownloading(false)
+    }
+  }
 
   const days = useMemo(() => {
     const map = new Map()
@@ -132,6 +147,25 @@ export default function ClassPlan({
             الأسبوع ده
           </Button>
         </div>
+        {writePlan && (
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={downloading}
+              onClick={downloadTemplate}
+            >
+              نموذج إكسيل
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setDialog({ type: 'import' })}
+            >
+              رفع توزيعات
+            </Button>
+          </>
+        )}
         {writePlan && (
           <Button
             variant="primary"
@@ -354,6 +388,12 @@ export default function ClassPlan({
           confirmLabel="احذف مع الخدام"
           onClose={() => setDialog(null)}
           onConfirm={() => deleteOne(dialog.item, true)}
+        />
+      )}
+      {dialog?.type === 'import' && (
+        <ImportAssignmentsDialog
+          onClose={() => setDialog(null)}
+          onSaved={onChanged}
         />
       )}
       {dialog?.type === 'extra' && (

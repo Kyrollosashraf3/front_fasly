@@ -1,12 +1,14 @@
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { usePageTitle } from '../../context/TitleContext'
 import { Icon } from '../../components/ui/Icon'
 import { Loading } from '../../components/ui/States'
 import { NavTileSection } from '../../components/layout/NavTiles'
-import { accountLinks, classHref } from '../../components/layout/navLinks'
+import { accountLinks, classHref, rootLinks } from '../../components/layout/navLinks'
 import { userLabel } from '../../lib/constants'
 import { ROLE_LABELS } from '../../lib/roles'
 import { HomeDashboard } from './HomeDashboard'
+import { InventoryHome } from './InventoryHome'
 import './home.css'
 
 /** The day has three faces in Arabic; picking one makes the screen feel lived-in. */
@@ -49,7 +51,20 @@ function HomeHero({ name, role, className }) {
  */
 export default function HomePage() {
   usePageTitle('الرئيسية')
-  const { user, classes, classReady, isBoy, classLabel } = useAuth()
+  const { user, classes, classReady, isBoy, classLabel, currentRole, can } = useAuth()
+
+  // The secretary and the teaching-aids keeper work outside the class: their
+  // home is the two doors they actually use, not the boys' week.
+  const focused = currentRole === 'assistant' || currentRole === 'inventory_assistant'
+  // The storekeeper reads a light summary of the store; a class servant who
+  // orders from it needs one clear button, not the whole module on his home.
+  const inventoryKeeper = currentRole === 'inventory_assistant'
+  const mayRequestItem = can.requestInventory(user) && !can.manageInventory(user)
+  const focusedLinks = focused
+    ? rootLinks({ user, isBoy, can, classes, role: currentRole }).filter(
+        (link) => link.to !== '/',
+      )
+    : []
 
   const single = classReady && classes.length === 1
   const myClassId = single ? String(classes[0].id) : null
@@ -58,7 +73,7 @@ export default function HomePage() {
     <>
       <HomeHero
         name={userLabel(user)}
-        role={ROLE_LABELS[user?.role] || ''}
+        role={ROLE_LABELS[currentRole] || ROLE_LABELS[user?.role] || ''}
         className={myClassId ? classLabel(myClassId) : ''}
       />
 
@@ -70,6 +85,12 @@ export default function HomePage() {
         <div className="home-sections">
           <NavTileSection label="حسابي" items={accountLinks} />
         </div>
+      ) : focused ? (
+        <div className="home-sections">
+          {inventoryKeeper && <InventoryHome />}
+          <NavTileSection label="اختصاراتي" items={focusedLinks} />
+          <NavTileSection label="حسابي" items={accountLinks} />
+        </div>
       ) : classes.length === 0 ? (
         <div className="state-block state-block--inline">
           <div className="state-block__icon">
@@ -79,7 +100,18 @@ export default function HomePage() {
           <div className="state-block__msg">لسه مفيش فصول متاحة لحسابك.</div>
         </div>
       ) : (
-        <HomeDashboard followUpHref={myClassId ? classHref(myClassId, 'followup') : '/followup'} />
+        <>
+          {mayRequestItem && (
+            <div className="home-quick">
+              <Link to="/inventory" className="btn btn-accent btn-sm">
+                اطلب وسيلة إيضاح
+              </Link>
+            </div>
+          )}
+          <HomeDashboard
+            followUpHref={myClassId ? classHref(myClassId, 'followup') : '/followup'}
+          />
+        </>
       )}
     </>
   )

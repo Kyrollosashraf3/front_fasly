@@ -196,7 +196,7 @@ export function AppRoutes() {
           <Route
             path="myTrip"
             element={
-              <RoleGuard allow={(c, u) => c.manageTrips(u)}>
+              <RoleGuard allow={(c, u) => c.seeTrips(u)}>
                 <MyTripPage />
               </RoleGuard>
             }
@@ -204,7 +204,7 @@ export function AppRoutes() {
           <Route
             path="myTrip/:tripId"
             element={
-              <RoleGuard allow={(c, u) => c.manageTrips(u)}>
+              <RoleGuard allow={(c, u) => c.seeTrips(u)}>
                 <TripDetail />
               </RoleGuard>
             }

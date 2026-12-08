@@ -8,7 +8,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useQuery } from '../../hooks'
 import {
-  DirectoryAPI,
+  PersonAPI,
   VisitAPI,
   VisitFatherAPI,
   VisitReqAPI,
@@ -91,26 +91,35 @@ export function useVisitOverview({ status = '', classId = '', days = 60 } = {}) 
   )
 }
 
+const ROLE_HINTS = {
+  BOY: 'ولد',
+  TEACHER: 'خادم',
+  ADMIN: 'أمين فصل',
+  GENERAL_ADMIN: 'أمين مرحلة',
+  ABONA: 'أبونا',
+  ASSEST: 'سكرتيرة',
+  ASSISTANT: 'سكرتيرة',
+  INVENTORY_ASSISTANT: 'وسائل الإيضاح',
+}
+
 /**
- * One option per human, from the shared directory. A person with several
- * assignments (a servant who is also a father's son, …) appears once.
+ * One option per human in the church's `persons` table — including the ones
+ * nobody assigned yet, so a person can be booked for confession before he is
+ * filed under a class.
  */
 export function usePersonOptions() {
-  const { data } = useQuery(() => DirectoryAPI.all(), [])
-  return useMemo(() => {
-    const seen = new Set()
-    const options = []
-    for (const row of data || []) {
-      if (row.personId == null || seen.has(row.personId)) continue
-      seen.add(row.personId)
-      options.push({
+  const { data } = useQuery(() => PersonAPI.directory(), [])
+  return useMemo(
+    () =>
+      (data || []).map((row) => ({
         value: String(row.personId),
         label: row.fullName,
-        hint: row.className || (row.roleName === 'teacher' ? 'خادم' : ''),
-      })
-    }
-    return options
-  }, [data])
+        hint: row.roles?.length
+          ? row.roles.map((role) => ROLE_HINTS[role] || role).join(' · ')
+          : 'بدون دور',
+      })),
+    [data],
+  )
 }
 
 /* --------------------------------------------------------------- mutations */

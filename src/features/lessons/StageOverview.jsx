@@ -1,10 +1,14 @@
+import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
+import { useToast } from '../../context/ToastContext'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
 import { Table } from '../../components/ui/Table'
 import { Toolbar, ToolbarSpacer } from '../../components/ui/Toolbar'
 import { addDaysISO, formatDayShort, weekStartISO } from '../../lib/format'
+import { LessonExcelAPI } from '../../lib/endpoints'
+import { ImportAssignmentsDialog } from './LessonDialogs'
 
 /** «نظرة المراحل» — every class's week at a glance. */
 export default function StageOverview({
@@ -16,6 +20,21 @@ export default function StageOverview({
   onOpenClass,
 }) {
   const { classes } = useAuth()
+  const toast = useToast()
+  const [importOpen, setImportOpen] = useState(false)
+  const [downloading, setDownloading] = useState(false)
+
+  const downloadTemplate = async () => {
+    setDownloading(true)
+    try {
+      await LessonExcelAPI.template()
+      toast.success('نزل النموذج — املاه وارفعه في «رفع توزيعات».')
+    } catch (err) {
+      toast.error(err)
+    } finally {
+      setDownloading(false)
+    }
+  }
 
   return (
     <div className="lessons-stack">
@@ -44,6 +63,17 @@ export default function StageOverview({
             الأسبوع ده
           </Button>
         </div>
+        <Button
+          variant="secondary"
+          size="sm"
+          loading={downloading}
+          onClick={downloadTemplate}
+        >
+          نموذج إكسيل
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => setImportOpen(true)}>
+          رفع توزيعات
+        </Button>
       </Toolbar>
 
       {overview.loading && !overview.data ? (
@@ -119,6 +149,15 @@ export default function StageOverview({
         <p className="lessons-hint">
           اضغط على اسم الفصل تشوف خطته في نفس الأسبوع.
         </p>
+      )}
+
+      {importOpen && (
+        <ImportAssignmentsDialog
+          onClose={() => setImportOpen(false)}
+          onSaved={() => {
+            overview.refetch()
+          }}
+        />
       )}
     </div>
   )

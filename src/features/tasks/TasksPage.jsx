@@ -23,7 +23,9 @@ import './tasks.css'
  */
 export default function TasksPage() {
   usePageTitle('المسابقات')
-  const { classes, isManager, canPickClass, isSuperAdmin, allClassesLabel } = useAuth()
+  const { classes, can, user, canPickClass, isSuperAdmin, allClassesLabel } = useAuth()
+  // The father reads the competitions as an overview; only class staff manage them.
+  const manager = can.manageTasks(user)
   const navigate = useNavigate()
 
   const [tasks, setTasks] = useState([])
@@ -117,7 +119,7 @@ export default function TasksPage() {
             {activeClass ? ` — ${activeClass.name}` : ''}
           </div>
         </div>
-        {isManager && (
+        {manager && (
           <Button variant="primary" icon={<Icon name="plus" size={16} />} onClick={openCreate}>
             إضافة مسابقة
           </Button>
@@ -174,7 +176,7 @@ export default function TasksPage() {
                 العودة للمسابقات النشطة
               </Button>
             ) : (
-              isManager && (
+              manager && (
                 <Button variant="primary" icon={<Icon name="plus" size={16} />} onClick={openCreate}>
                   أضف أول مسابقة
                 </Button>
@@ -199,7 +201,7 @@ export default function TasksPage() {
                 <span className="tasks__task-value">{task.value} طايو</span>
               </button>
 
-              {isManager && (
+              {manager && (
                 <IconButton
                   className="tasks__task-edit"
                   icon={<Icon name="edit" size={15} />}

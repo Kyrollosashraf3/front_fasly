@@ -71,7 +71,10 @@ function SectionHead({ title, scopeWord, from }) {
  * measured on.
  */
 export function HomeDashboard({ followUpHref }) {
-  const { isSuperAdmin } = useAuth()
+  const { isSuperAdmin, can, user } = useAuth()
+  // The church father reads this sheet; he does not log follow-up himself, so
+  // the shortcut would only lead to a screen he may not open.
+  const mayWriteFollowUp = can.writeFollowUp(user)
   const { data, loading, error, refetch } = useQuery(() => DashboardAPI.myPerformance(), [])
 
   const words = wordsFor(isSuperAdmin)
@@ -177,7 +180,7 @@ export function HomeDashboard({ followUpHref }) {
                       'لا يوجد أولاد'
                     )}
                   </div>
-                  {scope.boys > 0 && (
+                  {scope.boys > 0 && mayWriteFollowUp && (
                     <Link to={followUpHref} className="btn btn-accent btn-sm">
                       سجّل الافتقاد
                     </Link>
@@ -229,7 +232,7 @@ export function HomeDashboard({ followUpHref }) {
                       </>
                     )}
                   </div>
-                  {scope.boys > 0 && (
+                  {scope.boys > 0 && mayWriteFollowUp && (
                     <Link to={followUpHref} className="btn btn-accent btn-sm">
                       سجّل الافتقاد
                     </Link>

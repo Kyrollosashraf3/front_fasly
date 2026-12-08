@@ -37,6 +37,12 @@ const apiPrefixes = [
   '/visit-requests',
   '/visits',
   '/inventory',
+  // Class plan + lesson library (الفقرات وتوزيعاتها).
+  '/lessons',
+  '/lesson-types',
+  '/lesson-assigns',
+  '/plan',
+  '/missions',
 ]
 
 const proxy = Object.fromEntries(

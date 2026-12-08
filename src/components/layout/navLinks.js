@@ -27,27 +27,53 @@ export function peopleLabel(user, role) {
  */
 export function rootLinks({ user, isBoy, can, classes = [], role }) {
   const links = []
+  const key = role || roleOf(user)
+  // The secretary and the teaching-aids keeper get their own short menu: the
+  // boys, the groups, the teams and the performance sheets are not their work.
+  const focused =
+    key === ROLES.ASSISTANT || key === ROLES.INVENTORY_ASSISTANT
+  // The church father reads reports and the confessions; the operational
+  // modules are his overview, never his management screens.
+  const abona = key === ROLES.ABONA
 
   if (classes.length > 1) {
     links.push({ to: '/', icon: 'home', label: 'الرئيسية', end: true })
   }
 
-  if (!isBoy) {
+  if (!isBoy && !focused) {
     links.push({ to: '/people', icon: 'groups', label: peopleLabel(user, role) })
-    links.push({ to: '/groups', icon: 'groups', label: 'مجموعة افتقاد' })
-    links.push({ to: '/teams', icon: 'grid', label: 'الفرق' })
-    if (can.manageTrips(user)) {
+    if (!abona) {
+      links.push({ to: '/groups', icon: 'groups', label: 'مجموعة افتقاد' })
+      links.push({ to: '/teams', icon: 'grid', label: 'الفرق' })
+    }
+    if (can.seeTrips(user)) {
       // Boy trips and servant trips are one module; the page switches between
       // them with a tab, so there is one door, not two.
-      links.push({ to: '/myTrip', icon: 'calendar', label: 'رحلتي' })
+      links.push({
+        to: '/myTrip',
+        icon: 'calendar',
+        label: abona ? 'تحليل الرحلات' : 'رحلتي',
+      })
     }
-    links.push({ to: '/tasks', icon: 'trophy', label: 'المسابقات' })
-    links.push({ to: '/reveal', icon: 'sparkles', label: 'اكشفلي' })
-    links.push({ to: '/birthdays', icon: 'gift', label: 'أعياد الميلاد' })
+    if (can.seeTasks(user)) {
+      links.push({
+        to: '/tasks',
+        icon: 'trophy',
+        label: abona ? 'تحليل المسابقات' : 'المسابقات',
+      })
+    }
+    if (!abona) {
+      links.push({ to: '/reveal', icon: 'sparkles', label: 'اكشفلي' })
+      links.push({ to: '/birthdays', icon: 'gift', label: 'أعياد الميلاد' })
+    }
   }
 
   if (can.bookVisit(user)) {
-    links.push({ to: '/visits', icon: 'calendar', label: 'الاعتراف' })
+    links.push({
+      to: '/visits',
+      icon: 'calendar',
+      label: abona || key === ROLES.ASSISTANT ? 'المواعيد والاعترافات' : 'الاعتراف',
+    })
   }
   if (can.seeInventory(user)) {
     links.push({ to: '/inventory', icon: 'grid', label: 'وسائل الإيضاح' })
@@ -103,11 +129,31 @@ export function classLinks({ isManager }) {
 export function classModules({ can, user }) {
   const mods = [
     { path: '', icon: 'home', label: 'نظرة عامة', desc: 'ملخص الفصل', end: true },
-    { path: 'boys', icon: 'boys', label: 'بيانات الأولاد', desc: 'سجل الأولاد وبياناتهم' },
-    { path: 'attendance', icon: 'calendar', label: 'الحضور', desc: 'حضور الجمعة والقداس' },
-    { path: 'followup', icon: 'heart', label: 'الافتقاد', desc: 'متابعة الأولاد والاتصال بهم' },
-    { path: 'visit-map', icon: 'navigate', label: 'خريطة الافتقاد', desc: 'مسار زيارة بيوت الأولاد' },
-  ]
+    can.writeBoys(user) && {
+      path: 'boys',
+      icon: 'boys',
+      label: 'بيانات الأولاد',
+      desc: 'سجل الأولاد وبياناتهم',
+    },
+    can.writeAttendance(user) && {
+      path: 'attendance',
+      icon: 'calendar',
+      label: 'الحضور',
+      desc: 'حضور الجمعة والقداس',
+    },
+    can.writeFollowUp(user) && {
+      path: 'followup',
+      icon: 'heart',
+      label: 'الافتقاد',
+      desc: 'متابعة الأولاد والاتصال بهم',
+    },
+    can.writeFollowUp(user) && {
+      path: 'visit-map',
+      icon: 'navigate',
+      label: 'خريطة الافتقاد',
+      desc: 'مسار زيارة بيوت الأولاد',
+    },
+  ].filter(Boolean)
 
   if (can.seeServants(user)) {
     mods.push({ path: 'teachers', icon: 'servant', label: 'الخدام', desc: 'بيانات خدام الفصل' })
@@ -127,10 +173,10 @@ export function classModules({ can, user }) {
 export function globalModules({ can, user, allClassesLabel }) {
   return [
     can.manageClasses(user) && { to: '/classes', icon: 'list', label: 'الفصول', desc: 'إدارة الفصول الدراسية' },
-    { to: '/boys', icon: 'boys', label: 'بيانات الأولاد', desc: `كل الأولاد في ${allClassesLabel}` },
-    { to: '/attendance', icon: 'calendar', label: 'الحضور', desc: 'حضور جمعة الأسبوع' },
-    { to: '/followup', icon: 'heart', label: 'الافتقاد', desc: 'متابعة الأولاد' },
-    { to: '/visit-map', icon: 'navigate', label: 'خريطة الافتقاد', desc: 'مسار زيارة البيوت' },
+    can.writeBoys(user) && { to: '/boys', icon: 'boys', label: 'بيانات الأولاد', desc: `كل الأولاد في ${allClassesLabel}` },
+    can.writeAttendance(user) && { to: '/attendance', icon: 'calendar', label: 'الحضور', desc: 'حضور جمعة الأسبوع' },
+    can.writeFollowUp(user) && { to: '/followup', icon: 'heart', label: 'الافتقاد', desc: 'متابعة الأولاد' },
+    can.writeFollowUp(user) && { to: '/visit-map', icon: 'navigate', label: 'خريطة الافتقاد', desc: 'مسار زيارة البيوت' },
     can.seeServants(user) && { to: '/teachers', icon: 'servant', label: 'دليل الخدام', desc: 'كل الخدام' },
     can.seeChecks(user) && { to: '/checks', icon: 'clipboard', label: 'متابعة الخدام', desc: 'تقييم الخدام أسبوعيًا' },
   ].filter(Boolean)
@@ -142,9 +188,10 @@ export function globalModules({ can, user, allClassesLabel }) {
  * reveal picker follow their own permission.
  */
 export function analyticsModules({ can, user }) {
-  const out = [
-    { to: '/dashboard/boys', icon: 'chart', label: 'أداء الأولاد', desc: 'مؤشرات الحضور والمواظبة' },
-  ]
+  const out = []
+  if (can.seeBoysDashboard(user)) {
+    out.push({ to: '/dashboard/boys', icon: 'chart', label: 'أداء الأولاد', desc: 'مؤشرات الحضور والمواظبة' })
+  }
   if (can.seeFollowUpPerformance(user)) {
     out.push({ to: '/dashboard/follow-up', icon: 'heart', label: 'أداء الافتقاد', desc: 'نسب الافتقاد وأداء الخدام' })
   }

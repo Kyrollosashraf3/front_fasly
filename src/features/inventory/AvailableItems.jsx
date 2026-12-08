@@ -28,6 +28,15 @@ export default function AvailableItems() {
   const [classId, setClassId] = useState(currentClass ? String(currentClass) : '')
   const [purpose, setPurpose] = useState('')
 
+  // طلب صنف مش موجود في المخزن: الخادم بيكتب الاسم بنفسه، وخادم الوسائل
+  // بيضيفه للأصناف لو قبله.
+  const [customOpen, setCustomOpen] = useState(false)
+  const [customCategoryId, setCustomCategoryId] = useState('')
+  const [customName, setCustomName] = useState('')
+  const [customUnit, setCustomUnit] = useState('قطعة')
+  const [customQty, setCustomQty] = useState('1')
+  const [customNote, setCustomNote] = useState('')
+
   const categories = useInvCategories()
   const items = useInvItems({ q: query, categoryId, availableOnly })
   const { pending, create } = useInvRequestActions()
@@ -70,11 +79,42 @@ export default function AvailableItems() {
     }
   }
 
+  const submitCustom = async () => {
+    if (!customName.trim()) return toast.error('اكتب اسم الصنف المطلوب.')
+    if (!Number(customQty) || Number(customQty) < 1) return toast.error('حدد الكمية.')
+    try {
+      await create({
+        neededDate: neededDate || undefined,
+        classId: classId || undefined,
+        purpose: purpose.trim() || undefined,
+        customLines: [
+          {
+            name: customName.trim(),
+            unit: customUnit.trim() || 'قطعة',
+            categoryId: customCategoryId || null,
+            qty: Number(customQty),
+            note: customNote.trim() || undefined,
+          },
+        ],
+      })
+      toast.success('الطلب اتبعت لخادم الوسائل')
+      setCustomName('')
+      setCustomQty('1')
+      setCustomNote('')
+      setCustomOpen(false)
+    } catch (err) {
+      toast.error(err)
+    }
+  }
+
   return (
     <div className="inv-stack">
       <Toolbar>
         <SearchInput value={search} onChange={setSearch} placeholder="ابحث عن وسيلة..." />
         <ToolbarSpacer />
+        <Button variant="secondary" onClick={() => setCustomOpen(true)}>
+          مش لاقي حاجة؟ اطلب صنف
+        </Button>
         <label className="checkbox">
           <input
             type="checkbox"
@@ -309,6 +349,74 @@ export default function AvailableItems() {
                 value={purpose}
                 onChange={(event) => setPurpose(event.target.value)}
                 placeholder="مثال: حصة الأحد"
+              />
+            </Field>
+          </div>
+        </Modal>
+      )}
+
+      {customOpen && (
+        <Modal
+          title="طلب صنف مش موجود"
+          sub="لو الطلب اتقبل، الصنف بيتضاف لأصناف الوسائل"
+          onClose={() => setCustomOpen(false)}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setCustomOpen(false)}>
+                رجوع
+              </Button>
+              <Button variant="primary" loading={pending === 'create'} onClick={submitCustom}>
+                ابعت الطلب
+              </Button>
+            </>
+          }
+        >
+          <div className="inv-form">
+            <div className="inv-form__row">
+              <Field label="التصنيف" hint="اختياري">
+                <Select
+                  value={customCategoryId}
+                  onChange={(event) => setCustomCategoryId(event.target.value)}
+                >
+                  <option value="">بدون تصنيف</option>
+                  {(categories.data || []).map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="الوحدة" required>
+                <Input
+                  value={customUnit}
+                  onChange={(event) => setCustomUnit(event.target.value)}
+                  placeholder="ازازة / علبة / قطعة"
+                />
+              </Field>
+              <Field label="الكمية" required>
+                <Input
+                  type="number"
+                  min={1}
+                  value={customQty}
+                  onChange={(event) => setCustomQty(event.target.value)}
+                />
+              </Field>
+            </div>
+
+            <Field label="اسم الصنف المطلوب" required hint="مثال: فينول فيثالين">
+              <Input
+                value={customName}
+                onChange={(event) => setCustomName(event.target.value)}
+                placeholder="اكتب اسم الصنف اللي محتاجه"
+              />
+            </Field>
+
+            <Field label="ملاحظة" hint="اختياري">
+              <Textarea
+                rows={2}
+                value={customNote}
+                onChange={(event) => setCustomNote(event.target.value)}
+                placeholder="مثال: محتاجه لحصة الكيميا يوم الأحد"
               />
             </Field>
           </div>

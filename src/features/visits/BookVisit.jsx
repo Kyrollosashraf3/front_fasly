@@ -5,7 +5,10 @@ import { Button } from '../../components/ui/Button'
 import { Field, Input } from '../../components/ui/Field'
 import { SearchSelect } from '../../components/ui/SearchSelect'
 import { EmptyState, ErrorState, Loading } from '../../components/ui/States'
+import { invalidateDirectory } from '../../lib/endpoints'
 import { formatTime, formatTimeEnd, todayISO } from '../../lib/format'
+import NewPersonFields from './NewPersonFields'
+import { EMPTY_NEW_PERSON } from './personForm'
 import SlotTimePicker from './SlotTimePicker'
 import { useAvailableSlots, usePersonOptions, useVisitBooking, useVisitFathers } from './useVisits'
 
@@ -14,7 +17,7 @@ const DURATIONS = [10, 15, 20, 25, 30]
 /** The booking tab: father, day, window, length, who is confessing. */
 export default function BookVisit({ onBooked }) {
   const toast = useToast()
-  const { personId: myPersonId } = useAuth()
+  const { personId: myPersonId, classes = [] } = useAuth()
   const fathers = useVisitFathers()
   const personOptions = usePersonOptions()
   const { pending, book } = useVisitBooking()
@@ -24,6 +27,9 @@ export default function BookVisit({ onBooked }) {
   const [minutes, setMinutes] = useState(20)
   const [time, setTime] = useState('')
   const [personId, setPersonId] = useState(myPersonId ? String(myPersonId) : '')
+  // شخص مش موجود في الجدول: يتكتب هنا ويتحفظ مع الحجز.
+  const [mode, setMode] = useState('existing')
+  const [newPerson, setNewPerson] = useState(EMPTY_NEW_PERSON)
 
   const fatherOptions = (fathers.data || []).map((row) => ({
     value: String(row.fatherAssignmentId),
@@ -50,17 +56,23 @@ export default function BookVisit({ onBooked }) {
   const submit = async (event) => {
     event.preventDefault()
     if (!fatherId) return toast.error('اختار الأب أولًا.')
-    if (!personId) return toast.error('اختار الشخص اللي هيعترف.')
+    if (mode === 'existing' && !personId) return toast.error('اختار الشخص اللي هيعترف.')
+    if (mode === 'new' && !newPerson.fullName.trim()) {
+      return toast.error('اكتب اسم الشخص الجديد.')
+    }
     if (!time) return toast.error('اختار وقت البداية.')
 
     try {
       await book({
         fatherAssignmentId: Number(fatherId),
-        personId: Number(personId),
+        ...(mode === 'new'
+          ? { newPerson: { ...newPerson, fullName: newPerson.fullName.trim() } }
+          : { personId: Number(personId) }),
         visitDate: date,
         visitTime: time,
         minutes,
       })
+      if (mode === 'new') invalidateDirectory()
       toast.success('الطلب اتبعت لأبونا')
       onBooked?.()
     } catch (err) {
@@ -154,15 +166,51 @@ export default function BookVisit({ onBooked }) {
       <Field
         label="الشخص اللي هيعترف"
         required
-        hint={!myPersonId ? 'حسابك مش مربوط بشخص، اختار الشخص بالاسم.' : undefined}
+        hint={
+          mode === 'existing'
+            ? !myPersonId
+              ? 'حسابك مش مربوط بشخص، اختار الشخص بالاسم.'
+              : 'بتقدر تحجز لأي شخص في الشعب، حتى اللي لسه من غير دور.'
+            : undefined
+        }
       >
-        <SearchSelect
-          value={personId}
-          onChange={setPersonId}
-          options={personOptions}
-          placeholder="ابحث بالاسم"
-        />
+        <div className="visit-persontabs" role="tablist" aria-label="شخص موجود أم جديد؟">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'existing'}
+            className={`visit-persontab${mode === 'existing' ? ' is-active' : ''}`}
+            onClick={() => setMode('existing')}
+          >
+            شخص موجود
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'new'}
+            className={`visit-persontab${mode === 'new' ? ' is-active' : ''}`}
+            onClick={() => setMode('new')}
+          >
+            + شخص جديد
+          </button>
+        </div>
+
+        {mode === 'existing' ? (
+          <SearchSelect
+            value={personId}
+            onChange={setPersonId}
+            options={personOptions}
+            placeholder="ابحث بالاسم"
+          />
+        ) : (
+          <NewPersonFields
+            value={newPerson}
+            onChange={setNewPerson}
+            classes={classes}
+          />
+        )}
       </Field>
+
 
       <div className="visit-panel__actions">
         <Button

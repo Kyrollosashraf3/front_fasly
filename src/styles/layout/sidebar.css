@@ -123,6 +123,29 @@
   color: #fff;
 }
 
+/* «تسجيل اعتراف» عند أبونا: إجراء خارجي فوق القائمة، متميز عن لينكات التنقل. */
+.sidebar__quick {
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.nav-link--accent {
+  background: var(--gold);
+  color: var(--navy-dark);
+  font-weight: var(--weight-bold);
+  box-shadow: var(--shadow-gold);
+}
+
+.nav-link--accent:hover {
+  background: var(--gold);
+  color: var(--navy-dark);
+  filter: brightness(1.06);
+}
+
+.nav-link--accent .nav-link__icon {
+  opacity: 1;
+}
+
 .sidebar__class {
   margin: 0 var(--sp-2);
   padding: var(--sp-3);

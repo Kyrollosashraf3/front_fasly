@@ -20,7 +20,7 @@ export function RootNav({ onNavigate }) {
   return (
     <div className="sidebar__section">
       <div className="sidebar__label">القائمة</div>
-      {rootLinks(auth).map((l) => (
+      {rootLinks({ ...auth, role: auth.currentRole }).map((l) => (
         <NavItem key={l.to} {...l} onClick={onNavigate} />
       ))}
     </div>

@@ -13,6 +13,7 @@ import {
   InvCategoryAPI,
   InvIssueAPI,
   InvItemAPI,
+  InvLocationAPI,
   InvRequestAPI,
   InventoryAPI,
 } from '../../lib/endpoints'
@@ -20,6 +21,11 @@ import {
 /* ------------------------------------------------------------------ reads */
 export function useInvCategories() {
   return useQuery(() => InvCategoryAPI.list(), [])
+}
+
+/** أماكن التخزين (رف / دولاب / مخزن فرعي). */
+export function useInvLocations() {
+  return useQuery(() => InvLocationAPI.list(), [])
 }
 
 export function useInvItems({ q = '', categoryId = '', lowStock = false, availableOnly = false } = {}) {
@@ -151,6 +157,11 @@ export function useInvStoreActions() {
     stockIn: (body) => run('stock', () => InvItemAPI.stockIn(body)),
     adjust: (itemId, body) => run('adjust', () => InvItemAPI.adjust(itemId, body)),
     writeOff: (itemId, body) => run('writeoff', () => InvItemAPI.writeOff(itemId, body)),
+    createLocation: (body) => run('location', () => InvLocationAPI.create(body)),
+    updateLocation: (locationId, body) =>
+      run('location', () => InvLocationAPI.update(locationId, body)),
+    removeLocation: (locationId) =>
+      run('location', () => InvLocationAPI.remove(locationId)),
     createCategory: (name) => run('category', () => InvCategoryAPI.create(name)),
     updateCategory: (categoryId, name) =>
       run('category', () => InvCategoryAPI.update(categoryId, name)),

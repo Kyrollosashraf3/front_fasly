@@ -34,6 +34,7 @@ import {
   toVisitOverview,
   toInvCategory,
   toInvItem,
+  toInvLocation,
   toInvMovement,
   toInvRequest,
   toInvIssue,
@@ -1036,6 +1037,13 @@ export const LocationAPI = {
   route: (params) => api.get('/locations/map', params),
 }
 
+/**
+ * A list endpoint that answered with something other than an array must never
+ * crash a screen (`.map is not a function`): it degrades to an empty list and
+ * the panel shows its normal empty state.
+ */
+const asList = (value) => (Array.isArray(value) ? value : [])
+
 /* ---------------------------------------------------------------- churches */
 export const ChurchAPI = {
   list: () => api.get('/churches'),
@@ -1053,20 +1061,20 @@ export const SeedAPI = {
 /* ------------------------------------------------------------------ visits */
 /** Confession appointment windows and requests for the churches' fathers. */
 export const VisitFatherAPI = {
-  list: async () => ((await api.get('/visit-fathers')) || []).map(toVisitFather),
+  list: async () => asList(await api.get('/visit-fathers')).map(toVisitFather),
 }
 
 export const VisitSlotAPI = {
   list: async ({ fatherId, dateFrom, dateTo } = {}) =>
-    (
+    asList(
       await api.get('/visit-slots', {
         father_id: fatherId,
         date_from: dateFrom,
         date_to: dateTo,
-      })
+      }),
     ).map(toVisitSlot),
   available: async ({ fatherId, date } = {}) =>
-    ((await api.get('/visit-slots/available', { father_id: fatherId, date })) || []).map(
+    asList(await api.get('/visit-slots/available', { father_id: fatherId, date })).map(
       (row) => ({ timeFrom: row.time_from, timeTo: row.time_to }),
     ),
   create: async ({ fatherAssignmentId, date, timeFrom, timeTo }) =>
@@ -1089,9 +1097,28 @@ export const VisitSlotAPI = {
   remove: (slotId) => api.del(`/visit-slots/${slotId}`),
 }
 
+/**
+ * شخص مش مسجل: `persons` + تعيين «ولد» لو الفصل متاح.
+ * مشترك بين حجز الميعاد وتسجيل الاعتراف.
+ */
+function newPersonPayload(person) {
+  return {
+    full_name: person.fullName,
+    ...(person.gender ? { gender: person.gender } : {}),
+    ...(person.birthDate ? { birth_date: person.birthDate } : {}),
+    ...(person.phone ? { phone: person.phone } : {}),
+    ...(person.phone2 ? { phone_2: person.phone2 } : {}),
+    ...(person.zone ? { zone: person.zone } : {}),
+    ...(person.address ? { address: person.address } : {}),
+    ...(person.nationalId ? { national_id: person.nationalId } : {}),
+    ...(person.note ? { note: person.note } : {}),
+    ...(person.classId ? { class_id: Number(person.classId) } : {}),
+  }
+}
+
 export const VisitReqAPI = {
   list: async ({ status, fatherId, personId, dateFrom, dateTo, mine } = {}) =>
-    (
+    asList(
       await api.get('/visit-requests', {
         status,
         father_id: fatherId,
@@ -1099,14 +1126,28 @@ export const VisitReqAPI = {
         date_from: dateFrom,
         date_to: dateTo,
         mine,
-      })
+      }),
     ).map(toVisitRequest),
   get: async (requestId) => toVisitRequest(await api.get(`/visit-requests/${requestId}`)),
-  create: async ({ fatherAssignmentId, personId, visitDate, visitTime, minutes }) =>
+  /**
+   * حجز لشخص موجود (`personId`) أو لشخص جديد (`newPerson`).
+   *
+   * `newPerson.classId` اختياري: لو اتحدد بيتعين «ولد» في الفصل ده، ولو مش
+   * متاح الشخص بيتحفظ في persons بس ويتعين بعدين من الشعب.
+   */
+  create: async ({
+    fatherAssignmentId,
+    personId,
+    newPerson,
+    visitDate,
+    visitTime,
+    minutes,
+  }) =>
     toVisitRequest(
       await api.post('/visit-requests', {
         father_id: fatherAssignmentId,
-        person_id: personId,
+        ...(personId ? { person_id: Number(personId) } : {}),
+        ...(newPerson ? { new_person: newPersonPayload(newPerson) } : {}),
         visit_date: visitDate,
         visit_time: visitTime,
         minutes,
@@ -1130,18 +1171,20 @@ export const VisitReqAPI = {
 
 export const VisitAPI = {
   list: async ({ personId, fatherId, dateFrom, dateTo } = {}) =>
-    (
+    asList(
       await api.get('/visits', {
         person_id: personId,
         father_id: fatherId,
         date_from: dateFrom,
         date_to: dateTo,
-      })
+      }),
     ).map(toVisit),
-  create: async ({ personId, visitDate, note, nextVisitDate, requestId }) =>
+  /** شخص موجود أو شخص جديد (`newPerson`) وقت تسجيل الاعتراف. */
+  create: async ({ personId, newPerson, visitDate, note, nextVisitDate, requestId }) =>
     toVisit(
       await api.post('/visits', {
-        person_id: personId,
+        ...(personId ? { person_id: Number(personId) } : {}),
+        ...(newPerson ? { new_person: newPersonPayload(newPerson) } : {}),
         visit_date: visitDate,
         ...(note ? { note } : {}),
         ...(nextVisitDate ? { next_visit_date: nextVisitDate } : {}),
@@ -1158,31 +1201,53 @@ export const VisitAPI = {
     ),
   remove: (visitId) => api.del(`/visits/${visitId}`),
   overview: async ({ status, classId, days = 60 } = {}) =>
-    (
-      await api.get('/visits/overview', { status, class_id: classId, days })
-    ).map(toVisitOverview),
+    asList(await api.get('/visits/overview', { status, class_id: classId, days })).map(
+      toVisitOverview,
+    ),
 }
 
 /* --------------------------------------------------------------- inventory */
 /** Teaching aids: categories, stock, requests, issues, returns, movements. */
 export const InvCategoryAPI = {
-  list: async () => ((await api.get('/inventory/categories')) || []).map(toInvCategory),
+  list: async () => asList(await api.get('/inventory/categories')).map(toInvCategory),
   create: async (name) => toInvCategory(await api.post('/inventory/categories', { name })),
   update: async (categoryId, name) =>
     toInvCategory(await api.patch(`/inventory/categories/${categoryId}`, { name })),
   remove: (categoryId) => api.del(`/inventory/categories/${categoryId}`),
 }
 
+/** أماكن التخزين: بنختار منها أثناء استلام بضاعة جديدة. */
+export const InvLocationAPI = {
+  list: async () =>
+    asList(await api.get('/inventory/locations')).map(toInvLocation),
+  create: async ({ name, note } = {}) =>
+    toInvLocation(
+      await api.post('/inventory/locations', {
+        name,
+        ...(note ? { note } : {}),
+      }),
+    ),
+  update: async (locationId, body = {}) =>
+    toInvLocation(
+      await api.patch(`/inventory/locations/${locationId}`, {
+        ...(body.name !== undefined ? { name: body.name } : {}),
+        ...(body.note !== undefined ? { note: body.note || null } : {}),
+        ...(body.isActive !== undefined ? { is_active: body.isActive } : {}),
+      }),
+    ),
+  remove: (locationId) => api.del(`/inventory/locations/${locationId}`),
+}
+
 export const InvItemAPI = {
   list: async ({ q, categoryId, returnable, lowStock, availableOnly } = {}) =>
-    (
+    asList(
       await api.get('/inventory/items', {
         q,
         category_id: categoryId,
         returnable,
         low_stock: lowStock,
         available_only: availableOnly,
-      })
+      }),
     ).map(toInvItem),
   get: async (itemId) => toInvItem(await api.get(`/inventory/items/${itemId}`)),
   create: async (body) =>
@@ -1194,6 +1259,7 @@ export const InvItemAPI = {
         is_returnable: body.isReturnable !== false,
         low_stock_threshold: body.lowStockThreshold ?? null,
         location: body.location || null,
+        location_id: body.locationId ? Number(body.locationId) : null,
         description: body.description || null,
         initial_qty: body.initialQty ?? 0,
       }),
@@ -1209,18 +1275,22 @@ export const InvItemAPI = {
           ? { low_stock_threshold: body.lowStockThreshold ?? null }
           : {}),
         ...(body.location !== undefined ? { location: body.location || null } : {}),
+        ...(body.locationId !== undefined
+          ? { location_id: body.locationId ? Number(body.locationId) : null }
+          : {}),
         ...(body.description !== undefined
           ? { description: body.description || null }
           : {}),
       }),
     ),
   remove: (itemId) => api.del(`/inventory/items/${itemId}`),
-  stockIn: async ({ note, lines }) =>
-    (
+  stockIn: async ({ note, locationId, lines }) =>
+    asList(
       await api.post('/inventory/stock-in', {
         ...(note ? { note } : {}),
+        ...(locationId ? { location_id: Number(locationId) } : {}),
         lines: lines.map((line) => ({ item_id: line.itemId, qty: line.qty })),
-      })
+      }),
     ).map(toInvMovement),
   adjust: async (itemId, { newQty, reason }) =>
     toInvMovement(
@@ -1237,22 +1307,33 @@ export const InvItemAPI = {
 
 export const InvRequestAPI = {
   list: async ({ status, mine, dateFrom, dateTo } = {}) =>
-    (
+    asList(
       await api.get('/inventory/requests', {
         status,
         mine,
         date_from: dateFrom,
         date_to: dateTo,
-      })
+      }),
     ).map(toInvRequest),
   get: async (requestId) => toInvRequest(await api.get(`/inventory/requests/${requestId}`)),
-  create: async ({ neededDate, classId, purpose, lines }) =>
+  create: async ({ neededDate, classId, purpose, lines = [], customLines = [] }) =>
     toInvRequest(
       await api.post('/inventory/requests', {
         ...(neededDate ? { needed_date: neededDate } : {}),
         ...(classId ? { class_id: Number(classId) } : {}),
         ...(purpose ? { purpose } : {}),
         lines: lines.map((line) => ({ item_id: line.itemId, qty: line.qty })),
+        ...(customLines.length
+          ? {
+              custom_lines: customLines.map((line) => ({
+                name: line.name,
+                unit: line.unit || 'قطعة',
+                ...(line.categoryId ? { category_id: Number(line.categoryId) } : {}),
+                qty: Number(line.qty),
+                ...(line.note ? { note: line.note } : {}),
+              })),
+            }
+          : {}),
       }),
     ),
   approve: async (requestId, lines) =>
@@ -1477,6 +1558,15 @@ export const PlanAPI = {
         date_to: dateTo,
       })
     ).map(toPlanOverview),
+}
+
+/**
+ * توزيعات الفقرات بالاكسيل: نزّل النموذج، املاه، ارفعه.
+ * الرد: { summary, created, skipped, errors } — السطور الغلط بترجع بأرقامها.
+ */
+export const LessonExcelAPI = {
+  template: () => download('/lessons/import/template', null, 'فقرات-التوزيعات.xlsx'),
+  importFile: (file) => api.upload('/lessons/import', file),
 }
 
 export const MissionAPI = {

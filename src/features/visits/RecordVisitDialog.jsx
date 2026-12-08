@@ -1,10 +1,14 @@
 import { useState } from 'react'
+import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { Button } from '../../components/ui/Button'
 import { Field, Input, Textarea } from '../../components/ui/Field'
 import { Modal } from '../../components/ui/Modal'
 import { SearchSelect } from '../../components/ui/SearchSelect'
+import { invalidateDirectory } from '../../lib/endpoints'
 import { formatDate, todayISO } from '../../lib/format'
+import NewPersonFields from './NewPersonFields'
+import { EMPTY_NEW_PERSON } from './personForm'
 import { usePersonOptions, useVisitLogActions } from './useVisits'
 
 /**
@@ -14,6 +18,7 @@ import { usePersonOptions, useVisitLogActions } from './useVisits'
  */
 export default function RecordVisitDialog({ onClose, onSaved, preset, editing }) {
   const toast = useToast()
+  const { classes = [] } = useAuth()
   const personOptions = usePersonOptions()
   const { pending, save } = useVisitLogActions()
 
@@ -27,10 +32,16 @@ export default function RecordVisitDialog({ onClose, onSaved, preset, editing })
   )
   const [note, setNote] = useState(editing?.note ?? '')
   const [nextVisitDate, setNextVisitDate] = useState(editing?.nextVisitDate || '')
+  // شخص مش في الشعب: يتكتب هنا ويتحفظ مع الاعتراف.
+  const [mode, setMode] = useState('existing')
+  const [newPerson, setNewPerson] = useState(EMPTY_NEW_PERSON)
 
   const submit = async (event) => {
     event.preventDefault()
-    if (!personId) return toast.error('اختار الشخص.')
+    if (mode === 'existing' && !personId) return toast.error('اختار الشخص.')
+    if (mode === 'new' && !newPerson.fullName.trim()) {
+      return toast.error('اكتب اسم الشخص الجديد.')
+    }
     if (!visitDate) return toast.error('تاريخ الاعتراف مطلوب.')
     if (nextVisitDate && nextVisitDate < visitDate) {
       return toast.error('ميعاد الاعتراف الجاي لا يسبق تاريخ الاعتراف.')
@@ -39,7 +50,9 @@ export default function RecordVisitDialog({ onClose, onSaved, preset, editing })
     const body = editing
       ? { visitDate, note, nextVisitDate }
       : {
-          personId: Number(personId),
+          ...(mode === 'new'
+            ? { newPerson: { ...newPerson, fullName: newPerson.fullName.trim() } }
+            : { personId: Number(personId) }),
           visitDate,
           note,
           nextVisitDate,
@@ -48,6 +61,7 @@ export default function RecordVisitDialog({ onClose, onSaved, preset, editing })
 
     try {
       await save(body, editing?.id)
+      if (mode === 'new') invalidateDirectory()
       toast.success(editing ? 'الاعتراف اتعدل' : 'الاعتراف اتسجل')
       onSaved?.()
       onClose?.()
@@ -77,18 +91,56 @@ export default function RecordVisitDialog({ onClose, onSaved, preset, editing })
       }
     >
       <form id="record-visit-form" className="visit-form" onSubmit={submit}>
-        <Field label="الشخص" required>
+        <Field
+          label="الشخص"
+          required
+          hint={
+            lockedPerson
+              ? undefined
+              : 'مش لازم يكون واخد ميعاد؛ تقدر تسجل لأي حد في الشعب أو تضيفه من هنا.'
+          }
+        >
           {lockedPerson ? (
             <div className="visit-locked">
               {personName || personOptions.find((o) => o.value === personId)?.label || '—'}
             </div>
           ) : (
-            <SearchSelect
-              value={personId}
-              onChange={setPersonId}
-              options={personOptions}
-              placeholder="ابحث بالاسم"
-            />
+            <>
+              <div className="visit-persontabs" role="tablist" aria-label="شخص موجود أم جديد؟">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'existing'}
+                  className={`visit-persontab${mode === 'existing' ? ' is-active' : ''}`}
+                  onClick={() => setMode('existing')}
+                >
+                  شخص موجود
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'new'}
+                  className={`visit-persontab${mode === 'new' ? ' is-active' : ''}`}
+                  onClick={() => setMode('new')}
+                >
+                  + شخص جديد
+                </button>
+              </div>
+              {mode === 'existing' ? (
+                <SearchSelect
+                  value={personId}
+                  onChange={setPersonId}
+                  options={personOptions}
+                  placeholder="ابحث بالاسم"
+                />
+              ) : (
+                <NewPersonFields
+                  value={newPerson}
+                  onChange={setNewPerson}
+                  classes={classes}
+                />
+              )}
+            </>
           )}
         </Field>
 

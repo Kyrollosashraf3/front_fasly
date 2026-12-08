@@ -1,4 +1,5 @@
-﻿import { useLocation, useNavigate } from 'react-router-dom'
+﻿import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useModal } from '../../context/ModalContext'
 import { useLastClassId } from '../../hooks'
@@ -6,14 +7,18 @@ import { Icon } from '../ui/Icon'
 import { Avatar } from '../ui/Avatar'
 import { ROLE_LABELS } from '../../lib/roles'
 import { userLabel } from '../../lib/constants'
+import RecordVisitDialog from '../../features/visits/RecordVisitDialog'
 import { accountLinks, classIdFrom } from './navLinks'
 import { ClassesList, ClassNav, GlobalNav, NavItem, RootNav } from './SidebarNav'
 
 export function Sidebar({ onClose }) {
-  const { user, logout, classes, classReady, canAccess } = useAuth()
+  const { user, logout, classes, classReady, canAccess, currentRole, can } = useAuth()
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const modal = useModal()
+  // «تسجيل اعتراف» لأبونا: إجراء خارجي في الشريط، مش تبويب جوه صفحة المواعيد.
+  const [recording, setRecording] = useState(false)
+  const recordVisit = can.recordVisits()
 
   // Keep the class links visible on global routes by remembering the last
   // class the user opened (a single-class login uses his only class).
@@ -49,6 +54,20 @@ export function Sidebar({ onClose }) {
       </div>
 
       <div className="sidebar__body">
+        {recordVisit && (
+          <div className="sidebar__section sidebar__quick">
+            <button
+              type="button"
+              className="nav-link nav-link--accent"
+              onClick={() => setRecording(true)}
+            >
+              <span className="nav-link__icon">
+                <Icon name="clipboard" size={17} />
+              </span>
+              <span className="truncate">تسجيل اعتراف</span>
+            </button>
+          </div>
+        )}
         <RootNav onNavigate={onClose} />
         {multi ? (
           <GlobalNav onNavigate={onClose} />
@@ -64,7 +83,9 @@ export function Sidebar({ onClose }) {
           <Avatar name={userLabel(user)} size="sm" gold />
           <div className="grow" style={{ minWidth: 0 }}>
             <div className="sidebar__user-name">{userLabel(user)}</div>
-            <div className="sidebar__user-role">{ROLE_LABELS[user?.role] || user?.role}</div>
+            <div className="sidebar__user-role">
+              {ROLE_LABELS[currentRole] || ROLE_LABELS[user?.role] || currentRole}
+            </div>
           </div>
         </div>
 
@@ -79,6 +100,8 @@ export function Sidebar({ onClose }) {
           تسجيل الخروج
         </button>
       </div>
+
+      {recording && <RecordVisitDialog onClose={() => setRecording(false)} />}
     </aside>
   )
 }

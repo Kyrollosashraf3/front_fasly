@@ -296,3 +296,36 @@
     grid-column: 2;
   }
 }
+
+/* -------------------------------------------------- assignment: multi class */
+.people__classlist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  max-height: 220px;
+  overflow: auto;
+  padding: var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.people__classpick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: var(--text-sm);
+  background: var(--surface);
+}
+
+.people__classpick.is-on {
+  border-color: var(--primary);
+  font-weight: var(--weight-bold);
+}
+
+.people__classpick input {
+  accent-color: var(--primary);
+}

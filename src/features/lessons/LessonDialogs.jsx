@@ -7,6 +7,7 @@ import { SearchSelect } from '../../components/ui/SearchSelect'
 import { EmptyState } from '../../components/ui/States'
 import { useToast } from '../../context/ToastContext'
 import { formatDayShort, formatMinutes, nextMeetingISO } from '../../lib/format'
+import { LessonExcelAPI } from '../../lib/endpoints'
 import TypePicker from './TypePicker'
 import { useAssignmentActions, useClassTeachers, useLessonActions, useMissionActions } from './useLessons'
 
@@ -244,8 +245,7 @@ export function ServantsDialog({ assignId, classId, missions = [], onClose, onSa
   )
 }
 
-/** Add a one-off lesson straight to a class plan. */
-export function ExtraLessonDialog({ classes = [], defaultClassId, onClose, onSaved }) {
+/** Add a one-off lesson straight to a class plan. */export function ExtraLessonDialog({ classes = [], defaultClassId, onClose, onSaved }) {
   const toast = useToast()
   const { pending, create } = useLessonActions()
   const [type, setType] = useState('')
@@ -435,6 +435,135 @@ export function ExtraLessonDialog({ classes = [], defaultClassId, onClose, onSav
           </div>
         )}
       </form>
+    </Modal>
+  )
+}
+
+/**
+ * ImportAssignmentsDialog — رفع شيت التوزيعات وإضافة أسطره.
+ *
+ * النموذج بيتنزّل من جوه الديالوج نفسه، وكل سطر بيتحقق قبل ما يتكتب،
+ * فالرد بيقول: كام سطر اتضاف، كام واحد موجود بالفعل، وكام سطر غلط وليه.
+ */
+export function ImportAssignmentsDialog({ onClose, onSaved }) {
+  const toast = useToast()
+  const { pending, importFile } = useAssignmentActions()
+  const [file, setFile] = useState(null)
+  const [result, setResult] = useState(null)
+  const [downloading, setDownloading] = useState(false)
+  const busy = pending === 'import'
+
+  const downloadTemplate = async () => {
+    setDownloading(true)
+    try {
+      await LessonExcelAPI.template()
+    } catch (err) {
+      toast.error(err)
+    } finally {
+      setDownloading(false)
+    }
+  }
+
+  const upload = async () => {
+    if (!file) {
+      toast.error('اختار ملف الإكسيل الأول.')
+      return
+    }
+    try {
+      const data = await importFile(file)
+      setResult(data)
+      onSaved?.()
+      if (data?.summary?.created > 0) {
+        toast.success(`اتضاف ${data.summary.created} توزيع.`)
+      } else {
+        toast.error('مفيش توزيع جديد اتضاف.')
+      }
+    } catch (err) {
+      toast.error(err)
+    }
+  }
+
+  return (
+    <Modal
+      title="رفع توزيعات من إكسيل"
+      sub="صف واحد = فقرة في فصل في يوم. النموذج فيه الشرح وقوائم الفقرات والفصول."
+      onClose={busy ? undefined : onClose}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
+            {result ? 'قفل' : 'إلغاء'}
+          </Button>
+          <Button variant="primary" loading={busy} onClick={upload} disabled={!file}>
+            ارفع وضيف
+          </Button>
+        </>
+      }
+    >
+      <div className="lessons-form">
+        <div className="lessons-import-head">
+          <p className="muted small">
+            لسه معندكش ملف؟ نزّل النموذج، املاه، وبعدين ارفعه هنا.
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={downloading}
+            onClick={downloadTemplate}
+          >
+            نزّل النموذج
+          </Button>
+        </div>
+
+        <Field label="ملف الإكسيل" required hint="xlsx أو xlsm">
+          <input
+            type="file"
+            className="lessons-file"
+            accept=".xlsx,.xlsm"
+            disabled={busy}
+            onChange={(event) => {
+              setFile(event.target.files?.[0] || null)
+              setResult(null)
+            }}
+          />
+        </Field>
+
+        {result && (
+          <div className="lessons-import-result">
+            <div className="lessons-import-stats">
+              <span>
+                اتضاف <b>{result.summary?.created ?? 0}</b>
+              </span>
+              <span>
+                موجود قبل كده <b>{result.summary?.skipped ?? 0}</b>
+              </span>
+              <span>
+                سطور غلط <b>{result.summary?.errors ?? 0}</b>
+              </span>
+              <span className="muted">من {result.summary?.rows ?? 0} سطر</span>
+            </div>
+
+            {(result.errors || []).length > 0 && (
+              <div className="lessons-import-errors">
+                <h4>السطور اللي مترفضتش</h4>
+                <ul>
+                  {result.errors.map((row) => (
+                    <li key={`${row.row}-${row.reason}`}>
+                      <span className="lessons-import-row">سطر {row.row}</span>
+                      {row.reason}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {(result.skipped || []).length > 0 && (
+              <p className="muted small">
+                التوزيعات الموجودة بالفعل اتسابت زي ما هي ومتكررتش.
+              </p>
+            )}
+          </div>
+        )}
+      </div>
     </Modal>
   )
 }

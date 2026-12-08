@@ -157,6 +157,11 @@ export default function InventoryRequests({ onIssue }) {
                     return (
                       <li key={line.lineId}>
                         <span>{line.itemName}</span>
+                        {line.isNewItem && (
+                          <Badge kind="gold" title="هيتضاف للأصناف لما تقبله">
+                            مش في المخزن
+                          </Badge>
+                        )}
                         <span dir="ltr" className="inv-lines__qty">
                           {qtyWithUnit(line.qtyRequested, line.unit)}
                         </span>
@@ -166,7 +171,19 @@ export default function InventoryRequests({ onIssue }) {
                           </span>
                         )}
                         <span className="muted small">
-                          المتاح دلوقتي: <span dir="ltr">{item ? qtyWithUnit(item.available, item.unit) : '—'}</span>
+                          {line.isNewItem ? (
+                            <>
+                              صنف جديد · {line.requestedCategoryName || 'بدون تصنيف'} —
+                              هيتضاف للمخزن بالكمية المقبولة
+                            </>
+                          ) : (
+                            <>
+                              المتاح دلوقتي:{' '}
+                              <span dir="ltr">
+                                {item ? qtyWithUnit(item.available, item.unit) : '—'}
+                              </span>
+                            </>
+                          )}
                         </span>
                       </li>
                     )

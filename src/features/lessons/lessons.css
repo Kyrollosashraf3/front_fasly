@@ -383,3 +383,63 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------------------------------------------------------- excel import */
+.lessons-import-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.lessons-import-head p {
+  margin: 0;
+}
+
+.lessons-file {
+  width: 100%;
+  padding: var(--sp-2);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-2, transparent);
+  font: inherit;
+  color: inherit;
+}
+
+.lessons-import-result {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.lessons-import-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  font-size: var(--text-sm);
+}
+
+.lessons-import-stats b {
+  font-weight: var(--weight-bold);
+}
+
+.lessons-import-errors h4 {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--text-sm);
+}
+
+.lessons-import-errors ul {
+  margin: 0;
+  padding-inline-start: var(--sp-4);
+  display: grid;
+  gap: 4px;
+  max-height: 220px;
+  overflow: auto;
+  font-size: var(--text-sm);
+}
+
+.lessons-import-row {
+  display: inline-block;
+  margin-inline-end: var(--sp-2);
+  font-weight: var(--weight-bold);
+}

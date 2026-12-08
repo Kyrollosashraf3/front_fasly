@@ -157,85 +157,96 @@ export function makeCan(user, assignment) {
   const asg = assignment ?? user?.activeAssignment
   const role = effectiveRole(user, asg)
   const manager = MANAGER_ROLES.includes(role)
+  // The secretary and the teaching-aids keeper have their own module each; the
+  // boys sheet, the groups, the teams and the performance sheets are the class
+  // staff's work. The church father reads reports and the confessions, he does
+  // not fill attendance sheets, and he wants an overview of trips and
+  // competitions rather than their management screens.
+  const focused = role === ROLES.ASSISTANT || role === ROLES.INVENTORY_ASSISTANT
+  const abona = role === ROLES.ABONA
+  const staffWork = !focused && !abona
 
   return {
     /** Read/write the boys & servants directory, classes and accounts. */
     writeDirectory: () => manager,
 
-    /** Add or edit a boy's file. Any staff member may; a boy cannot. */
-    writeBoys: () => role !== ROLES.USER,
+    /** Add or edit a boy's file. Class staff only; a boy cannot. */
+    writeBoys: () => role !== ROLES.USER && staffWork,
 
-    /** Edit one boy's file. Any non-boy login may. */
-    editBoys: () => role !== ROLES.USER,
+    /** Edit one boy's file. Class staff only. */
+    editBoys: () => role !== ROLES.USER && staffWork,
 
     /** Create/rename/delete a class — only a class amin or the church-wide amin. */
     manageClasses: () => CLASS_KEEPERS.includes(role),
 
     /** Fill the Friday attendance sheet. */
-    writeAttendance: () => role !== ROLES.USER,
+    writeAttendance: () => role !== ROLES.USER && staffWork,
 
     /** Log a weekly follow-up contact. */
-    writeFollowUp: () => role !== ROLES.USER,
+    writeFollowUp: () => role !== ROLES.USER && staffWork,
 
     /** The weekly servant check sheet. */
-    writeChecks: () => role !== ROLES.USER,
+    writeChecks: () => role !== ROLES.USER && staffWork,
 
     /** See the servant check sheet at all. */
-    seeChecks: () => role !== ROLES.USER,
+    seeChecks: () => role !== ROLES.USER && staffWork,
 
     /** Assign boys to servant groups. */
-    writeGroups: () => manager,
+    writeGroups: () => manager && staffWork,
 
     /** See the servants directory at all (a boy never does). */
-    seeServants: () => role !== ROLES.USER,
+    seeServants: () => role !== ROLES.USER && !focused,
 
     /** See the groups page. */
-    seeGroups: () => role !== ROLES.USER,
+    seeGroups: () => role !== ROLES.USER && staffWork,
 
     /** See the class teams. */
-    seeTeams: () => role !== ROLES.USER,
+    seeTeams: () => role !== ROLES.USER && staffWork,
 
     /** Create/rename/delete a team and move people in and out of it. */
-    writeTeams: () => manager,
+    writeTeams: () => manager && staffWork,
 
     /** The "اكشفلي" random-picker page. */
-    seeReveal: () => role !== ROLES.USER,
+    seeReveal: () => role !== ROLES.USER && staffWork,
 
-    /** Boys performance dashboard — any staff member (not a boy). */
-    seeBoysDashboard: () => role !== ROLES.USER,
+    /** Boys performance dashboard — staff who follow the boys. */
+    seeBoysDashboard: () => role !== ROLES.USER && !focused,
 
     /** Servants performance dashboard — managers only. */
-    seeTeachersDashboard: () => manager,
+    seeTeachersDashboard: () => manager && !focused,
 
-    /** Follow-up performance dashboard — any staff member. */
-    seeFollowUpPerformance: () => role !== ROLES.USER,
+    /** Follow-up performance dashboard — staff who follow the boys. */
+    seeFollowUpPerformance: () => role !== ROLES.USER && !focused,
 
     /** Both performance dashboards (sidebar/shortcuts). */
-    seeDashboards: () => manager,
+    seeDashboards: () => manager && !focused,
 
     /** The birthdays module — staff only. */
-    seeBirthdays: () => role !== ROLES.USER,
+    seeBirthdays: () => role !== ROLES.USER && !focused,
 
     /** The account administration table (profile page). */
     manageAccounts: () => manager,
 
+    /** See the trips module: class staff work in it, the father reads it. */
+    seeTrips: () => role !== ROLES.USER && !focused,
+
     /** Create/edit/retire trips (class subscriptions). */
-    manageTrips: () => role !== ROLES.USER,
+    manageTrips: () => role !== ROLES.USER && staffWork,
 
     /** Church-wide servant trips are limited to managers. */
-    manageServantTrips: () => manager,
+    manageServantTrips: () => manager && staffWork,
 
     /** Open the competitions module at all (a boy never does). */
-    seeTasks: () => role !== ROLES.USER,
+    seeTasks: () => role !== ROLES.USER && !focused,
 
     /** Open/close and edit a competition — the class amin or the general amin. */
-    manageTasks: () => manager,
+    manageTasks: () => manager && staffWork,
 
     /** Register a boy's recitation and tick the طايو he collected. */
-    writeRecitations: () => role !== ROLES.USER,
+    writeRecitations: () => role !== ROLES.USER && staffWork,
 
     /** Send a notification to the servants' phones. */
-    sendNotifications: () => manager,
+    sendNotifications: () => manager && !focused,
 
     /** Grant the super_admin or general_admin role, or hand out a class group. */
     grantSuperAdmin: () => role === ROLES.SUPER_ADMIN,
@@ -260,11 +271,14 @@ export function makeCan(user, assignment) {
       [ROLES.ABONA, ROLES.ASSISTANT, ROLES.SUPER_ADMIN].includes(role),
 
     /* ------------------------------------------------------------ inventory */
-    /** The teaching-aids module — every non-boy login. */
-    seeInventory: () => role !== ROLES.USER,
+    /** The teaching-aids module — its keeper, the platform owner, and the
+     *  class staff who order from it. The secretary and the father do not. */
+    seeInventory: () =>
+      role !== ROLES.USER && !abona && role !== ROLES.ASSISTANT,
 
     /** Ask the storekeeper for items. */
-    requestInventory: () => role !== ROLES.USER,
+    requestInventory: () =>
+      role !== ROLES.USER && !abona && role !== ROLES.ASSISTANT,
 
     /** Run the store: items, requests, issues, returns, movements. */
     manageInventory: () =>
@@ -286,8 +300,8 @@ export function makeCan(user, assignment) {
     writePlan: () =>
       [ROLES.ADMIN, ROLES.GENERAL_ADMIN, ROLES.SUPER_ADMIN].includes(role),
 
-    /** The servant's own tasks — every role except a boy. */
-    seeMyMissions: () => role !== ROLES.USER,
+    /** The servant's own tasks — class staff, not the focused roles. */
+    seeMyMissions: () => role !== ROLES.USER && !focused,
   }
 }
 
@@ -296,55 +310,12 @@ export function makeCan(user, assignment) {
  * `can.writeDirectory(user)`. It resolves the active assignment from the user
  * object itself, so screens that have not yet been migrated keep working.
  */
-export const can = {
-  writeDirectory: (user) => isManager(user),
-  writeBoys: (user) => roleOf(user) !== ROLES.USER,
-  editBoys: (user) => roleOf(user) !== ROLES.USER,
-  manageClasses: (user) => CLASS_KEEPERS.includes(roleOf(user)),
-  writeAttendance: (user) => roleOf(user) !== ROLES.USER,
-  writeFollowUp: (user) => roleOf(user) !== ROLES.USER,
-  writeChecks: (user) => roleOf(user) !== ROLES.USER,
-  seeChecks: (user) => roleOf(user) !== ROLES.USER,
-  writeGroups: (user) => isManager(user),
-  seeServants: (user) => roleOf(user) !== ROLES.USER,
-  seeGroups: (user) => roleOf(user) !== ROLES.USER,
-  seeTeams: (user) => roleOf(user) !== ROLES.USER,
-  writeTeams: (user) => isManager(user),
-  seeReveal: (user) => roleOf(user) !== ROLES.USER,
-  seeBoysDashboard: (user) => roleOf(user) !== ROLES.USER,
-  seeTeachersDashboard: (user) => isManager(user),
-  seeFollowUpPerformance: (user) => roleOf(user) !== ROLES.USER,
-  seeDashboards: (user) => isManager(user),
-  seeBirthdays: (user) => roleOf(user) !== ROLES.USER,
-  manageAccounts: (user) => isManager(user),
-  manageTrips: (user) => roleOf(user) !== ROLES.USER,
-  manageServantTrips: (user) => isManager(user),
-  seeTasks: (user) => roleOf(user) !== ROLES.USER,
-  manageTasks: (user) => isManager(user),
-  writeRecitations: (user) => roleOf(user) !== ROLES.USER,
-  sendNotifications: (user) => isManager(user),
-  grantSuperAdmin: (user) => roleOf(user) === ROLES.SUPER_ADMIN,
-  bookVisit: () => true,
-  manageVisitSlots: (user) =>
-    [ROLES.ABONA, ROLES.ASSISTANT, ROLES.SUPER_ADMIN].includes(roleOf(user)),
-  respondVisitReq: (user) =>
-    [ROLES.ABONA, ROLES.ASSISTANT, ROLES.SUPER_ADMIN].includes(roleOf(user)),
-  recordVisits: (user) => roleOf(user) === ROLES.ABONA,
-  seeVisitOverview: (user) =>
-    [ROLES.ABONA, ROLES.ASSISTANT, ROLES.SUPER_ADMIN].includes(roleOf(user)),
-  seeInventory: (user) => roleOf(user) !== ROLES.USER,
-  requestInventory: (user) => roleOf(user) !== ROLES.USER,
-  manageInventory: (user) =>
-    [ROLES.INVENTORY_ASSISTANT, ROLES.SUPER_ADMIN].includes(roleOf(user)),
-  seeLessons: (user) =>
-    [ROLES.GENERAL_ADMIN, ROLES.SUPER_ADMIN, ROLES.ABONA].includes(roleOf(user)),
-  writeLessons: (user) =>
-    [ROLES.GENERAL_ADMIN, ROLES.SUPER_ADMIN].includes(roleOf(user)),
-  seePlan: (user) =>
-    [ROLES.ADMIN, ROLES.GENERAL_ADMIN, ROLES.SUPER_ADMIN, ROLES.ABONA].includes(
-      roleOf(user),
-    ),
-  writePlan: (user) =>
-    [ROLES.ADMIN, ROLES.GENERAL_ADMIN, ROLES.SUPER_ADMIN].includes(roleOf(user)),
-  seeMyMissions: (user) => roleOf(user) !== ROLES.USER,
-}
+const CAPABILITIES = Object.keys(makeCan(null, null))
+
+/**
+ * The same rules, in the legacy `(user)` shape: each entry resolves the
+ * caller's active assignment itself, so both call styles can never disagree.
+ */
+export const can = Object.fromEntries(
+  CAPABILITIES.map((name) => [name, (user) => makeCan(user)[name]()]),
+)

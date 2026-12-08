@@ -13,12 +13,14 @@ import {
   AdjustDialog,
   CategoriesDialog,
   ItemDialog,
+  LocationsDialog,
   StockInDialog,
   WriteOffDialog,
 } from './StoreDialogs'
 import {
   useInvCategories,
   useInvItems,
+  useInvLocations,
   useInvStoreActions,
   useInvSummary,
 } from './useInventory'
@@ -37,9 +39,11 @@ export default function InventoryStore({ onOpenTab }) {
   const [writingOff, setWritingOff] = useState(null)
   const [deleting, setDeleting] = useState(null)
   const [categoriesOpen, setCategoriesOpen] = useState(false)
+  const [locationsOpen, setLocationsOpen] = useState(false)
 
   const summary = useInvSummary()
   const categories = useInvCategories()
+  const locations = useInvLocations()
   const items = useInvItems({ q: query, categoryId, lowStock: lowOnly })
   const { pending, removeItem } = useInvStoreActions()
 
@@ -50,6 +54,7 @@ export default function InventoryStore({ onOpenTab }) {
     items.refetch()
     summary.refetch()
     categories.refetch()
+    locations.refetch()
   }
 
   const doDelete = async () => {
@@ -111,6 +116,9 @@ export default function InventoryStore({ onOpenTab }) {
         <Button variant="secondary" onClick={() => setCategoriesOpen(true)}>
           التصنيفات
         </Button>
+        <Button variant="secondary" onClick={() => setLocationsOpen(true)}>
+          الأماكن
+        </Button>
         <Button variant="secondary" onClick={() => setStockDialog({})}>
           إدخال كمية
         </Button>
@@ -157,7 +165,7 @@ export default function InventoryStore({ onOpenTab }) {
               key: 'location',
               label: 'المكان',
               mobile: 'المكان',
-              render: (row) => row.location || '—',
+              render: (row) => row.locationName || '—',
             },
             {
               key: 'qtyOnHand',
@@ -223,6 +231,7 @@ export default function InventoryStore({ onOpenTab }) {
         <ItemDialog
           item={itemDialog.item}
           categories={categories.data || []}
+          locations={locations.data || []}
           onClose={() => setItemDialog(null)}
           onSaved={refreshAll}
         />
@@ -231,6 +240,7 @@ export default function InventoryStore({ onOpenTab }) {
       {stockDialog && (
         <StockInDialog
           presetItem={stockDialog.item}
+          locations={locations.data || []}
           onClose={() => setStockDialog(null)}
           onSaved={refreshAll}
         />
@@ -248,6 +258,14 @@ export default function InventoryStore({ onOpenTab }) {
         <CategoriesDialog
           categories={categories.data || []}
           onClose={() => setCategoriesOpen(false)}
+          onChanged={refreshAll}
+        />
+      )}
+
+      {locationsOpen && (
+        <LocationsDialog
+          locations={locations.data || []}
+          onClose={() => setLocationsOpen(false)}
           onChanged={refreshAll}
         />
       )}

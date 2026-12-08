@@ -68,6 +68,14 @@
   gap: var(--sp-6);
 }
 
+/* The one action a class servant needs above his numbers. */
+.home-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+}
+
 .home-loading {
   display: grid;
   place-items: center;

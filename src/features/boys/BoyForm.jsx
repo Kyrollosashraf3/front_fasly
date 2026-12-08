@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useModal } from '../../context/ModalContext'
 import { useToast } from '../../context/ToastContext'
@@ -8,7 +8,7 @@ import { useQuery } from '../../hooks'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { Modal } from '../../components/ui/Modal'
-import { BoyAPI, TeacherAPI } from '../../lib/endpoints'
+import { BoyAPI, ClassAPI, TeacherAPI } from '../../lib/endpoints'
 import { ApiError } from '../../lib/api'
 import { calcAge } from '../../lib/format'
 import {
@@ -111,6 +111,14 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
   // he fixes a phone number.
   const assignsServant = !servantLogin
 
+  // الفصل مش محصور في فصل الخادم: `classes` جاية من الـscope (فصل واحد لو خادم)،
+  // ودي بتقرا كتالوج الكنيسة كله عشان يضيف الولد في أي فصل.
+  const { data: allClasses } = useQuery(() => ClassAPI.list(), [open])
+  const classChoices = useMemo(
+    () => (allClasses?.length ? allClasses : classes),
+    [allClasses, classes],
+  )
+
   const [form, setForm] = useState(EMPTY)
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
@@ -123,11 +131,11 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
     if (!open) return
     setErrors({})
     setClash(null)
-    const next = formStateFor(boy, defaultClassId, classes)
+    const next = formStateFor(boy, defaultClassId, classChoices)
     if (!boy && isSuperAdmin) {
       next.churchId = String(
         selectedChurchId ??
-          classes.find((item) => String(item.id) === next.classId)?.church_id ??
+                        classChoices.find((item) => String(item.id) === next.classId)?.church_id ??
           '',
       )
     }
@@ -141,7 +149,7 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
     open,
     boy,
     defaultClassId,
-    classes,
+    classChoices,
     servantLogin,
     activeAssignment,
     isSuperAdmin,
@@ -224,7 +232,12 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
     setBusy(true)
     try {
       const person = boyPersonPayload(form)
-      const assignment = boyAssignmentPayload(form, { assignTeacher: assignsServant || !isEdit })
+      // خادم بيضيف ولد في فصل تاني: مفيش ربط بخادم، لأن مجموعته في فصله.
+      const sameClass =
+        String(form.classId) === String(activeAssignment?.classId ?? '')
+      const assignment = boyAssignmentPayload(form, {
+        assignTeacher: assignsServant || (!isEdit && sameClass),
+      })
       if (isEdit) {
         await BoyAPI.update(boy.assignmentId, {
           person,
@@ -337,7 +350,7 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
         setForm={setForm}
         setNamePart={setNamePart}
         errors={errors}
-        classes={classes}
+        classes={classChoices}
         churches={selectableChurches}
         showChurch={!isEdit && isSuperAdmin}
         onChurchChange={setChurch}

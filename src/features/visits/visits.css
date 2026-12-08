@@ -419,3 +419,42 @@
     width: 100%;
   }
 }
+
+/* ------------------------------------------------- booking a new person */
+.visit-persontabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  margin-bottom: var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.visit-persontab {
+  border: 0;
+  background: transparent;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: inherit;
+}
+
+.visit-persontab.is-active {
+  background: var(--primary);
+  color: #fff;
+  font-weight: var(--weight-bold);
+}
+
+.visit-newperson {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.visit-note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted, #6b7280);
+}
