@@ -20,6 +20,8 @@ export const ROLES = {
   GENERAL_ADMIN: 'general_admin',
   ABONA: 'abona',
   SUPER_ADMIN: 'super_admin',
+  ASSISTANT: 'assistant',
+  INVENTORY_ASSISTANT: 'inventory_assistant',
 }
 
 /**
@@ -33,6 +35,8 @@ export const ROLE_NAMES = {
   4: ROLES.GENERAL_ADMIN,
   5: ROLES.ABONA,
   6: ROLES.SUPER_ADMIN,
+  7: ROLES.ASSISTANT,
+  8: ROLES.INVENTORY_ASSISTANT,
 }
 
 /**
@@ -40,7 +44,13 @@ export const ROLE_NAMES = {
  * (`BOY`, `TEACHER`, ...), while the UI keys are lowercase and call a boy
  * `user`. Fold both spellings onto the same canonical key.
  */
-const ROLE_ALIASES = { boy: ROLES.USER }
+const ROLE_ALIASES = {
+  boy: ROLES.USER,
+  // The seed still spells the assistant role «ASSEST» in a few places, and
+  // older rows may carry the enum value «assistant»; both are one role.
+  assest: ROLES.ASSISTANT,
+  inventory: ROLES.INVENTORY_ASSISTANT,
+}
 
 export function canonicalRoleName(name) {
   const key = String(name ?? '').trim().toLowerCase()
@@ -62,6 +72,8 @@ export const ROLE_LABELS = {
   admin: 'أمين فصل',
   teacher: 'خادم',
   user: 'ولد',
+  assistant: 'سكرتارية',
+  inventory_assistant: 'خادم وسائل الإيضاح',
 }
 
 export const ROLE_BADGE_KIND = {
@@ -70,6 +82,8 @@ export const ROLE_BADGE_KIND = {
   admin: 'navy',
   teacher: 'blue',
   user: 'green',
+  assistant: 'gold',
+  inventory_assistant: 'blue',
 }
 
 /** Options for the account form — the top two are only offered to a super_admin. */
@@ -80,6 +94,8 @@ export const ROLE_OPTIONS = [
   { value: ROLES.GENERAL_ADMIN, label: 'أمين مرحلة (خادم + مجموعة فصول)' },
   { value: ROLES.SUPER_ADMIN, label: 'أدمن عام (كل الفصول)' },
   { value: 'abona', label: 'أبونا الكنيسة (كل فصول الكنيسة)' },
+  { value: ROLES.ASSISTANT, label: 'سكرتارية (مواعيد الاعتراف)' },
+  { value: ROLES.INVENTORY_ASSISTANT, label: 'خادم وسائل الإيضاح (المخزن)' },
 ]
 
 /** The roles only the platform owner may hand out. */
@@ -223,6 +239,55 @@ export function makeCan(user, assignment) {
 
     /** Grant the super_admin or general_admin role, or hand out a class group. */
     grantSuperAdmin: () => role === ROLES.SUPER_ADMIN,
+
+    /* --------------------------------------------------------------- visits */
+    /** Any signed-in account may ask for a confession appointment. */
+    bookVisit: () => true,
+
+    /** Fathers' appointment windows — the father himself, the secretary, owner. */
+    manageVisitSlots: () =>
+      [ROLES.ABONA, ROLES.ASSISTANT, ROLES.SUPER_ADMIN].includes(role),
+
+    /** Accept / reject / reschedule a booking request. */
+    respondVisitReq: () =>
+      [ROLES.ABONA, ROLES.ASSISTANT, ROLES.SUPER_ADMIN].includes(role),
+
+    /** Write the confession itself and read its note — the father only. */
+    recordVisits: () => role === ROLES.ABONA,
+
+    /** Attendance overview across people. */
+    seeVisitOverview: () =>
+      [ROLES.ABONA, ROLES.ASSISTANT, ROLES.SUPER_ADMIN].includes(role),
+
+    /* ------------------------------------------------------------ inventory */
+    /** The teaching-aids module — every non-boy login. */
+    seeInventory: () => role !== ROLES.USER,
+
+    /** Ask the storekeeper for items. */
+    requestInventory: () => role !== ROLES.USER,
+
+    /** Run the store: items, requests, issues, returns, movements. */
+    manageInventory: () =>
+      [ROLES.INVENTORY_ASSISTANT, ROLES.SUPER_ADMIN].includes(role),
+
+    /* -------------------------------------------------------------- lessons */
+    /** Read the lessons library and the stages overview. */
+    seeLessons: () =>
+      [ROLES.GENERAL_ADMIN, ROLES.SUPER_ADMIN, ROLES.ABONA].includes(role),
+
+    /** Create/edit lessons and distribute them to classes. */
+    writeLessons: () => [ROLES.GENERAL_ADMIN, ROLES.SUPER_ADMIN].includes(role),
+
+    /** Open a class plan. */
+    seePlan: () =>
+      [ROLES.ADMIN, ROLES.GENERAL_ADMIN, ROLES.SUPER_ADMIN, ROLES.ABONA].includes(role),
+
+    /** Edit a plan: skip, reorder, reschedule, assign servants, add a one-off. */
+    writePlan: () =>
+      [ROLES.ADMIN, ROLES.GENERAL_ADMIN, ROLES.SUPER_ADMIN].includes(role),
+
+    /** The servant's own tasks — every role except a boy. */
+    seeMyMissions: () => role !== ROLES.USER,
   }
 }
 
@@ -259,4 +324,27 @@ export const can = {
   writeRecitations: (user) => roleOf(user) !== ROLES.USER,
   sendNotifications: (user) => isManager(user),
   grantSuperAdmin: (user) => roleOf(user) === ROLES.SUPER_ADMIN,
+  bookVisit: () => true,
+  manageVisitSlots: (user) =>
+    [ROLES.ABONA, ROLES.ASSISTANT, ROLES.SUPER_ADMIN].includes(roleOf(user)),
+  respondVisitReq: (user) =>
+    [ROLES.ABONA, ROLES.ASSISTANT, ROLES.SUPER_ADMIN].includes(roleOf(user)),
+  recordVisits: (user) => roleOf(user) === ROLES.ABONA,
+  seeVisitOverview: (user) =>
+    [ROLES.ABONA, ROLES.ASSISTANT, ROLES.SUPER_ADMIN].includes(roleOf(user)),
+  seeInventory: (user) => roleOf(user) !== ROLES.USER,
+  requestInventory: (user) => roleOf(user) !== ROLES.USER,
+  manageInventory: (user) =>
+    [ROLES.INVENTORY_ASSISTANT, ROLES.SUPER_ADMIN].includes(roleOf(user)),
+  seeLessons: (user) =>
+    [ROLES.GENERAL_ADMIN, ROLES.SUPER_ADMIN, ROLES.ABONA].includes(roleOf(user)),
+  writeLessons: (user) =>
+    [ROLES.GENERAL_ADMIN, ROLES.SUPER_ADMIN].includes(roleOf(user)),
+  seePlan: (user) =>
+    [ROLES.ADMIN, ROLES.GENERAL_ADMIN, ROLES.SUPER_ADMIN, ROLES.ABONA].includes(
+      roleOf(user),
+    ),
+  writePlan: (user) =>
+    [ROLES.ADMIN, ROLES.GENERAL_ADMIN, ROLES.SUPER_ADMIN].includes(roleOf(user)),
+  seeMyMissions: (user) => roleOf(user) !== ROLES.USER,
 }

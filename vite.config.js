@@ -31,6 +31,12 @@ const apiPrefixes = [
   '/churches',
   '/locations',
   '/seed',
+  // Confession appointments + teaching aids.
+  '/visit-fathers',
+  '/visit-slots',
+  '/visit-requests',
+  '/visits',
+  '/inventory',
 ]
 
 const proxy = Object.fromEntries(

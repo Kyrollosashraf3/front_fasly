@@ -29,6 +29,8 @@ import BirthdaysPage from '../features/birthdays/BirthdaysPage'
 import NotificationsPage from '../features/notifications/NotificationsPage'
 import ChurchesPage from '../features/churches/ChurchesPage'
 import VisitMapPage from '../features/locations/VisitMapPage'
+import VisitsPage from '../features/visits/VisitsPage'
+import InventoryPage from '../features/inventory/InventoryPage'
 import PeoplePage from '../features/people/PeoplePage'
 import PersonPage from '../features/people/PersonPage'
 import NotFound from './NotFound'
@@ -102,6 +104,24 @@ export function AppRoutes() {
             element={
               <RoleGuard allow={(c, u) => c.seeTeachersDashboard(u)}>
                 <TeachersDashboard />
+              </RoleGuard>
+            }
+          />
+
+          <Route
+            path="visits"
+            element={
+              <RoleGuard allow={(c, u) => c.bookVisit(u)}>
+                <VisitsPage />
+              </RoleGuard>
+            }
+          />
+
+          <Route
+            path="inventory"
+            element={
+              <RoleGuard allow={(c, u) => c.seeInventory(u)}>
+                <InventoryPage />
               </RoleGuard>
             }
           />

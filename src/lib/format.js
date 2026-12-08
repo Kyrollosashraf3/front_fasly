@@ -105,6 +105,122 @@ export const boysWord = (n) => (n === 1 ? 'ولد' : 'أولاد')
 export const servantWord = (n) => (n === 1 ? 'خادم' : 'خدام')
 
 /**
+ * Time of day from an API clock ("16:00:00" / "16:00") -> "4:00 م".
+ * Kept separate from `formatDateTime`: appointment screens show the clock alone.
+ */
+export function formatTime(value) {
+  if (!value) return '—'
+  const [hours, minutes] = String(value).split(':').map(Number)
+  if (Number.isNaN(hours) || Number.isNaN(minutes)) return '—'
+  const suffix = hours < 12 ? 'ص' : 'م'
+  const h12 = hours % 12 || 12
+  return `${h12}:${pad(minutes)} ${suffix}`
+}
+
+/** "16:00:00" -> 960 (minutes since midnight). */
+export function timeToMinutes(value) {
+  if (!value) return null
+  const [hours, minutes] = String(value).split(':').map(Number)
+  if (Number.isNaN(hours) || Number.isNaN(minutes)) return null
+  return hours * 60 + minutes
+}
+
+/** 965 -> "16:05" (what the API expects). */
+export function minutesToTime(total) {
+  const safe = Math.max(0, Math.min(23 * 60 + 59, Math.round(total)))
+  return `${pad(Math.floor(safe / 60))}:${pad(safe % 60)}`
+}
+
+/** End of an appointment: start clock + duration -> "4:25 م". */
+export function formatTimeEnd(value, minutes) {
+  const start = timeToMinutes(value)
+  if (start == null) return '—'
+  return formatTime(minutesToTime(start + Number(minutes || 0)))
+}
+
+/** "12 قطعة" — a stock quantity with its unit, LTR so digits read correctly. */
+export function qtyWithUnit(qty, unit = '') {
+  return `${num(qty)}${unit ? ` ${unit}` : ''}`
+}
+
+/** "منذ 5 أيام" / "منذ يوم" — days since a date or count. */
+export function daysAgoText(days) {
+  if (days === null || days === undefined) return '—'
+  if (days <= 0) return 'النهاردة'
+  if (days === 1) return 'منذ يوم'
+  if (days === 2) return 'منذ يومين'
+  return `منذ ${days} أيام`
+}
+
+/** "متأخر من 5 أيام" for an outstanding loan. */
+export function overdueText(days) {
+  const text = daysAgoText(days)
+  return text === '—' ? 'متأخر' : `متأخر ${text.replace('منذ ', 'من ')}`
+}
+
+/* --------------------------------------------------------- lessons (فقرات) */
+
+/** ISO weekday (الاثنين=1 … الأحد=7) -> its Arabic name. */
+export const WEEKDAY_NAMES = {
+  1: 'الاثنين',
+  2: 'الثلاثاء',
+  3: 'الأربعاء',
+  4: 'الخميس',
+  5: 'الجمعة',
+  6: 'السبت',
+  7: 'الأحد',
+}
+
+export const weekdayName = (weekday) => WEEKDAY_NAMES[Number(weekday)] || '—'
+
+/** `2026-12-11` -> `الجمعة 11 ديسمبر` (no year, for week cards). */
+export function formatDayShort(value) {
+  const d = parseISO(value)
+  if (!d) return '—'
+  return `${AR_DAYS[d.getDay()]} ${d.getDate()} ${AR_MONTHS[d.getMonth()]}`
+}
+
+/** `15` -> `15 دقيقة` / `دقيقتين` / `دقيقة واحدة`. */
+export function formatMinutes(minutes) {
+  if (minutes === null || minutes === undefined || minutes === '') return '—'
+  const n = Number(minutes)
+  if (Number.isNaN(n)) return '—'
+  if (n === 1) return 'دقيقة واحدة'
+  if (n === 2) return 'دقيقتين'
+  if (n <= 10) return `${n} دقايق`
+  return `${n} دقيقة`
+}
+
+/** `2026-12-11` + n -> the ISO day n days later (or earlier for a negative n). */
+export function addDaysISO(value, days) {
+  const d = parseISO(value)
+  if (!d) return ''
+  d.setDate(d.getDate() + Number(days || 0))
+  return toISO(d)
+}
+
+/** The Saturday that starts the week containing `from`. */
+export function weekStartISO(from = new Date()) {
+  const d = new Date(from)
+  d.setHours(12, 0, 0, 0)
+  d.setDate(d.getDate() - ((d.getDay() + 1) % 7))
+  return toISO(d)
+}
+
+/** The Friday that ends the week containing `from`. */
+export function weekEndISO(from = new Date()) {
+  return addDaysISO(weekStartISO(from), 6)
+}
+
+/** The next Friday, counting today when it already is Friday. */
+export function nextMeetingISO(from = new Date()) {
+  const d = new Date(from)
+  d.setHours(12, 0, 0, 0)
+  d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7))
+  return toISO(d)
+}
+
+/**
  * WhatsApp deep link for a local phone number.
  *
  * The backend validates Egyptian numbers and stores them as "01xxxxxxxxx", so

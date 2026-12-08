@@ -27,6 +27,27 @@ import {
   toPerson,
   toPersonBody,
   toPersonPatch,
+  toVisitFather,
+  toVisitSlot,
+  toVisitRequest,
+  toVisit,
+  toVisitOverview,
+  toInvCategory,
+  toInvItem,
+  toInvMovement,
+  toInvRequest,
+  toInvIssue,
+  toInvOutstanding,
+  toInvSummary,
+  toLesson,
+  toLessonAssign,
+  toLessonTypes,
+  toMission,
+  toMissionRow,
+  toMyMission,
+  toPlanItem,
+  toPlanOverview,
+  toAssignmentsAdded,
 } from './adapters'
 import { canonicalRoleName, ROLE_NAMES } from './roles'
 
@@ -1029,6 +1050,455 @@ export const SeedAPI = {
 }
 
 /* ------------------------------------------------------- notifications */
+/* ------------------------------------------------------------------ visits */
+/** Confession appointment windows and requests for the churches' fathers. */
+export const VisitFatherAPI = {
+  list: async () => ((await api.get('/visit-fathers')) || []).map(toVisitFather),
+}
+
+export const VisitSlotAPI = {
+  list: async ({ fatherId, dateFrom, dateTo } = {}) =>
+    (
+      await api.get('/visit-slots', {
+        father_id: fatherId,
+        date_from: dateFrom,
+        date_to: dateTo,
+      })
+    ).map(toVisitSlot),
+  available: async ({ fatherId, date } = {}) =>
+    ((await api.get('/visit-slots/available', { father_id: fatherId, date })) || []).map(
+      (row) => ({ timeFrom: row.time_from, timeTo: row.time_to }),
+    ),
+  create: async ({ fatherAssignmentId, date, timeFrom, timeTo }) =>
+    toVisitSlot(
+      await api.post('/visit-slots', {
+        father_id: fatherAssignmentId,
+        date,
+        time_from: timeFrom,
+        time_to: timeTo,
+      }),
+    ),
+  update: async (slotId, { date, timeFrom, timeTo }) =>
+    toVisitSlot(
+      await api.patch(`/visit-slots/${slotId}`, {
+        date,
+        time_from: timeFrom,
+        time_to: timeTo,
+      }),
+    ),
+  remove: (slotId) => api.del(`/visit-slots/${slotId}`),
+}
+
+export const VisitReqAPI = {
+  list: async ({ status, fatherId, personId, dateFrom, dateTo, mine } = {}) =>
+    (
+      await api.get('/visit-requests', {
+        status,
+        father_id: fatherId,
+        person_id: personId,
+        date_from: dateFrom,
+        date_to: dateTo,
+        mine,
+      })
+    ).map(toVisitRequest),
+  get: async (requestId) => toVisitRequest(await api.get(`/visit-requests/${requestId}`)),
+  create: async ({ fatherAssignmentId, personId, visitDate, visitTime, minutes }) =>
+    toVisitRequest(
+      await api.post('/visit-requests', {
+        father_id: fatherAssignmentId,
+        person_id: personId,
+        visit_date: visitDate,
+        visit_time: visitTime,
+        minutes,
+      }),
+    ),
+  approve: async (requestId, changes = {}) =>
+    toVisitRequest(
+      await api.post(`/visit-requests/${requestId}/approve`, {
+        ...(changes.visitDate ? { visit_date: changes.visitDate } : {}),
+        ...(changes.visitTime ? { visit_time: changes.visitTime } : {}),
+        ...(changes.minutes ? { minutes: changes.minutes } : {}),
+      }),
+    ),
+  reject: async (requestId, reason = '') =>
+    toVisitRequest(
+      await api.post(`/visit-requests/${requestId}/reject`, reason ? { reason } : {}),
+    ),
+  cancel: async (requestId) =>
+    toVisitRequest(await api.post(`/visit-requests/${requestId}/cancel`)),
+}
+
+export const VisitAPI = {
+  list: async ({ personId, fatherId, dateFrom, dateTo } = {}) =>
+    (
+      await api.get('/visits', {
+        person_id: personId,
+        father_id: fatherId,
+        date_from: dateFrom,
+        date_to: dateTo,
+      })
+    ).map(toVisit),
+  create: async ({ personId, visitDate, note, nextVisitDate, requestId }) =>
+    toVisit(
+      await api.post('/visits', {
+        person_id: personId,
+        visit_date: visitDate,
+        ...(note ? { note } : {}),
+        ...(nextVisitDate ? { next_visit_date: nextVisitDate } : {}),
+        ...(requestId ? { request_id: requestId } : {}),
+      }),
+    ),
+  update: async (visitId, { visitDate, note, nextVisitDate }) =>
+    toVisit(
+      await api.patch(`/visits/${visitId}`, {
+        ...(visitDate ? { visit_date: visitDate } : {}),
+        ...(note !== undefined ? { note } : {}),
+        ...(nextVisitDate !== undefined ? { next_visit_date: nextVisitDate || null } : {}),
+      }),
+    ),
+  remove: (visitId) => api.del(`/visits/${visitId}`),
+  overview: async ({ status, classId, days = 60 } = {}) =>
+    (
+      await api.get('/visits/overview', { status, class_id: classId, days })
+    ).map(toVisitOverview),
+}
+
+/* --------------------------------------------------------------- inventory */
+/** Teaching aids: categories, stock, requests, issues, returns, movements. */
+export const InvCategoryAPI = {
+  list: async () => ((await api.get('/inventory/categories')) || []).map(toInvCategory),
+  create: async (name) => toInvCategory(await api.post('/inventory/categories', { name })),
+  update: async (categoryId, name) =>
+    toInvCategory(await api.patch(`/inventory/categories/${categoryId}`, { name })),
+  remove: (categoryId) => api.del(`/inventory/categories/${categoryId}`),
+}
+
+export const InvItemAPI = {
+  list: async ({ q, categoryId, returnable, lowStock, availableOnly } = {}) =>
+    (
+      await api.get('/inventory/items', {
+        q,
+        category_id: categoryId,
+        returnable,
+        low_stock: lowStock,
+        available_only: availableOnly,
+      })
+    ).map(toInvItem),
+  get: async (itemId) => toInvItem(await api.get(`/inventory/items/${itemId}`)),
+  create: async (body) =>
+    toInvItem(
+      await api.post('/inventory/items', {
+        name: body.name,
+        category_id: body.categoryId ?? null,
+        unit: body.unit || 'قطعة',
+        is_returnable: body.isReturnable !== false,
+        low_stock_threshold: body.lowStockThreshold ?? null,
+        location: body.location || null,
+        description: body.description || null,
+        initial_qty: body.initialQty ?? 0,
+      }),
+    ),
+  update: async (itemId, body) =>
+    toInvItem(
+      await api.patch(`/inventory/items/${itemId}`, {
+        ...(body.name !== undefined ? { name: body.name } : {}),
+        ...(body.categoryId !== undefined ? { category_id: body.categoryId || null } : {}),
+        ...(body.unit !== undefined ? { unit: body.unit } : {}),
+        ...(body.isReturnable !== undefined ? { is_returnable: body.isReturnable } : {}),
+        ...(body.lowStockThreshold !== undefined
+          ? { low_stock_threshold: body.lowStockThreshold ?? null }
+          : {}),
+        ...(body.location !== undefined ? { location: body.location || null } : {}),
+        ...(body.description !== undefined
+          ? { description: body.description || null }
+          : {}),
+      }),
+    ),
+  remove: (itemId) => api.del(`/inventory/items/${itemId}`),
+  stockIn: async ({ note, lines }) =>
+    (
+      await api.post('/inventory/stock-in', {
+        ...(note ? { note } : {}),
+        lines: lines.map((line) => ({ item_id: line.itemId, qty: line.qty })),
+      })
+    ).map(toInvMovement),
+  adjust: async (itemId, { newQty, reason }) =>
+    toInvMovement(
+      await api.post(`/inventory/items/${itemId}/adjust`, {
+        new_qty: newQty,
+        reason,
+      }),
+    ),
+  writeOff: async (itemId, { qty, reason }) =>
+    toInvMovement(
+      await api.post(`/inventory/items/${itemId}/write-off`, { qty, reason }),
+    ),
+}
+
+export const InvRequestAPI = {
+  list: async ({ status, mine, dateFrom, dateTo } = {}) =>
+    (
+      await api.get('/inventory/requests', {
+        status,
+        mine,
+        date_from: dateFrom,
+        date_to: dateTo,
+      })
+    ).map(toInvRequest),
+  get: async (requestId) => toInvRequest(await api.get(`/inventory/requests/${requestId}`)),
+  create: async ({ neededDate, classId, purpose, lines }) =>
+    toInvRequest(
+      await api.post('/inventory/requests', {
+        ...(neededDate ? { needed_date: neededDate } : {}),
+        ...(classId ? { class_id: Number(classId) } : {}),
+        ...(purpose ? { purpose } : {}),
+        lines: lines.map((line) => ({ item_id: line.itemId, qty: line.qty })),
+      }),
+    ),
+  approve: async (requestId, lines) =>
+    toInvRequest(
+      await api.post(
+        `/inventory/requests/${requestId}/approve`,
+        lines ? { lines: lines.map((l) => ({ line_id: l.lineId, qty_approved: l.qtyApproved })) } : {},
+      ),
+    ),
+  reject: async (requestId, reason = '') =>
+    toInvRequest(
+      await api.post(`/inventory/requests/${requestId}/reject`, reason ? { reason } : {}),
+    ),
+  cancel: async (requestId) =>
+    toInvRequest(await api.post(`/inventory/requests/${requestId}/cancel`)),
+  close: async (requestId) =>
+    toInvRequest(await api.post(`/inventory/requests/${requestId}/close`)),
+}
+
+export const InvIssueAPI = {
+  list: async ({ personId, requestId, dateFrom, dateTo } = {}) =>
+    (
+      await api.get('/inventory/issues', {
+        person_id: personId,
+        request_id: requestId,
+        date_from: dateFrom,
+        date_to: dateTo,
+      })
+    ).map(toInvIssue),
+  get: async (issueId) => toInvIssue(await api.get(`/inventory/issues/${issueId}`)),
+  create: async (body) =>
+    toInvIssue(
+      await api.post('/inventory/issues', {
+        issued_to_person_id: Number(body.issuedToPersonId),
+        ...(body.requestId ? { request_id: body.requestId } : {}),
+        ...(body.expectedReturnDate ? { expected_return_date: body.expectedReturnDate } : {}),
+        ...(body.note ? { note: body.note } : {}),
+        lines: body.lines.map((line) => ({
+          item_id: line.itemId,
+          qty: line.qty,
+          is_returnable: line.isReturnable !== false,
+          ...(line.requestLineId ? { request_line_id: line.requestLineId } : {}),
+        })),
+      }),
+    ),
+  returnLines: async (issueId, { returnedByPersonId, lines }) =>
+    toInvIssue(
+      await api.post(`/inventory/issues/${issueId}/return`, {
+        ...(returnedByPersonId
+          ? { returned_by_person_id: Number(returnedByPersonId) }
+          : {}),
+        lines: lines.map((line) => ({
+          issue_line_id: line.issueLineId,
+          qty_returned: line.qtyReturned,
+          qty_lost: line.qtyLost,
+          ...(line.note ? { note: line.note } : {}),
+        })),
+      }),
+    ),
+  void: async (issueId, reason) =>
+    toInvIssue(await api.post(`/inventory/issues/${issueId}/void`, { reason })),
+}
+
+export const InventoryAPI = {
+  outstanding: async ({ personId, itemId, overdue, mine } = {}) =>
+    (
+      await api.get('/inventory/outstanding', {
+        person_id: personId,
+        item_id: itemId,
+        overdue,
+        mine,
+      })
+    ).map(toInvOutstanding),
+  summary: async () => toInvSummary(await api.get('/inventory/summary')),
+  movements: async ({ itemId, type, personId, dateFrom, dateTo } = {}) =>
+    (
+      await api.get('/inventory/movements', {
+        item_id: itemId,
+        type,
+        person_id: personId,
+        date_from: dateFrom,
+        date_to: dateTo,
+      })
+    ).map(toInvMovement),
+}
+
+/* ---------------------------------------------------------------- lessons */
+/**
+ * The class-plan module. `teacher_id` on the wire is a servant *assignment* id
+ * (the same convention as the rest of the app); this block is the only place
+ * that knows it.
+ */
+export const LessonTypeAPI = {
+  list: async () => toLessonTypes(await api.get('/lesson-types')),
+}
+
+export const LessonAPI = {
+  list: async ({ kind, q, isActive, classId, dateFrom, dateTo } = {}) =>
+    (
+      await api.get('/lessons', {
+        kind,
+        q,
+        is_active: isActive,
+        class_id: classId,
+        date_from: dateFrom,
+        date_to: dateTo,
+      })
+    ).map(toLesson),
+  get: async (lessonId) => toLesson(await api.get(`/lessons/${lessonId}`)),
+  create: async (body) =>
+    toLesson(
+      await api.post('/lessons', {
+        kind: body.kind,
+        type: body.type,
+        address: body.address,
+        ...(body.description ? { description: body.description } : {}),
+        ...(body.reference ? { reference: body.reference } : {}),
+        ...(body.minutes !== undefined && body.minutes !== null && body.minutes !== ''
+          ? { minutes: Number(body.minutes) }
+          : {}),
+        ...(body.sortOrder !== undefined && body.sortOrder !== null
+          ? { sort_order: Number(body.sortOrder) }
+          : {}),
+        ...(body.weekday !== undefined && body.weekday !== null
+          ? { weekday: Number(body.weekday) }
+          : {}),
+        ...(body.teacherIds?.length
+          ? { teacher_ids: body.teacherIds.map(Number) }
+          : {}),
+        assignments: (body.assignments || []).map((item) => ({
+          class_id: Number(item.classId),
+          date: item.date,
+          ...(item.minutes !== undefined && item.minutes !== null && item.minutes !== ''
+            ? { minutes: Number(item.minutes) }
+            : {}),
+        })),
+      }),
+    ),
+  update: async (lessonId, body) =>
+    toLesson(
+      await api.patch(`/lessons/${lessonId}`, {
+        ...(body.type !== undefined ? { type: body.type } : {}),
+        ...(body.address !== undefined ? { address: body.address } : {}),
+        ...(body.description !== undefined
+          ? { description: body.description || null }
+          : {}),
+        ...(body.reference !== undefined ? { reference: body.reference || null } : {}),
+        ...(body.minutes !== undefined
+          ? { minutes: body.minutes === '' || body.minutes === null ? null : Number(body.minutes) }
+          : {}),
+        ...(body.sortOrder !== undefined && body.sortOrder !== null
+          ? { sort_order: Number(body.sortOrder) }
+          : {}),
+        ...(body.weekday !== undefined && body.weekday !== null
+          ? { weekday: Number(body.weekday) }
+          : {}),
+        ...(body.isActive !== undefined ? { is_active: Boolean(body.isActive) } : {}),
+      }),
+    ),
+  remove: (lessonId) => api.del(`/lessons/${lessonId}`),
+}
+
+export const LessonAssignAPI = {
+  /** Attach an existing lesson to more classes/dates. */
+  add: async (lessonId, items) =>
+    toAssignmentsAdded(
+      await api.post(`/lessons/${lessonId}/assignments`, {
+        items: (items || []).map((item) => ({
+          class_id: Number(item.classId),
+          date: item.date,
+          ...(item.minutes !== undefined && item.minutes !== null && item.minutes !== ''
+            ? { minutes: Number(item.minutes) }
+            : {}),
+        })),
+      }),
+    ),
+  update: async (assignId, body) =>
+    toLessonAssign(
+      await api.patch(`/lesson-assigns/${assignId}`, {
+        ...(body.date !== undefined ? { date: body.date } : {}),
+        ...(body.minutes !== undefined
+          ? { minutes: body.minutes === '' || body.minutes === null ? null : Number(body.minutes) }
+          : {}),
+        ...(body.sortOrder !== undefined && body.sortOrder !== null
+          ? { sort_order: Number(body.sortOrder) }
+          : {}),
+        ...(body.isSkipped !== undefined ? { is_skipped: Boolean(body.isSkipped) } : {}),
+      }),
+    ),
+  remove: (assignId, force = false) =>
+    api.del(`/lesson-assigns/${assignId}${force ? '?force=true' : ''}`),
+  /** Replace the whole servant set of one assignment. */
+  replaceMissions: async (assignId, teacherAssignmentIds) =>
+    (
+      await api.put(`/lesson-assigns/${assignId}/missions`, {
+        teacher_ids: (teacherAssignmentIds || []).map(Number),
+      })
+    ).map(toMission),
+}
+
+export const PlanAPI = {
+  list: async ({ classId, dateFrom, dateTo } = {}) =>
+    (
+      await api.get('/plan', {
+        class_id: classId,
+        date_from: dateFrom,
+        date_to: dateTo,
+      })
+    ).map(toPlanItem),
+  reorder: async ({ classId, date, orderedIds }) =>
+    (
+      await api.post('/plan/reorder', {
+        class_id: Number(classId),
+        date,
+        ordered_ids: (orderedIds || []).map(Number),
+      })
+    ).map(toPlanItem),
+  overview: async ({ dateFrom, dateTo } = {}) =>
+    (
+      await api.get('/plan/overview', {
+        date_from: dateFrom,
+        date_to: dateTo,
+      })
+    ).map(toPlanOverview),
+}
+
+export const MissionAPI = {
+  mine: async ({ dateFrom, dateTo } = {}) =>
+    (
+      await api.get('/missions/mine', {
+        date_from: dateFrom,
+        date_to: dateTo,
+      })
+    ).map(toMyMission),
+  list: async ({ assignId, teacherAssignmentId, classId, dateFrom, dateTo } = {}) =>
+    (
+      await api.get('/missions', {
+        assign_id: assignId,
+        teacher_id: teacherAssignmentId,
+        class_id: classId,
+        date_from: dateFrom,
+        date_to: dateTo,
+      })
+    ).map(toMissionRow),
+}
+
 export const NotificationAPI = {
   vapidKey: () => api.get('/notifications/vapid-key'),
   subscribe: (body) => api.put('/notifications/subscription', body),

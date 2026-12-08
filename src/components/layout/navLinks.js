@@ -46,6 +46,13 @@ export function rootLinks({ user, isBoy, can, classes = [], role }) {
     links.push({ to: '/birthdays', icon: 'gift', label: 'أعياد الميلاد' })
   }
 
+  if (can.bookVisit(user)) {
+    links.push({ to: '/visits', icon: 'calendar', label: 'الاعتراف' })
+  }
+  if (can.seeInventory(user)) {
+    links.push({ to: '/inventory', icon: 'grid', label: 'وسائل الإيضاح' })
+  }
+
   if (can.seeBoysDashboard(user)) {
     links.push({ to: '/dashboard/boys', icon: 'chart', label: 'أداء الأولاد' })
   }

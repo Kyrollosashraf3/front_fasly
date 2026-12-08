@@ -31,6 +31,8 @@ export const ROLE_IDS = {
   general_admin: 4,
   abona: 5,
   super_admin: 6,
+  assistant: 7,
+  inventory_assistant: 8,
 }
 
 
@@ -290,6 +292,342 @@ export function toGroupBoard(raw) {
     groups: (raw.groups || []).map(toGroup),
     unassigned: (raw.unassigned || []).map(toGroupBoy),
     unassignedCount: raw.unassigned_count ?? (raw.unassigned || []).length,
+  }
+}
+
+/* ---------------------------------------------------------------- visits */
+/** `/visit-fathers` row -> the father card/option the screen uses. */
+export function toVisitFather(raw) {
+  if (!raw) return null
+  return {
+    fatherAssignmentId: raw.father_id,
+    fatherName: raw.father_name ?? '',
+  }
+}
+
+/** Appointment window -> canonical slot row. */
+export function toVisitSlot(raw = {}) {
+  return {
+    id: raw.id,
+    fatherAssignmentId: raw.father_id,
+    fatherName: raw.father_name ?? '',
+    date: raw.date,
+    timeFrom: raw.time_from,
+    timeTo: raw.time_to,
+  }
+}
+
+export function toVisitRequest(raw = {}) {
+  return {
+    id: raw.id,
+    fatherAssignmentId: raw.father_id,
+    fatherName: raw.father_name ?? '',
+    personId: raw.person_id,
+    personName: raw.person_name ?? '',
+    requestedBy: raw.requested_by,
+    requestedByName: raw.requested_by_name ?? '',
+    visitDate: raw.visit_date,
+    visitTime: raw.visit_time,
+    minutes: raw.minutes ?? 20,
+    status: raw.status,
+    origVisitDate: raw.orig_visit_date ?? null,
+    origVisitTime: raw.orig_visit_time ?? null,
+    rejectReason: raw.reject_reason ?? '',
+    requestedAt: raw.requested_at,
+    respondedAt: raw.responded_at ?? null,
+    respondedByName: raw.responded_by_name ?? '',
+  }
+}
+
+/**
+ * A confession record. `note` is a privacy field: it only exists when the
+ * backend chose to send it, so a missing key stays `undefined` (never "").
+ */
+export function toVisit(raw = {}) {
+  const row = {
+    id: raw.id,
+    fatherAssignmentId: raw.father_id,
+    fatherName: raw.father_name ?? '',
+    personId: raw.person_id,
+    personName: raw.person_name ?? '',
+    visitDate: raw.visit_date,
+    nextVisitDate: raw.next_visit_date ?? null,
+    requestId: raw.request_id ?? null,
+  }
+  if (Object.prototype.hasOwnProperty.call(raw, 'note')) row.note = raw.note ?? ''
+  return row
+}
+
+export function toVisitOverview(raw = {}) {
+  return {
+    personId: raw.person_id,
+    name: raw.name ?? '',
+    classId: raw.class_id ?? null,
+    lastVisitDate: raw.last_visit_date ?? null,
+    lastFatherName: raw.last_father_name ?? '',
+    nextVisitDate: raw.next_visit_date ?? null,
+    daysSinceLast: raw.days_since_last ?? null,
+    status: raw.status,
+    hasUpcomingRequest: Boolean(raw.has_upcoming_request),
+  }
+}
+
+/* ------------------------------------------------------------- inventory */
+export function toInvCategory(raw = {}) {
+  return { id: raw.id, name: raw.name ?? '' }
+}
+
+export function toInvItem(raw = {}) {
+  return {
+    id: raw.id,
+    name: raw.name ?? '',
+    categoryId: raw.category_id ?? null,
+    categoryName: raw.category_name ?? '',
+    unit: raw.unit ?? '',
+    isReturnable: Boolean(raw.is_returnable),
+    lowStockThreshold: raw.low_stock_threshold ?? null,
+    location: raw.location ?? '',
+    description: raw.description ?? '',
+    qtyOnHand: raw.qty_on_hand ?? 0,
+    reserved: raw.reserved ?? 0,
+    available: raw.available ?? 0,
+    isLow: Boolean(raw.is_low),
+    isActive: raw.is_active !== false,
+  }
+}
+
+export function toInvMovement(raw = {}) {
+  return {
+    id: raw.id,
+    itemId: raw.item_id,
+    itemName: raw.item_name ?? '',
+    type: raw.type,
+    qty: raw.qty ?? 0,
+    personName: raw.person_name ?? '',
+    note: raw.note ?? '',
+    createdByName: raw.created_by_name ?? '',
+    createdAt: raw.created_at,
+    issueId: raw.issue_id ?? null,
+  }
+}
+
+/** A request line — the wire id is `id`, the screen calls it lineId. */
+export function toInvRequestLine(raw = {}) {
+  return {
+    lineId: raw.id,
+    itemId: raw.item_id,
+    itemName: raw.item_name ?? '',
+    unit: raw.unit ?? '',
+    qtyRequested: raw.qty_requested ?? 0,
+    qtyApproved: raw.qty_approved ?? null,
+    qtyIssued: raw.qty_issued ?? 0,
+    note: raw.note ?? '',
+  }
+}
+
+export function toInvRequest(raw = {}) {
+  return {
+    id: raw.id,
+    requestedBy: raw.requested_by,
+    requestedByName: raw.requested_by_name ?? '',
+    classId: raw.class_id ?? null,
+    className: raw.class_name ?? '',
+    neededDate: raw.needed_date ?? null,
+    purpose: raw.purpose ?? '',
+    status: raw.status,
+    rejectReason: raw.reject_reason ?? '',
+    requestedAt: raw.requested_at,
+    decidedAt: raw.decided_at ?? null,
+    decidedByName: raw.decided_by_name ?? '',
+    lines: (raw.lines || []).map(toInvRequestLine),
+  }
+}
+
+export function toInvIssueLine(raw = {}) {
+  return {
+    lineId: raw.id,
+    itemId: raw.item_id,
+    itemName: raw.item_name ?? '',
+    unit: raw.unit ?? '',
+    qty: raw.qty ?? 0,
+    isReturnable: Boolean(raw.is_returnable),
+    qtyReturned: raw.qty_returned ?? 0,
+    qtyLost: raw.qty_lost ?? 0,
+    remaining: raw.remaining ?? 0,
+  }
+}
+
+export function toInvIssue(raw = {}) {
+  return {
+    id: raw.id,
+    issuedToPersonId: raw.issued_to_person_id,
+    personName: raw.person_name ?? '',
+    issuedByName: raw.issued_by_name ?? '',
+    issuedAt: raw.issued_at,
+    requestId: raw.request_id ?? null,
+    expectedReturnDate: raw.expected_return_date ?? null,
+    note: raw.note ?? '',
+    voidedAt: raw.voided_at ?? null,
+    voidedByName: raw.voided_by_name ?? '',
+    voidReason: raw.void_reason ?? '',
+    lines: (raw.lines || []).map(toInvIssueLine),
+  }
+}
+
+export function toInvOutstanding(raw = {}) {
+  return {
+    issueId: raw.issue_id,
+    issuedAt: raw.issued_at,
+    personId: raw.person_id,
+    personName: raw.person_name ?? '',
+    itemId: raw.item_id,
+    itemName: raw.item_name ?? '',
+    unit: raw.unit ?? '',
+    qty: raw.qty ?? 0,
+    qtyReturned: raw.qty_returned ?? 0,
+    qtyLost: raw.qty_lost ?? 0,
+    remaining: raw.remaining ?? 0,
+    expectedReturnDate: raw.expected_return_date ?? null,
+    isOverdue: Boolean(raw.is_overdue),
+    daysOut: raw.days_out ?? 0,
+  }
+}
+
+export function toInvSummary(raw = {}) {
+  return {
+    itemsCount: raw.items_count ?? 0,
+    lowStockCount: raw.low_stock_count ?? 0,
+    pendingRequests: raw.pending_requests ?? 0,
+    approvedWaitingIssue: raw.approved_waiting_issue ?? 0,
+    outstandingLines: raw.outstanding_lines ?? 0,
+    overdueLines: raw.overdue_lines ?? 0,
+  }
+}
+
+/* --------------------------------------------------------------- lessons */
+/** `/lesson-types` -> picker lists (defaults + everything already used). */
+export function toLessonTypes(raw = {}) {
+  return {
+    defaults: raw.defaults || [],
+    used: raw.used || [],
+  }
+}
+
+/** One distribution of a lesson in a class/day. */
+export function toLessonAssign(raw = {}) {
+  return {
+    id: raw.id,
+    classId: raw.class_id ?? null,
+    className: raw.class_name ?? '',
+    date: raw.date,
+    minutes: raw.minutes ?? null,
+    sortOrder: raw.sort_order ?? 0,
+    isSkipped: Boolean(raw.is_skipped),
+  }
+}
+
+/** A lesson row from the library, with its assignments. */
+export function toLesson(raw = {}) {
+  return {
+    id: raw.id,
+    churchId: raw.church_id ?? null,
+    kind: raw.kind,
+    type: raw.type ?? '',
+    address: raw.address ?? '',
+    description: raw.description ?? '',
+    reference: raw.reference ?? '',
+    minutes: raw.minutes ?? null,
+    sortOrder: raw.sort_order ?? 0,
+    weekday: raw.weekday ?? null,
+    isActive: raw.is_active !== false,
+    createdBy: raw.created_by ?? null,
+    createdByName: raw.created_by_name ?? '',
+    createdAt: raw.created_at ?? null,
+    updatedAt: raw.updated_at ?? null,
+    assignments: (raw.assignments || []).map(toLessonAssign),
+  }
+}
+
+/** A servant responsible for one assignment (`teacher_id` is an assignment id). */
+export function toMission(raw = {}) {
+  return {
+    id: raw.id,
+    teacherAssignmentId: raw.teacher_id ?? null,
+    teacherName: raw.teacher_name ?? '',
+  }
+}
+
+/** One row of the class plan. */
+export function toPlanItem(raw = {}) {
+  return {
+    assignId: raw.assign_id,
+    lessonId: raw.lesson_id,
+    kind: raw.kind,
+    type: raw.type ?? '',
+    address: raw.address ?? '',
+    description: raw.description ?? '',
+    reference: raw.reference ?? '',
+    date: raw.date,
+    minutes: raw.minutes ?? null,
+    sortOrder: raw.sort_order ?? 0,
+    isSkipped: Boolean(raw.is_skipped),
+    isActive: raw.is_active !== false,
+    missions: (raw.missions || []).map(toMission),
+    needsServants: Boolean(raw.needs_servants),
+    createdByName: raw.created_by_name ?? '',
+  }
+}
+
+/** `GET /plan/overview` row. */
+export function toPlanOverview(raw = {}) {
+  return {
+    classId: raw.class_id,
+    className: raw.class_name ?? '',
+    segments: raw.segments ?? 0,
+    withoutServants: raw.without_servants ?? 0,
+  }
+}
+
+/** `GET /missions/mine` row — one servant's own task. */
+export function toMyMission(raw = {}) {
+  return {
+    missionId: raw.mission_id,
+    assignId: raw.assign_id,
+    date: raw.date,
+    classId: raw.class_id,
+    className: raw.class_name ?? '',
+    kind: raw.kind,
+    type: raw.type ?? '',
+    address: raw.address ?? '',
+    minutes: raw.minutes ?? null,
+    coServants: raw.co_servants || [],
+  }
+}
+
+/** `GET /missions` row (the amins' list). */
+export function toMissionRow(raw = {}) {
+  return {
+    id: raw.id,
+    assignId: raw.assign_id,
+    teacherAssignmentId: raw.teacher_id ?? null,
+    teacherName: raw.teacher_name ?? '',
+    classId: raw.class_id,
+    className: raw.class_name ?? '',
+    date: raw.date,
+    kind: raw.kind,
+    type: raw.type ?? '',
+    address: raw.address ?? '',
+  }
+}
+
+/** `POST /lessons/{id}/assignments` -> { created, skipped }. */
+export function toAssignmentsAdded(raw = {}) {
+  return {
+    created: (raw.created || []).map(toLessonAssign),
+    skipped: (raw.skipped || []).map((row) => ({
+      classId: row.class_id ?? null,
+      date: row.date,
+    })),
   }
 }
 
