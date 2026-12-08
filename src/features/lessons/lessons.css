@@ -443,3 +443,46 @@
   margin-inline-end: var(--sp-2);
   font-weight: var(--weight-bold);
 }
+
+/* ---------------------------------------------------- plan as a table */
+.lessons-datepick {
+  max-width: 165px;
+}
+
+.lessons-rowtitle__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  font-weight: var(--weight-bold);
+  color: var(--navy);
+}
+
+.lessons-rowtitle .is-struck {
+  text-decoration: line-through;
+  color: var(--text-secondary);
+}
+
+.lessons-rowtitle__sub {
+  margin-top: 2px;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.lessons-servants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.lessons-rowactions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.lessons-arrow {
+  font-size: 14px;
+  line-height: 1;
+}

@@ -25,7 +25,7 @@ export function peopleLabel(user, role) {
  * that class's title — he starts on the class itself instead. A super admin and
  * a stage amin both see several classes, so they get the picker.
  */
-export function rootLinks({ user, isBoy, can, classes = [], role }) {
+export function rootLinks({ user, isBoy, can, role }) {
   const links = []
   const key = role || roleOf(user)
   // The secretary and the teaching-aids keeper get their own short menu: the
@@ -36,9 +36,9 @@ export function rootLinks({ user, isBoy, can, classes = [], role }) {
   // modules are his overview, never his management screens.
   const abona = key === ROLES.ABONA
 
-  if (classes.length > 1) {
-    links.push({ to: '/', icon: 'home', label: 'الرئيسية', end: true })
-  }
+  // الرئيسية تحت كل الحسابات: حتى صاحب الفصل الواحد بيرجع للصفحة اللي فيها
+  // وحداته، مش للسوبر أدمن بس.
+  links.push({ to: '/', icon: 'home', label: 'الرئيسية', end: true })
 
   if (!isBoy && !focused) {
     links.push({ to: '/people', icon: 'groups', label: peopleLabel(user, role) })

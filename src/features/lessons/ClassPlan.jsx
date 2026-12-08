@@ -2,16 +2,18 @@ import { useMemo, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { Badge } from '../../components/ui/Badge'
-import { Button } from '../../components/ui/Button'
+import { Button, IconButton } from '../../components/ui/Button'
 import { ClassFilter } from '../../components/ui/ClassFilter'
+import { Input } from '../../components/ui/Field'
+import { Icon } from '../../components/ui/Icon'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
+import { Table } from '../../components/ui/Table'
 import { Toolbar, ToolbarSpacer } from '../../components/ui/Toolbar'
 import {
   addDaysISO,
   formatDate,
-  formatDayShort,
   formatMinutes,
-  weekStartISO,
+  nextFridayISO,
 } from '../../lib/format'
 import { LessonExcelAPI } from '../../lib/endpoints'
 import {
@@ -30,17 +32,16 @@ const KIND_META = {
 }
 
 /**
- * ClassPlan — one class, one week (Saturday → Friday).
+ * ClassPlan — one class, one day (the date filter opens on the next Friday).
  *
- * The backend generates the constant lessons for the week, so this screen only
- * reads and edits: servants, date/duration, skip, order, one-off lessons.
+ * The backend generates the constant lessons for the day, so this screen only
+ * reads and edits: servants, date/duration, skip, order, one-off lessons. The
+ * day's rows are a table, not cards.
  */
 export default function ClassPlan({
   classId,
   onClassChange,
-  weekStart,
   dateFrom,
-  dateTo,
   onWeekChange,
   plan,
   onChanged,
@@ -64,6 +65,8 @@ export default function ClassPlan({
     }
   }
 
+  // Rows stay grouped by day: the filter is one day, but a wider range the
+  // backend may return still lists in order.
   const days = useMemo(() => {
     const map = new Map()
     for (const item of plan.data || []) {
@@ -73,6 +76,14 @@ export default function ClassPlan({
     }
     return [...map.entries()].sort((a, b) => String(a[0]).localeCompare(String(b[0])))
   }, [plan.data])
+
+  const rows = useMemo(
+    () =>
+      days.flatMap(([, items]) =>
+        items.map((item, index) => ({ ...item, position: index + 1 })),
+      ),
+    [days],
+  )
 
   const move = async (item, direction) => {
     const list = (days.find(([date]) => date === item.date)?.[1] || []).map(
@@ -86,6 +97,16 @@ export default function ClassPlan({
     try {
       await reorder({ classId, date: item.date, orderedIds: next })
       toast.success('اتغيّر الترتيب.')
+      onChanged?.()
+    } catch (err) {
+      toast.error(err)
+    }
+  }
+
+  const toggleSkip = async (item) => {
+    try {
+      await update(item.assignId, { isSkipped: !item.isSkipped })
+      toast.success(item.isSkipped ? 'رجعت الفقرة.' : 'اتخطّت الفقرة.')
       onChanged?.()
     } catch (err) {
       toast.error(err)
@@ -122,29 +143,33 @@ export default function ClassPlan({
         )}
         <ToolbarSpacer />
         <div className="lessons-weeknav">
+          <Input
+            type="date"
+            value={dateFrom}
+            onChange={(event) => event.target.value && onWeekChange(event.target.value)}
+            aria-label="تاريخ الخطة"
+            className="lessons-datepick"
+          />
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => onWeekChange(addDaysISO(weekStart, -7))}
+            onClick={() => onWeekChange(addDaysISO(dateFrom, -1))}
           >
             ← السابق
           </Button>
-          <span className="lessons-weeklabel" dir="ltr">
-            {formatDayShort(dateFrom)} – {formatDayShort(dateTo)}
-          </span>
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => onWeekChange(addDaysISO(weekStart, 7))}
+            onClick={() => onWeekChange(addDaysISO(dateFrom, 1))}
           >
             التالي →
           </Button>
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => onWeekChange(weekStartISO())}
+            onClick={() => onWeekChange(nextFridayISO())}
           >
-            الأسبوع ده
+            الجمعة الجاية
           </Button>
         </div>
         {writePlan && (
@@ -178,17 +203,17 @@ export default function ClassPlan({
       </Toolbar>
 
       {plan.loading && !plan.data ? (
-        <SkeletonRows rows={4} cols={4} />
+        <SkeletonRows rows={6} cols={5} />
       ) : plan.error ? (
         <ErrorState error={plan.error} onRetry={plan.refetch} />
-      ) : days.length === 0 ? (
+      ) : rows.length === 0 ? (
         <EmptyState
           icon="calendar"
-          title="مفيش فقرات للأسبوع ده"
+          title="مفيش فقرات لليوم ده"
           message={
             writePlan
-              ? 'ضيف فقرة إضافية، أو انتظر أمين المرحلة يوزّع الفقرات.'
-              : 'لسه مفيش فقرات متوزعة على الفصل ده في الأسبوع ده.'
+              ? 'ضيف فقرة إضافية، أو غيّر اليوم، أو انتظر أمين المرحلة يوزّع الفقرات.'
+              : 'لسه مفيش فقرات متوزعة على الفصل ده في اليوم ده.'
           }
           action={
             writePlan ? (
@@ -203,135 +228,149 @@ export default function ClassPlan({
           }
         />
       ) : (
-        days.map(([date, items]) => (
-          <section className="lessons-day" key={date}>
-            <h3 className="lessons-day__title">
-              <span dir="ltr">{formatDate(date)}</span>
-            </h3>
-            <div className="lessons-cards">
-              {items.map((item) => {
-                const meta = KIND_META[item.kind] || KIND_META.dynamic
-                return (
-                  <article
-                    key={item.assignId}
-                    className={[
-                      'lessons-card',
-                      `lesson-kind-${item.kind}`,
-                      item.isSkipped ? 'is-skipped' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                  >
-                    <div className="lessons-card__head">
-                      <div className="lessons-card__main">
-                        <div className="lessons-card__badges">
-                          <Badge kind={meta.badge}>{meta.label}</Badge>
-                          {item.isSkipped && <Badge kind="neutral">متخطاة</Badge>}
-                          {item.kind === 'constant' && !item.isActive && (
-                            <Badge kind="red">متوقفة</Badge>
+        <>
+          <p className="lessons-hint">
+            خطة <span dir="ltr">{formatDate(dateFrom)}</span> —{' '}
+            <span dir="ltr">{rows.length}</span> فقرة.
+          </p>
+          <Table
+            stackOnMobile
+            rows={rows}
+            rowKey={(row) => row.assignId}
+            columns={[
+              {
+                key: 'position',
+                label: '#',
+                mobile: '#',
+                align: 'center',
+                sortable: false,
+                render: (row) => (
+                  <span dir="ltr" className="muted">
+                    {row.position}
+                  </span>
+                ),
+              },
+              {
+                key: 'address',
+                label: 'الفقرة',
+                mobile: 'الفقرة',
+                render: (row) => {
+                  const meta = KIND_META[row.kind] || KIND_META.dynamic
+                  return (
+                    <div className="lessons-rowtitle">
+                      <div className="lessons-rowtitle__main">
+                        <span className={row.isSkipped ? 'is-struck' : ''}>
+                          {row.address}
+                        </span>
+                        <Badge kind={meta.badge}>{meta.label}</Badge>
+                        {row.isSkipped && <Badge kind="neutral">متخطاة</Badge>}
+                        {row.kind === 'constant' && !row.isActive && (
+                          <Badge kind="red">متوقفة</Badge>
+                        )}
+                      </div>
+                      <div className="lessons-rowtitle__sub">
+                        {row.type}
+                        {row.description ? ` · ${row.description}` : ''}
+                      </div>
+                    </div>
+                  )
+                },
+              },
+              {
+                key: 'minutes',
+                label: 'المدة',
+                mobile: 'المدة',
+                align: 'center',
+                sortValue: (row) => row.minutes ?? 0,
+                render: (row) => formatMinutes(row.minutes),
+              },
+              {
+                key: 'servants',
+                label: 'الخدام',
+                mobile: 'الخدام',
+                sortable: false,
+                render: (row) =>
+                  row.missions.length > 0 ? (
+                    <span className="lessons-servants">
+                      {row.missions.map((mission) => (
+                        <span className="lessons-servant" key={mission.id}>
+                          {mission.teacherName || 'خادم'}
+                        </span>
+                      ))}
+                    </span>
+                  ) : row.isSkipped ? (
+                    <span className="muted small">متخطاة — مش محتاجة خادم.</span>
+                  ) : (
+                    <span className="lessons-warning">⚠ من غير خادم</span>
+                  ),
+              },
+              ...(writePlan
+                ? [
+                    {
+                      key: 'actions',
+                      label: '',
+                      sortable: false,
+                      align: 'end',
+                      render: (row) => (
+                        <span className="lessons-rowactions">
+                          <IconButton
+                            icon={<Icon name="servant" size={16} />}
+                            label="الخدام"
+                            onClick={() => setDialog({ type: 'servants', item: row })}
+                          />
+                          <IconButton
+                            icon={<Icon name="edit" size={16} />}
+                            label="تعديل"
+                            onClick={() => setDialog({ type: 'edit', item: row })}
+                          />
+                          <IconButton
+                            icon={
+                              <Icon
+                                name={row.isSkipped ? 'refresh' : 'close'}
+                                size={16}
+                              />
+                            }
+                            label={row.isSkipped ? 'رجّعها' : 'تخطي'}
+                            disabled={pending === 'update'}
+                            onClick={() =>
+                              row.isSkipped
+                                ? toggleSkip(row)
+                                : setDialog({ type: 'skip', item: row })
+                            }
+                          />
+                          {canDelete(row) && (
+                            <IconButton
+                              danger
+                              icon={<Icon name="trash" size={16} />}
+                              label="حذف"
+                              onClick={() => setDialog({ type: 'delete', item: row })}
+                            />
                           )}
-                        </div>
-                        <div className="lessons-card__title">{item.address}</div>
-                        <div className="lessons-card__sub">
-                          {item.type}
-                          {item.minutes ? ` · ${formatMinutes(item.minutes)}` : ''}
-                        </div>
-                        {item.description && (
-                          <div className="lessons-card__desc">{item.description}</div>
-                        )}
-                      </div>
-                      {writePlan && (
-                        <div className="lessons-card__order">
-                          <button
-                            type="button"
-                            aria-label="قدّم الفقرة"
-                            title="قدّم"
-                            disabled={pending === 'reorder'}
-                            onClick={() => move(item, -1)}
-                          >
-                            ↑
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="أخّر الفقرة"
-                            title="أخّر"
-                            disabled={pending === 'reorder'}
-                            onClick={() => move(item, 1)}
-                          >
-                            ↓
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="lessons-card__servants">
-                      {item.missions.length > 0 ? (
-                        item.missions.map((mission) => (
-                          <span className="lessons-servant" key={mission.id}>
-                            {mission.teacherName || 'خادم'}
-                          </span>
-                        ))
-                      ) : item.isSkipped ? (
-                        <span className="muted small">متخطاة — مش محتاجة خادم.</span>
-                      ) : (
-                        <span className="lessons-warning">⚠ من غير خادم</span>
-                      )}
-                    </div>
-
-                    {writePlan && (
-                      <div className="lessons-card__actions">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => setDialog({ type: 'servants', item })}
-                        >
-                          الخدام
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => setDialog({ type: 'edit', item })}
-                        >
-                          تعديل
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          loading={pending === 'update'}
-                          onClick={
-                            item.isSkipped
-                              ? async () => {
-                                  try {
-                                    await update(item.assignId, { isSkipped: false })
-                                    toast.success('رجعت الفقرة.')
-                                    onChanged?.()
-                                  } catch (err) {
-                                    toast.error(err)
-                                  }
-                                }
-                              : () => setDialog({ type: 'skip', item })
-                          }
-                        >
-                          {item.isSkipped ? 'رجّعها' : 'تخطي'}
-                        </Button>
-                        {canDelete(item) && (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            className="btn-text-danger"
-                            onClick={() => setDialog({ type: 'delete', item })}
-                          >
-                            حذف
-                          </Button>
-                        )}
-                      </div>
-                    )}
-                  </article>
-                )
-              })}
-            </div>
-          </section>
-        ))
+                          <IconButton
+                            icon={<span className="lessons-arrow">↑</span>}
+                            label="قدّم"
+                            disabled={pending === 'reorder' || row.position === 1}
+                            onClick={() => move(row, -1)}
+                          />
+                          <IconButton
+                            icon={<span className="lessons-arrow">↓</span>}
+                            label="أخّر"
+                            disabled={
+                              pending === 'reorder' ||
+                              row.position ===
+                                (days.find(([date]) => date === row.date)?.[1] || [])
+                                  .length
+                            }
+                            onClick={() => move(row, 1)}
+                          />
+                        </span>
+                      ),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        </>
       )}
 
       {dialog?.type === 'servants' && (

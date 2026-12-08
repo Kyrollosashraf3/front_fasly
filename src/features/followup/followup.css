@@ -100,6 +100,61 @@
   margin: 0;
 }
 
+/* أبونا يفتقد أي حد: قائمة اختيار الشخص من دليل الشعب */
+.followup-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: var(--sp-1);
+  background: var(--surface-sunken, var(--surface));
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+}
+
+.followup-pick__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: 8px var(--sp-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.followup-pick__row:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.followup-pick__row > span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.followup-pick__selected {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+}
+
+.followup-pick__name {
+  font-weight: var(--weight-bold);
+  color: var(--navy);
+}
+
 @media (max-width: 768px) {
   .fu-row {
     grid-template-columns: minmax(0, 1fr);

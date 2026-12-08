@@ -9,7 +9,7 @@ import { Modal } from '../../components/ui/Modal'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
 import { Table } from '../../components/ui/Table'
 import { Toolbar, ToolbarSpacer } from '../../components/ui/Toolbar'
-import { qtyWithUnit } from '../../lib/format'
+import { nextFridayISO, qtyWithUnit } from '../../lib/format'
 import { useInvCategories, useInvItems, useInvRequestActions } from './useInventory'
 
 /** «الوسائل المتاحة» — browse the store and build one request. */
@@ -24,7 +24,8 @@ export default function AvailableItems() {
   const [availableOnly, setAvailableOnly] = useState(true)
   const [cart, setCart] = useState({})
   const [sheetOpen, setSheetOpen] = useState(false)
-  const [neededDate, setNeededDate] = useState('')
+  // افتراضي: الجمعة الجاية، وبيتعدّل عادي.
+  const [neededDate, setNeededDate] = useState(() => nextFridayISO())
   const [classId, setClassId] = useState(currentClass ? String(currentClass) : '')
   const [purpose, setPurpose] = useState('')
 
@@ -69,7 +70,7 @@ export default function AvailableItems() {
       toast.success('الطلب اتبعت لخادم الوسائل')
       setCart({})
       setPurpose('')
-      setNeededDate('')
+      setNeededDate(nextFridayISO())
       setSheetOpen(false)
       items.refetch()
     } catch (err) {
@@ -322,7 +323,7 @@ export default function AvailableItems() {
             </div>
 
             <div className="inv-form__row">
-              <Field label="تاريخ الاحتياج" hint="اختياري">
+              <Field label="تاريخ الاحتياج" hint="الجمعة الجاية — تقدر تغيّره">
                 <Input
                   type="date"
                   value={neededDate}

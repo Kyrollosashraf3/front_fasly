@@ -3,19 +3,18 @@ import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
+import { Input } from '../../components/ui/Field'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
 import { Table } from '../../components/ui/Table'
 import { Toolbar, ToolbarSpacer } from '../../components/ui/Toolbar'
-import { addDaysISO, formatDayShort, weekStartISO } from '../../lib/format'
+import { addDaysISO, formatDate, nextFridayISO } from '../../lib/format'
 import { LessonExcelAPI } from '../../lib/endpoints'
 import { ImportAssignmentsDialog } from './LessonDialogs'
 
 /** «نظرة المراحل» — every class's week at a glance. */
 export default function StageOverview({
   overview,
-  weekStart,
   dateFrom,
-  dateTo,
   onWeekChange,
   onOpenClass,
 }) {
@@ -42,26 +41,37 @@ export default function StageOverview({
         <span className="lessons-fixedclass">خطة كل الفصول</span>
         <ToolbarSpacer />
         <div className="lessons-weeknav">
+          <Input
+            type="date"
+            value={dateFrom}
+            onChange={(event) => event.target.value && onWeekChange(event.target.value)}
+            aria-label="تاريخ الخطة"
+            className="lessons-datepick"
+          />
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => onWeekChange(addDaysISO(weekStart, -7))}
+            onClick={() => onWeekChange(addDaysISO(dateFrom, -1))}
           >
             ← السابق
           </Button>
-          <span className="lessons-weeklabel" dir="ltr">
-            {formatDayShort(dateFrom)} – {formatDayShort(dateTo)}
-          </span>
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => onWeekChange(addDaysISO(weekStart, 7))}
+            onClick={() => onWeekChange(addDaysISO(dateFrom, 1))}
           >
             التالي →
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => onWeekChange(weekStartISO())}>
-            الأسبوع ده
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => onWeekChange(nextFridayISO())}
+          >
+            الجمعة الجاية
           </Button>
+          <span className="lessons-weeklabel" dir="ltr">
+            {formatDate(dateFrom)}
+          </span>
         </div>
         <Button
           variant="secondary"
@@ -147,7 +157,7 @@ export default function StageOverview({
 
       {classes.length > 0 && (
         <p className="lessons-hint">
-          اضغط على اسم الفصل تشوف خطته في نفس الأسبوع.
+          اضغط على اسم الفصل تشوف خطته في نفس اليوم.
         </p>
       )}
 

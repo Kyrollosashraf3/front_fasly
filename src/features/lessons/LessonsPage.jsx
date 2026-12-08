@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext'
 import { usePageTitle } from '../../context/TitleContext'
 import { PageHead } from '../../components/ui/PageHead'
 import { Tabs } from '../../components/ui/Toolbar'
-import { addDaysISO, weekStartISO } from '../../lib/format'
+import { nextFridayISO } from '../../lib/format'
 import ClassPlan from './ClassPlan'
 import LessonLibrary from './LessonLibrary'
 import MyMissions from './MyMissions'
@@ -27,7 +27,8 @@ export default function LessonsPage() {
     if (can.seeLessons()) return 'library'
     return 'mine'
   })
-  const [weekStart, setWeekStart] = useState(() => weekStartISO())
+  // فلتر التاريخ بيفتح على الجمعة الجاية، وبيتقدر تختار أي يوم.
+  const [day, setDay] = useState(() => nextFridayISO())
   const [classId, setClassId] = useState(() =>
     currentClass ? String(currentClass) : '',
   )
@@ -37,8 +38,8 @@ export default function LessonsPage() {
     setClassId(String(classes[0].id))
   }, [classes, classId])
 
-  const dateFrom = weekStart
-  const dateTo = addDaysISO(weekStart, 6)
+  const dateFrom = day
+  const dateTo = day
   const plan = usePlan(classId, dateFrom, dateTo)
   const overview = usePlanOverview(dateFrom, dateTo)
 
@@ -68,10 +69,10 @@ export default function LessonsPage() {
           <ClassPlan
             classId={classId}
             onClassChange={setClassId}
-            weekStart={weekStart}
+            weekStart={day}
             dateFrom={dateFrom}
             dateTo={dateTo}
-            onWeekChange={setWeekStart}
+            onWeekChange={setDay}
             plan={plan}
             onChanged={refreshAll}
           />
@@ -80,10 +81,10 @@ export default function LessonsPage() {
         {tab === 'overview' && (
           <StageOverview
             overview={overview}
-            weekStart={weekStart}
+            weekStart={day}
             dateFrom={dateFrom}
             dateTo={dateTo}
-            onWeekChange={setWeekStart}
+            onWeekChange={setDay}
             onOpenClass={(id) => {
               setClassId(String(id))
               setTab('plan')

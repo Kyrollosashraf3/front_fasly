@@ -324,6 +324,8 @@ export function toVisitRequest(raw = {}) {
     fatherName: raw.father_name ?? '',
     personId: raw.person_id,
     personName: raw.person_name ?? '',
+    personPhone: raw.person_phone ?? '',
+    personPhone2: raw.person_phone_2 ?? '',
     requestedBy: raw.requested_by,
     requestedByName: raw.requested_by_name ?? '',
     visitDate: raw.visit_date,

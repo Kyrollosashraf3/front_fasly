@@ -212,6 +212,13 @@ export function weekEndISO(from = new Date()) {
   return addDaysISO(weekStartISO(from), 6)
 }
 
+/** The next Friday on or after `from` - the Sunday-school day to open on. */
+export function nextFridayISO(from = new Date()) {
+  const d = new Date(from)
+  d.setHours(12, 0, 0, 0)
+  return addDaysISO(toISO(d), (5 - d.getDay() + 7) % 7)
+}
+
 /** The next Friday, counting today when it already is Friday. */
 export function nextMeetingISO(from = new Date()) {
   const d = new Date(from)

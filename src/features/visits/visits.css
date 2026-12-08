@@ -126,6 +126,13 @@
   gap: var(--sp-3);
 }
 
+.visit-card__who {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
 .visit-card__title {
   font-weight: var(--weight-extrabold);
   color: var(--navy);
@@ -251,6 +258,25 @@
 
 .visit-filter {
   min-width: 170px;
+}
+
+/* «حجوزاتي»: فلتر اليوم + بحث بالاسم فوق الكروت */
+.visit-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+}
+
+.visit-filter__label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
 }
 
 /* --------------------------------------------------------------- schedule */

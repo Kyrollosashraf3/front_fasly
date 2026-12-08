@@ -161,9 +161,11 @@ async function login(identifier, password) {
   return data
 }
 
-function qs(params = {}) {
+function qs(params) {
   const search = new URLSearchParams()
-  for (const [key, value] of Object.entries(params)) {
+  // `null` comes from callers that only want the file (downloads); treat it as
+  // "no query" instead of letting Object.entries throw.
+  for (const [key, value] of Object.entries(params || {})) {
     if (value === undefined || value === null || value === '') continue
     search.set(key, String(value))
   }

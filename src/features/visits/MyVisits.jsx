@@ -1,11 +1,13 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
+import { Input } from '../../components/ui/Field'
+import { ContactActions } from '../../components/ui/ContactActions'
 import { Modal } from '../../components/ui/Modal'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
-import { formatDate, formatTime, formatTimeEnd } from '../../lib/format'
+import { formatDate, formatTime, formatTimeEnd, todayISO } from '../../lib/format'
 import { useVisitActions, useVisitRequests, useVisits } from './useVisits'
 
 const STATUS = {
@@ -23,8 +25,16 @@ export default function MyVisits({ onBook }) {
   const visits = useVisits({ personId }, { enabled: Boolean(personId) })
   const { pending, cancel } = useVisitActions()
   const [cancelId, setCancelId] = useState(null)
+  // يوم افتراضي = النهاردة، وبحث بالاسم بيتجاهل التاريخ ويجيب الطلب من أي يوم.
+  const [day, setDay] = useState(todayISO())
+  const [search, setSearch] = useState('')
 
-  const rows = requests.data || []
+  const term = search.trim()
+  const shown = useMemo(() => {
+    const all = requests.data || []
+    if (term) return all.filter((row) => (row.personName || '').includes(term))
+    return day ? all.filter((row) => row.visitDate === day) : all
+  }, [requests.data, term, day])
   const history = (visits.data || []).slice().sort((a, b) =>
     String(b.visitDate).localeCompare(String(a.visitDate)),
   )
@@ -44,29 +54,67 @@ export default function MyVisits({ onBook }) {
 
   return (
     <div className="visit-stack">
+      <div className="visit-filters">
+        <label className="visit-filter">
+          <span className="visit-filter__label">التاريخ</span>
+          <Input
+            type="date"
+            value={day}
+            onChange={(event) => setDay(event.target.value)}
+            aria-label="فلتر تاريخ الحجز"
+          />
+        </label>
+        <Input
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="ابحث بالاسم — بيجيب الطلب في أي تاريخ"
+          aria-label="بحث باسم الشخص"
+          className="visit-filter"
+        />
+        {(term || day !== todayISO()) && (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setSearch('')
+              setDay(todayISO())
+            }}
+          >
+            رجوع للنهاردة
+          </Button>
+        )}
+      </div>
+
       {requests.loading && !requests.data ? (
         <SkeletonRows rows={3} cols={3} />
       ) : requests.error ? (
         <ErrorState error={requests.error} onRetry={requests.refetch} />
-      ) : rows.length === 0 ? (
+      ) : shown.length === 0 ? (
         <EmptyState
           icon="calendar"
-          title="مفيش حجوزات لسه"
-          message="احجز اعترافك من تبويب «احجز اعتراف»."
+          title={term ? 'مفيش حجز بالاسم ده' : 'مفيش حجوزات في اليوم ده'}
+          message={
+            term
+              ? 'جرّب جزء من الاسم، أو امسح البحث عشان تشوف حجوزات اليوم.'
+              : 'غيّر التاريخ، أو احجز اعتراف جديد من تبويب «احجز اعتراف».'
+          }
           action={<Button variant="primary" onClick={onBook}>احجز اعتراف</Button>}
           inline
         />
       ) : (
         <div className="visit-cards">
-          {rows.map((row) => {
+          {shown.map((row) => {
             const status = STATUS[row.status] || STATUS.pending
             const active = row.status === 'pending' || row.status === 'approved'
             return (
               <article className="visit-card" key={row.id}>
                 <div className="visit-card__head">
-                  <div>
-                    <div className="visit-card__title">{row.personName}</div>
-                    <div className="visit-card__sub">عند {row.fatherName}</div>
+                  <div className="visit-card__who">
+                    <div>
+                      <div className="visit-card__title">{row.personName}</div>
+                      <div className="visit-card__sub">عند {row.fatherName}</div>
+                    </div>
+                    <ContactActions phone={row.personPhone} phone2={row.personPhone2} />
                   </div>
                   <Badge kind={status.kind}>{status.label}</Badge>
                 </div>
