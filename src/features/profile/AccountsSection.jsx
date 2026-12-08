@@ -51,7 +51,7 @@ export function AccountsSection({ accounts, classes }) {
             <SearchInput
               value={nameQuery}
               onChange={setNameQuery}
-              placeholder="ابحث بالاسم..."
+              placeholder="ابحث بالاسم أو رقم الهاتف..."
             />
 
             <label className="row small bold" style={{ gap: 8 }}>
@@ -131,7 +131,7 @@ export function AccountsSection({ accounts, classes }) {
           <ToolbarSearch
             value={nameQuery}
             onChange={setNameQuery}
-            placeholder="ابحث بالاسم..."
+            placeholder="ابحث بالاسم أو رقم الهاتف..."
           />
 
           {!filteredUsers.length ? (

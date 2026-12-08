@@ -5,7 +5,7 @@ import { Modal } from '../../components/ui/Modal'
 import { useToast } from '../../context/ToastContext'
 import { ROLE_IDS } from '../../lib/adapters'
 import { AssignmentAPI, ClassAPI } from '../../lib/endpoints'
-import { ASSIGNABLE_ROLES } from './constants'
+import { ASSIGNABLE_ROLES, roleNeedsClass } from './constants'
 
 /**
  * AssignmentDialog — «الدور والفصل بس».
@@ -40,9 +40,10 @@ export function AssignmentDialog({
   }, [])
 
   const targets = people || []
+  const needsClass = roleNeedsClass(role)
 
   const submit = async () => {
-    if (!classId || !targets.length) return
+    if ((needsClass && !classId) || !targets.length) return
     setBusy(true)
     let saved = 0
     const failed = []
@@ -51,7 +52,7 @@ export function AssignmentDialog({
         await AssignmentAPI.create({
           personId: person.personId,
           roleId: ROLE_IDS[role],
-          classId: Number(classId),
+          classId: needsClass ? Number(classId) : null,
         })
         saved += 1
       } catch (err) {
@@ -83,7 +84,7 @@ export function AssignmentDialog({
           <Button
             variant="primary"
             loading={busy}
-            disabled={!classId}
+            disabled={needsClass && !classId}
             onClick={submit}
           >
             تعيين
@@ -109,9 +110,13 @@ export function AssignmentDialog({
         )}
         <Field
           label="الفصل"
-          required
+          required={needsClass}
           htmlFor="assign-class"
-          hint="نفس الشخص يقدر يكون ولد في فصل وخادم في فصل تاني."
+          hint={
+            needsClass
+              ? 'نفس الشخص يقدر يكون ولد في فصل وخادم في فصل تاني.'
+              : 'الدور ده على مستوى الكنيسة كلها — سيب الفصل فاضي.'
+          }
         >
           <Select
             id="assign-class"
@@ -120,7 +125,7 @@ export function AssignmentDialog({
             searchable
             searchPlaceholder="ابحث باسم الفصل..."
           >
-            <option value="">— اختر الفصل —</option>
+            <option value="">{needsClass ? '— اختر الفصل —' : '— بدون فصل —'}</option>
             {classes.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}

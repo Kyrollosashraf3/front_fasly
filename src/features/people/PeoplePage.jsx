@@ -86,12 +86,20 @@ export default function PeoplePage() {
   const people = useMemo(() => {
     if (!data) return []
     const rows = []
+    const seen = new Set()
     for (const [personId, assignments] of data.byPerson.entries()) {
       const person = data.personById.get(personId)
       if (!person) continue
       const active = assignments.filter((row) => row.isActive)
       if (!active.length) continue
+      seen.add(personId)
       rows.push({ ...person, assignments: active })
+    }
+    // A person the directory knows but nobody assigned yet (import, or an
+    // assignment step that was abandoned) still belongs in the list.
+    for (const [personId, person] of data.personById.entries()) {
+      if (seen.has(personId)) continue
+      rows.push({ ...person, assignments: [] })
     }
     return rows.sort((a, b) => String(a.fullName).localeCompare(String(b.fullName), 'ar'))
   }, [data])
@@ -221,6 +229,9 @@ export default function PeoplePage() {
       sortable: false,
       render: (person) => (
         <span className="people__badges">
+          {person.assignments.length === 0 && (
+            <Badge kind="neutral">بدون دور</Badge>
+          )}
           {person.assignments.map((assignment) => (
             <Badge
               key={assignment.assignmentId}

@@ -264,19 +264,19 @@ export default function ClassPlan({
                           variant="secondary"
                           size="sm"
                           loading={pending === 'update'}
-                          onClick={async () => {
-                            try {
-                              await update(item.assignId, {
-                                isSkipped: !item.isSkipped,
-                              })
-                              toast.success(
-                                item.isSkipped ? 'رجعت الفقرة.' : 'اتخطّت الفقرة.',
-                              )
-                              onChanged?.()
-                            } catch (err) {
-                              toast.error(err)
-                            }
-                          }}
+                          onClick={
+                            item.isSkipped
+                              ? async () => {
+                                  try {
+                                    await update(item.assignId, { isSkipped: false })
+                                    toast.success('رجعت الفقرة.')
+                                    onChanged?.()
+                                  } catch (err) {
+                                    toast.error(err)
+                                  }
+                                }
+                              : () => setDialog({ type: 'skip', item })
+                          }
                         >
                           {item.isSkipped ? 'رجّعها' : 'تخطي'}
                         </Button>
@@ -316,6 +316,26 @@ export default function ClassPlan({
           minutes={dialog.item.minutes}
           onClose={() => setDialog(null)}
           onSaved={onChanged}
+        />
+      )}
+      {dialog?.type === 'skip' && (
+        <ConfirmDialog
+          title="تخطي الفقرة؟"
+          message={`«${dialog.item.address}» مش هتتشال من الخطة، بس مش هتظهر كفقرة أساسية.`}
+          confirmLabel="تخطي"
+          danger={false}
+          onClose={() => setDialog(null)}
+          onConfirm={async () => {
+            try {
+              await update(dialog.item.assignId, { isSkipped: true })
+              toast.success('اتخطّت الفقرة.')
+              onChanged?.()
+              return true
+            } catch (err) {
+              toast.error(err)
+              return false
+            }
+          }}
         />
       )}
       {dialog?.type === 'delete' && (

@@ -167,7 +167,7 @@ export function PersonImportDialog({ onClose, onSaved }) {
               onChange={(e) => setDefaultRole(e.target.value)}
             >
               <option value="">من الملف</option>
-              {ASSIGNABLE_ROLES.map((option) => (
+              {ASSIGNABLE_ROLES.filter((option) => !option.noClass).map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>

@@ -56,6 +56,9 @@ export function useAccounts(isMgr) {
 
   const filteredUsers = useMemo(() => {
     const q = normalizeSearch(debouncedName)
+    // The same box finds a name or a phone: digits are compared on their own so
+    // spaces, dashes and country prefixes don't stop a match.
+    const qDigits = q.replace(/\D/g, '')
     return (users || []).filter((u) => {
       if (roleFilter && u.role !== roleFilter) return false
       if (statusFilter === 'active' && u.pending_signup) return false
@@ -69,7 +72,12 @@ export function useAccounts(isMgr) {
             : [String(row?.classId ?? '')]
         if (!owned.includes(String(classFilter))) return false
       }
-      if (q && !normalizeSearch(accountName(teachers, boys, u)).includes(q)) return false
+      if (q) {
+        const byName = normalizeSearch(accountName(teachers, boys, u)).includes(q)
+        const byPhone =
+          qDigits.length > 0 && normalizeSearch(u?.phone).replace(/\D/g, '').includes(qDigits)
+        if (!byName && !byPhone) return false
+      }
       return true
     })
   }, [users, roleFilter, statusFilter, classFilter, debouncedName, teachers, boys])

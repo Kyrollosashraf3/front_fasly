@@ -15,7 +15,7 @@ import { AssignmentAPI, ClassAPI, PersonAPI } from '../../lib/endpoints'
 import { ROLE_IDS } from '../../lib/adapters'
 import { ROLES, ROLE_BADGE_KIND, ROLE_LABELS } from '../../lib/roles'
 import { AssignmentDialog } from './AssignmentDialog'
-import { ASSIGNABLE_ROLES } from './constants'
+import { ASSIGNABLE_ROLES, roleNeedsClass } from './constants'
 import './people.css'
 
 const EMPTY = {
@@ -131,21 +131,20 @@ export default function PersonPage() {
   const reloadAssignments = () => assignments.refetch()
 
   const addDraftAssignment = () => {
-    if (!draftClassId) {
+    const needsClass = roleNeedsClass(draftRole)
+    if (needsClass && !draftClassId) {
       setAssignError('اختار الفصل الأول.')
       return
     }
+    const classId = needsClass ? Number(draftClassId) : null
     const duplicate = draftAssignments.some(
-      (row) => row.role === draftRole && String(row.classId) === String(draftClassId),
+      (row) => row.role === draftRole && String(row.classId) === String(classId),
     )
     if (duplicate) {
       setAssignError('التعيين ده مضاف بالفعل.')
       return
     }
-    setDraftAssignments((rows) => [
-      ...rows,
-      { role: draftRole, classId: Number(draftClassId) },
-    ])
+    setDraftAssignments((rows) => [...rows, { role: draftRole, classId }])
     setAssignError('')
   }
 
@@ -420,9 +419,13 @@ export default function PersonPage() {
 
             <Field
               label="الفصل"
-              required
+              required={roleNeedsClass(draftRole)}
               htmlFor="person-assign-class"
-              hint="نفس الشخص يقدر يكون ولد في فصل وخادم في فصل تاني — ضيّف كل تعيين لوحده."
+              hint={
+                roleNeedsClass(draftRole)
+                  ? 'نفس الشخص يقدر يكون ولد في فصل وخادم في فصل تاني — ضيّف كل تعيين لوحده.'
+                  : 'الدور ده على مستوى الكنيسة كلها — سيب الفصل فاضي.'
+              }
             >
               <Select
                 id="person-assign-class"
@@ -431,7 +434,9 @@ export default function PersonPage() {
                 searchable
                 searchPlaceholder="ابحث باسم الفصل..."
               >
-                <option value="">— اختر الفصل —</option>
+                <option value="">
+                  {roleNeedsClass(draftRole) ? '— اختر الفصل —' : '— بدون فصل —'}
+                </option>
                 {(classes.data || []).map((row) => (
                   <option key={row.id} value={row.id}>
                     {row.name}
@@ -464,7 +469,11 @@ export default function PersonPage() {
                   <Badge kind={ROLE_BADGE_KIND[row.role] || 'neutral'}>
                     {ROLE_LABELS[row.role] || row.role}
                   </Badge>
-                  <span>{classNames.get(row.classId) || `فصل ${row.classId}`}</span>
+                  <span>
+                    {row.classId != null
+                      ? classNames.get(row.classId) || `فصل ${row.classId}`
+                      : 'كل الكنيسة'}
+                  </span>
                   <IconButton
                     icon={<Icon name="trash" size={14} />}
                     label="حذف التعيين"
