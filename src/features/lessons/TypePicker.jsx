@@ -3,7 +3,7 @@ import { Field, Input, Select } from '../../components/ui/Field'
 import { useLessonTypes } from './useLessons'
 
 /** The API's defaults, used when `/lesson-types` is unreachable. */
-export const TYPE_FALLBACK = ['كتاب مقدس', 'عقيدة', 'طقس', 'ألعاب', 'عمل فني', 'فيديو']
+const TYPE_FALLBACK = ['كتاب مقدس', 'عقيدة', 'طقس', 'ألعاب', 'عمل فني', 'فيديو']
 
 const OTHER = '__other__'
 

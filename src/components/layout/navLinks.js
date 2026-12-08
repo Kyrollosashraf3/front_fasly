@@ -52,6 +52,9 @@ export function rootLinks({ user, isBoy, can, classes = [], role }) {
   if (can.seeInventory(user)) {
     links.push({ to: '/inventory', icon: 'grid', label: 'وسائل الإيضاح' })
   }
+  if (can.seeMyMissions(user)) {
+    links.push({ to: '/lessons', icon: 'clipboard', label: 'الفقرات' })
+  }
 
   if (can.seeBoysDashboard(user)) {
     links.push({ to: '/dashboard/boys', icon: 'chart', label: 'أداء الأولاد' })
