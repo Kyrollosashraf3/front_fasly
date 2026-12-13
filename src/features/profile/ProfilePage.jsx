@@ -48,7 +48,24 @@ export default function ProfilePage() {
     loading: myLoading,
     error: myError,
     refetch: refetchMyRecord,
-  } = useQuery(() => PersonAPI.get(personId), [personId], { enabled: hasRecord })
+  } = useQuery(
+    async () => {
+      try {
+        // Own record: never let the header's church filter hide it.
+        return await PersonAPI.get(personId, { skipChurch: true })
+      } catch (err) {
+        // A stale `users.person_id` can point at a row outside this church.
+        // Find the caller's own directory row by phone and read that one.
+        if (!user?.phone) throw err
+        const rows = await PersonAPI.directory().catch(() => [])
+        const mine = rows.find((row) => row.phone && row.phone === user.phone)
+        if (!mine) throw err
+        return PersonAPI.get(mine.personId, { skipChurch: true })
+      }
+    },
+    [personId, user?.phone],
+    { enabled: hasRecord },
+  )
 
   const [editing, setEditing] = useState(false)
 

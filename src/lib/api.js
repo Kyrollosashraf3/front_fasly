@@ -73,7 +73,10 @@ async function parseBody(res) {
   return text || null
 }
 
-async function request(path, { method = 'GET', body, formData, signal, raw = false } = {}) {
+async function request(
+  path,
+  { method = 'GET', body, formData, signal, raw = false, skipChurch = false } = {},
+) {
   const headers = {}
   const token = getToken()
   if (token) headers.Authorization = `Bearer ${token}`
@@ -81,7 +84,7 @@ async function request(path, { method = 'GET', body, formData, signal, raw = fal
   // The header's church picker is a view filter for the platform owner. Send
   // it on every verb so a create/edit made while a church is selected lands
   // in that church; the backend ignores it for tenant logins.
-  const churchId = localStorage.getItem(CHURCH_KEY)
+  const churchId = skipChurch ? null : localStorage.getItem(CHURCH_KEY)
   if (churchId && churchId !== '') headers['X-Church-Id'] = churchId
 
   // The assignment the user is acting as: role + class scope. The backend uses
@@ -98,7 +101,7 @@ async function request(path, { method = 'GET', body, formData, signal, raw = fal
   // Auto-attach church_id / assignment_id to GET queries as well, so links and
   // exports keep the same scope without every caller threading parameters.
   let finalPath = path
-  if (method === 'GET') {
+  if (method === 'GET' && !skipChurch) {
     const sep = path.includes('?') ? '&' : '?'
     let qs = ''
     if (churchId && churchId !== '') qs += `church_id=${churchId}`
@@ -174,7 +177,7 @@ function qs(params) {
 }
 
 export const api = {
-  get: (path, params) => request(path + qs(params)),
+  get: (path, params, options) => request(path + qs(params), options),
   post: (path, body) => request(path, { method: 'POST', body }),
   patch: (path, body) => request(path, { method: 'PATCH', body }),
   del: (path) => request(path, { method: 'DELETE' }),

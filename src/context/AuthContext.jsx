@@ -256,7 +256,10 @@ export function AuthProvider({ children }) {
       assignments.find((a) => a.isActive && a.roleName === roleName)?.id ?? null
     return {
       user,
-      personId: user?.person_id ?? user?.personId ?? null,
+      // The active assignment is authoritative: `users.person_id` can lag
+      // behind after a person is re-created, which makes /persons/{id} 404.
+      personId:
+        activeAssignment?.personId ?? user?.person_id ?? user?.personId ?? null,
       assignments,
       activeAssignment,
       setActiveAssignment,

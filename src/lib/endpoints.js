@@ -218,7 +218,8 @@ export const PersonAPI = {
       classIds: row.class_ids || [],
     }))
   },
-  get: async (personId) => toPerson(await api.get(`/persons/${personId}`)),
+  get: async (personId, options) =>
+    toPerson(await api.get(`/persons/${personId}`, undefined, options)),
   /** `churchId` only matters for the platform owner picking a tenant. */
   create: async (person) =>
     toPerson(
