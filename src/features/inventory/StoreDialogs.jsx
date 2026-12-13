@@ -1,10 +1,30 @@
 import { useState } from 'react'
 import { useToast } from '../../context/ToastContext'
+import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Checkbox, Field, Input, Select, Textarea } from '../../components/ui/Field'
 import { Modal } from '../../components/ui/Modal'
-import { EmptyState } from '../../components/ui/States'
+import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
+import { useQuery } from '../../hooks'
+import { InvItemAPI } from '../../lib/endpoints'
+import { formatDate, formatDateTime } from '../../lib/format'
 import { useInvItems, useInvStoreActions } from './useInventory'
+
+const MOVEMENT_LABELS = {
+  in: 'دخول',
+  out: 'خروج',
+  return: 'رجوع',
+  write_off: 'إتلاف',
+  adjust: 'تعديل رصيد',
+}
+
+const REQUEST_LABELS = {
+  pending: 'في الانتظار',
+  approved: 'اتقبل',
+  rejected: 'اترفض',
+  cancelled: 'اتلغى',
+  completed: 'اتسلّم',
+}
 
 /* ------------------------------------------------------------- item form */
 export function ItemDialog({ item, categories, locations = [], onClose, onSaved }) {
@@ -307,10 +327,10 @@ export function AdjustDialog({ item, onClose, onSaved }) {
 
   const submit = (event) => {
     event.preventDefault()
-    if (reason.trim() === '') return toast.error('سبب الجرد مطلوب.')
+    if (reason.trim() === '') return toast.error('سبب التعديل مطلوب.')
     adjust(item.id, { newQty: Number(newQty), reason: reason.trim() })
       .then(() => {
-        toast.success('الجرد اتسجل')
+        toast.success('الرصيد اتظبط')
         onSaved?.()
         onClose?.()
       })
@@ -319,7 +339,7 @@ export function AdjustDialog({ item, onClose, onSaved }) {
 
   return (
     <Modal
-      title="جرد الصنف"
+      title="ضبط الرصيد"
       sub={item.name}
       onClose={onClose}
       footer={
@@ -328,7 +348,7 @@ export function AdjustDialog({ item, onClose, onSaved }) {
             إلغاء
           </Button>
           <Button type="submit" form="adjust-form" variant="primary" loading={pending === 'adjust'}>
-            حفظ الجرد
+            حفظ
           </Button>
         </>
       }
@@ -342,7 +362,7 @@ export function AdjustDialog({ item, onClose, onSaved }) {
             onChange={(event) => setNewQty(event.target.value)}
           />
         </Field>
-        <Field label="سبب الجرد" required>
+        <Field label="سبب التعديل" required>
           <Textarea
             rows={3}
             value={reason}
@@ -412,6 +432,153 @@ export function WriteOffDialog({ item, onClose, onSaved }) {
           <Textarea rows={3} value={reason} onChange={(event) => setReason(event.target.value)} />
         </Field>
       </form>
+    </Modal>
+  )
+}
+
+/* ----------------------------------------------------------- item history */
+/**
+ * ItemHistoryDialog — the whole life of one item: every movement, every request
+ * on it and every handover/return, plus what is on hand, reserved and out.
+ */
+export function ItemHistoryDialog({ item, onClose }) {
+  const { data, loading, error, refetch } = useQuery(
+    () => InvItemAPI.history(item.id),
+    [item.id],
+  )
+  const totals = data?.totals || {}
+  const movements = data?.movements || []
+  const requests = data?.requests || []
+  const issues = data?.issues || []
+
+  return (
+    <Modal
+      open
+      size="lg"
+      title={item.name}
+      sub="كل تاريخ الصنف: دخوله، مين طلبه، خرج ورجع، والباقي منه"
+      onClose={onClose}
+    >
+      {loading && !data ? (
+        <SkeletonRows rows={5} cols={3} />
+      ) : error ? (
+        <ErrorState error={error} onRetry={refetch} />
+      ) : (
+        <div className="inv-stack">
+          <div className="inv-stats inv-stats--compact">
+            <div className="inv-stat">
+              <span className="inv-stat__value" dir="ltr">{totals.qty_on_hand ?? 0}</span>
+              <span className="inv-stat__label">الرصيد الحالي</span>
+            </div>
+            <div className="inv-stat">
+              <span className="inv-stat__value" dir="ltr">{totals.reserved ?? 0}</span>
+              <span className="inv-stat__label">محجوز</span>
+            </div>
+            <div className="inv-stat">
+              <span className="inv-stat__value" dir="ltr">{totals.available ?? 0}</span>
+              <span className="inv-stat__label">متاح</span>
+            </div>
+            <div className="inv-stat">
+              <span className="inv-stat__value" dir="ltr">{totals.held ?? 0}</span>
+              <span className="inv-stat__label">مع الخدام</span>
+            </div>
+            <div className="inv-stat">
+              <span className="inv-stat__value" dir="ltr">{totals.total_in ?? 0}</span>
+              <span className="inv-stat__label">إجمالي الداخل</span>
+            </div>
+            <div className="inv-stat">
+              <span className="inv-stat__value" dir="ltr">{totals.total_out ?? 0}</span>
+              <span className="inv-stat__label">إجمالي الخارج</span>
+            </div>
+          </div>
+
+          <section>
+            <h4 className="inv-history__title">الطلبات عليه ({requests.length})</h4>
+            {requests.length === 0 ? (
+              <p className="muted small">محدش طلب الصنف ده لسه.</p>
+            ) : (
+              <ul className="inv-history__list">
+                {requests.map((row) => (
+                  <li key={row.request_id}>
+                    <span className="inv-history__main">
+                      طلب #{row.request_id} — {row.requested_by_name || 'بدون اسم'}
+                    </span>
+                    <span className="muted small">
+                      {formatDateTime(row.requested_at)}
+                      {row.needed_date
+                        ? ` · محتاجه ${formatDate(row.needed_date, { withDay: false })}`
+                        : ''}
+                    </span>
+                    <span className="inv-history__qty" dir="ltr">
+                      مطلوب {row.qty_requested}
+                      {row.qty_approved != null ? ` · مقبول ${row.qty_approved}` : ''}
+                      {row.qty_issued ? ` · اتسلّم ${row.qty_issued}` : ''}
+                    </span>
+                    <Badge kind={row.status === 'rejected' ? 'neutral' : 'blue'}>
+                      {REQUEST_LABELS[row.status] || row.status}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section>
+            <h4 className="inv-history__title">التسليمات والاسترجاع ({issues.length})</h4>
+            {issues.length === 0 ? (
+              <p className="muted small">الصنف ده ما اتسلّمش لحد لسه.</p>
+            ) : (
+              <ul className="inv-history__list">
+                {issues.map((row) => (
+                  <li key={row.issue_id}>
+                    <span className="inv-history__main">
+                      {row.person_name || '—'}
+                      {row.voided_at && <Badge kind="neutral">ملغي</Badge>}
+                    </span>
+                    <span className="muted small">
+                      استلم {formatDateTime(row.issued_at)} · سجّله {row.issued_by_name || '—'}
+                      {row.expected_return_date
+                        ? ` · الرجوع المتوقع ${formatDate(row.expected_return_date, { withDay: false })}`
+                        : ''}
+                    </span>
+                    <span className="inv-history__qty" dir="ltr">
+                      {row.qty} · رجع {row.qty_returned} · ضايع {row.qty_lost} · باقي {row.remaining}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section>
+            <h4 className="inv-history__title">الحركات ({movements.length})</h4>
+            {movements.length === 0 ? (
+              <p className="muted small">مفيش حركات على الصنف.</p>
+            ) : (
+              <ul className="inv-history__list">
+                {movements.map((row) => (
+                  <li key={row.id}>
+                    <span className="inv-history__main">
+                      {MOVEMENT_LABELS[row.type] || row.type}
+                    </span>
+                    <span className="muted small">
+                      {formatDateTime(row.created_at)} · {row.created_by_name || '—'}
+                      {row.person_name ? ` · ${row.person_name}` : ''}
+                    </span>
+                    <span
+                      className={`inv-history__qty ${row.qty < 0 ? 'inv-qty--out' : 'inv-qty--in'}`}
+                      dir="ltr"
+                    >
+                      {row.qty > 0 ? `+${row.qty}` : row.qty}
+                    </span>
+                    {row.note && <span className="muted small">{row.note}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      )}
     </Modal>
   )
 }

@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useToast } from '../../context/ToastContext'
 import { useDebounced } from '../../hooks'
 import { Badge } from '../../components/ui/Badge'
-import { Button } from '../../components/ui/Button'
+import { Button, IconButton } from '../../components/ui/Button'
+import { Icon } from '../../components/ui/Icon'
 import { Checkbox, SearchInput, Select } from '../../components/ui/Field'
 import { Modal } from '../../components/ui/Modal'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
@@ -13,6 +14,7 @@ import {
   AdjustDialog,
   CategoriesDialog,
   ItemDialog,
+  ItemHistoryDialog,
   LocationsDialog,
   StockInDialog,
   WriteOffDialog,
@@ -38,6 +40,7 @@ export default function InventoryStore({ onOpenTab }) {
   const [adjusting, setAdjusting] = useState(null)
   const [writingOff, setWritingOff] = useState(null)
   const [deleting, setDeleting] = useState(null)
+  const [viewing, setViewing] = useState(null)
   const [categoriesOpen, setCategoriesOpen] = useState(false)
   const [locationsOpen, setLocationsOpen] = useState(false)
 
@@ -205,21 +208,37 @@ export default function InventoryStore({ onOpenTab }) {
               sortable: false,
               render: (row) => (
                 <div className="inv-actions">
-                  <Button variant="secondary" size="sm" onClick={() => setItemDialog({ item: row })}>
-                    تعديل
-                  </Button>
-                  <Button variant="secondary" size="sm" onClick={() => setStockDialog({ item: row })}>
-                    إدخال
-                  </Button>
-                  <Button variant="secondary" size="sm" onClick={() => setAdjusting(row)}>
-                    جرد
-                  </Button>
-                  <Button variant="secondary" size="sm" onClick={() => setWritingOff(row)}>
-                    إتلاف
-                  </Button>
-                  <Button variant="secondary" size="sm" onClick={() => setDeleting(row)}>
-                    حذف
-                  </Button>
+                  <IconButton
+                    icon={<Icon name="eye" size={16} />}
+                    label="كل تاريخ الصنف"
+                    onClick={() => setViewing(row)}
+                  />
+                  <IconButton
+                    icon={<Icon name="edit" size={16} />}
+                    label="تعديل الصنف"
+                    onClick={() => setItemDialog({ item: row })}
+                  />
+                  <IconButton
+                    icon={<Icon name="plus" size={16} />}
+                    label="إدخال كمية"
+                    onClick={() => setStockDialog({ item: row })}
+                  />
+                  <IconButton
+                    icon={<Icon name="refresh" size={16} />}
+                    label="ضبط الرصيد"
+                    onClick={() => setAdjusting(row)}
+                  />
+                  <IconButton
+                    icon={<Icon name="alert" size={16} />}
+                    label="إتلاف كمية"
+                    onClick={() => setWritingOff(row)}
+                  />
+                  <IconButton
+                    icon={<Icon name="trash" size={16} />}
+                    label="حذف الصنف"
+                    danger
+                    onClick={() => setDeleting(row)}
+                  />
                 </div>
               ),
             },
@@ -248,6 +267,10 @@ export default function InventoryStore({ onOpenTab }) {
 
       {adjusting && (
         <AdjustDialog item={adjusting} onClose={() => setAdjusting(null)} onSaved={refreshAll} />
+      )}
+
+      {viewing && (
+        <ItemHistoryDialog item={viewing} onClose={() => setViewing(null)} />
       )}
 
       {writingOff && (

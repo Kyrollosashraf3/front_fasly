@@ -8,7 +8,6 @@ import { Avatar } from '../ui/Avatar'
 import { ROLE_LABELS } from '../../lib/roles'
 import { userLabel } from '../../lib/constants'
 import RecordVisitDialog from '../../features/visits/RecordVisitDialog'
-import AbonaFollowUpDialog from '../../features/followup/AbonaFollowUpDialog'
 import { accountLinks, classIdFrom } from './navLinks'
 import { ClassesList, ClassNav, GlobalNav, NavItem, RootNav } from './SidebarNav'
 
@@ -19,8 +18,9 @@ export function Sidebar({ onClose }) {
   const modal = useModal()
   // «تسجيل اعتراف» لأبونا: إجراء خارجي في الشريط، مش تبويب جوه صفحة المواعيد.
   const [recording, setRecording] = useState(false)
-  const [followingUp, setFollowingUp] = useState(false)
   const recordVisit = can.recordVisits()
+  // «افتقاد» لأبونا بيفتح نفس صفحة الخادم (/followup) بدل نافذة منفصلة.
+  const followUp = can.writeFollowUp(user)
 
   // Keep the class links visible on global routes by remembering the last
   // class the user opened (a single-class login uses his only class).
@@ -68,16 +68,14 @@ export function Sidebar({ onClose }) {
               </span>
               <span className="truncate">تسجيل اعتراف</span>
             </button>
-            <button
-              type="button"
-              className="nav-link"
-              onClick={() => setFollowingUp(true)}
-            >
-              <span className="nav-link__icon">
-                <Icon name="heart" size={17} />
-              </span>
-              <span className="truncate">افتقاد</span>
-            </button>
+            {followUp && (
+              <NavItem
+                to="/followup"
+                icon="heart"
+                label="افتقاد"
+                onClick={onClose}
+              />
+            )}
           </div>
         )}
         <RootNav onNavigate={onClose} />
@@ -114,7 +112,6 @@ export function Sidebar({ onClose }) {
       </div>
 
       {recording && <RecordVisitDialog onClose={() => setRecording(false)} />}
-      {followingUp && <AbonaFollowUpDialog onClose={() => setFollowingUp(false)} />}
     </aside>
   )
 }

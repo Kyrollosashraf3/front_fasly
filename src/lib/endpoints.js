@@ -583,10 +583,11 @@ const attendRow = (row) => ({
 })
 
 export const AttendAPI = {
-  list: async ({ classId, date } = {}) => {
+  /** Filters accept both shapes: `{ classId, date }` and `{ class_id, action_date }`. */
+  list: async ({ classId, date, class_id, action_date } = {}) => {
     const rows = await api.get('/attendance', {
-      class_id: classId,
-      action_date: date,
+      class_id: classId ?? class_id,
+      action_date: date ?? action_date,
     })
     return (rows || []).map(attendRow)
   },
@@ -673,10 +674,11 @@ const checkRow = (row) => ({
 })
 
 export const CheckAPI = {
-  list: async ({ classId, date } = {}) => {
+  /** Filters accept both shapes: `{ classId, date }` and `{ class_id, action_date }`. */
+  list: async ({ classId, date, class_id, action_date } = {}) => {
     const rows = await api.get('/teacher-checks', {
-      class_id: classId,
-      action_date: date,
+      class_id: classId ?? class_id,
+      action_date: date ?? action_date,
     })
     return (rows || []).map(checkRow)
   },
@@ -728,11 +730,12 @@ const taskValueRow = (row) => ({
 })
 
 export const TaskValueAPI = {
+  /** Filters accept both shapes: `{ taskId, classId }` and `{ task_id, class_id }`. */
   list: async (params = {}) => {
     const rows = await api.get('/task-values', {
-      task_id: params.taskId,
+      task_id: params.taskId ?? params.task_id,
       received: params.received,
-      class_id: params.classId,
+      class_id: params.classId ?? params.class_id,
     })
     return (rows || []).map(taskValueRow)
   },
@@ -1180,7 +1183,16 @@ export const VisitAPI = {
       }),
     ).map(toVisit),
   /** شخص موجود أو شخص جديد (`newPerson`) وقت تسجيل الاعتراف. */
-  create: async ({ personId, newPerson, visitDate, note, nextVisitDate, requestId }) =>
+  create: async ({
+    personId,
+    newPerson,
+    visitDate,
+    note,
+    nextVisitDate,
+    nextVisitTime,
+    nextVisitMinutes,
+    requestId,
+  }) =>
     toVisit(
       await api.post('/visits', {
         ...(personId ? { person_id: Number(personId) } : {}),
@@ -1188,15 +1200,26 @@ export const VisitAPI = {
         visit_date: visitDate,
         ...(note ? { note } : {}),
         ...(nextVisitDate ? { next_visit_date: nextVisitDate } : {}),
+        ...(nextVisitDate && nextVisitTime ? { next_visit_time: nextVisitTime } : {}),
+        ...(nextVisitDate && nextVisitMinutes
+          ? { next_visit_minutes: Number(nextVisitMinutes) }
+          : {}),
         ...(requestId ? { request_id: requestId } : {}),
       }),
     ),
-  update: async (visitId, { visitDate, note, nextVisitDate }) =>
+  update: async (
+    visitId,
+    { visitDate, note, nextVisitDate, nextVisitTime, nextVisitMinutes },
+  ) =>
     toVisit(
       await api.patch(`/visits/${visitId}`, {
         ...(visitDate ? { visit_date: visitDate } : {}),
         ...(note !== undefined ? { note } : {}),
         ...(nextVisitDate !== undefined ? { next_visit_date: nextVisitDate || null } : {}),
+        ...(nextVisitDate && nextVisitTime ? { next_visit_time: nextVisitTime } : {}),
+        ...(nextVisitDate && nextVisitMinutes
+          ? { next_visit_minutes: Number(nextVisitMinutes) }
+          : {}),
       }),
     ),
   remove: (visitId) => api.del(`/visits/${visitId}`),
@@ -1250,6 +1273,8 @@ export const InvItemAPI = {
       }),
     ).map(toInvItem),
   get: async (itemId) => toInvItem(await api.get(`/inventory/items/${itemId}`)),
+  // تاريخ الصنف كامل: الحركات والطلبات والتسليمات والاسترجاعات.
+  history: async (itemId) => api.get(`/inventory/items/${itemId}/history`),
   create: async (body) =>
     toInvItem(
       await api.post('/inventory/items', {

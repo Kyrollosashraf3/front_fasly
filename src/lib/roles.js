@@ -182,8 +182,8 @@ export function makeCan(user, assignment) {
     /** Fill the Friday attendance sheet. */
     writeAttendance: () => role !== ROLES.USER && staffWork,
 
-    /** Log a weekly follow-up contact. */
-    writeFollowUp: () => role !== ROLES.USER && staffWork,
+    /** Log a weekly follow-up contact. أبونا بيفتقد من نفس صفحة الخادم. */
+    writeFollowUp: () => role !== ROLES.USER && (staffWork || role === ROLES.ABONA),
 
     /** The weekly servant check sheet. */
     writeChecks: () => role !== ROLES.USER && staffWork,

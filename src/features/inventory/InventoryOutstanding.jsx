@@ -236,8 +236,9 @@ function ReturnDialog({ person, targets, onClose, onSaved }) {
 
   const [values, setValues] = useState({})
 
+  // الديفولت: راجع = المتبقي بالكامل، ضايع/اتستهلك = صفر.
   const valueOf = (entry) =>
-    values[entry.key] || { returned: 0, lost: entry.remaining, note: '' }
+    values[entry.key] || { returned: entry.remaining, lost: 0, note: '' }
 
   const setValue = (entry, patch) =>
     setValues((current) => ({

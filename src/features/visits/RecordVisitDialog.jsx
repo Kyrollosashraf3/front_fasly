@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { Button } from '../../components/ui/Button'
-import { Field, Input, Textarea } from '../../components/ui/Field'
+import { Field, Input, Select, Textarea } from '../../components/ui/Field'
 import { Modal } from '../../components/ui/Modal'
 import { SearchSelect } from '../../components/ui/SearchSelect'
 import { invalidateDirectory } from '../../lib/endpoints'
@@ -32,6 +32,11 @@ export default function RecordVisitDialog({ onClose, onSaved, preset, editing })
   )
   const [note, setNote] = useState(editing?.note ?? '')
   const [nextVisitDate, setNextVisitDate] = useState(editing?.nextVisitDate || '')
+  // أبونا يسجل وقت ومدة الاعتراف الجاي بنفسه — الطلب بيتقبل تلقائيًا.
+  const [nextVisitTime, setNextVisitTime] = useState(
+    String(editing?.nextVisitTime || '').slice(0, 5),
+  )
+  const [nextVisitMinutes, setNextVisitMinutes] = useState(editing?.nextVisitMinutes || 20)
   // شخص مش في الشعب: يتكتب هنا ويتحفظ مع الاعتراف.
   const [mode, setMode] = useState('existing')
   const [newPerson, setNewPerson] = useState(EMPTY_NEW_PERSON)
@@ -47,15 +52,20 @@ export default function RecordVisitDialog({ onClose, onSaved, preset, editing })
       return toast.error('ميعاد الاعتراف الجاي لا يسبق تاريخ الاعتراف.')
     }
 
+    const next = {
+      nextVisitDate,
+      nextVisitTime: nextVisitDate ? nextVisitTime || undefined : undefined,
+      nextVisitMinutes: nextVisitDate && nextVisitTime ? nextVisitMinutes : undefined,
+    }
     const body = editing
-      ? { visitDate, note, nextVisitDate }
+      ? { visitDate, note, ...next }
       : {
           ...(mode === 'new'
             ? { newPerson: { ...newPerson, fullName: newPerson.fullName.trim() } }
             : { personId: Number(personId) }),
           visitDate,
           note,
-          nextVisitDate,
+          ...next,
           requestId: preset?.requestId || undefined,
         }
 
@@ -162,6 +172,30 @@ export default function RecordVisitDialog({ onClose, onSaved, preset, editing })
             />
           </Field>
         </div>
+
+        {nextVisitDate && (
+          <div className="visit-form__row">
+            <Field label="وقت الاعتراف الجاي" hint="اختياري — الطلب بيتقبل تلقائيًا">
+              <Input
+                type="time"
+                value={nextVisitTime}
+                onChange={(event) => setNextVisitTime(event.target.value)}
+              />
+            </Field>
+            <Field label="المدة" hint="دقائق">
+              <Select
+                value={nextVisitMinutes}
+                onChange={(event) => setNextVisitMinutes(Number(event.target.value))}
+              >
+                {[10, 15, 20, 25, 30, 45].map((value) => (
+                  <option key={value} value={value}>
+                    {value} دقيقة
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+        )}
 
         <Field label="الملاحظة" hint="الملاحظة ظاهرة لأبونا بس">
           <Textarea

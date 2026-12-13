@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { usePageTitle } from '../../context/TitleContext'
 import { PageHead } from '../../components/ui/PageHead'
@@ -22,8 +23,25 @@ export default function InventoryPage() {
   const { can } = useAuth()
   const staff = can.manageInventory()
 
-  const [tab, setTab] = useState(staff ? 'store' : 'available')
+  // `?tab=requests` بيوصل من الإشعار (طلب جديد) على تبويب الطلبات مباشرة.
+  const [params, setParams] = useSearchParams()
+  const requestedTab = params.get('tab')
+  const [tab, setTabState] = useState(staff ? 'store' : 'available')
   const [issueRequest, setIssueRequest] = useState(null)
+
+  const allowedTabs = new Set(
+    [
+      'available',
+      'mine',
+      'holdings',
+      staff && 'store',
+      staff && 'requests',
+      staff && 'issue',
+      staff && 'outstanding',
+      staff && 'movements',
+    ].filter(Boolean),
+  )
+  const activeTab = requestedTab && allowedTabs.has(requestedTab) ? requestedTab : tab
 
   const options = [
     { value: 'available', label: 'الوسائل المتاحة' },
@@ -38,7 +56,16 @@ export default function InventoryPage() {
 
   const openIssue = (request) => {
     setIssueRequest(request)
-    setTab('issue')
+    setTabState('issue')
+  }
+
+  const setTab = (next) => {
+    setTabState(next)
+    if (requestedTab) {
+      const nextParams = new URLSearchParams(params)
+      nextParams.delete('tab')
+      setParams(nextParams, { replace: true })
+    }
   }
 
   const pickTab = (next) => {
@@ -53,23 +80,23 @@ export default function InventoryPage() {
         sub="اطلب اللي محتاجه، وتابع العهدة والمخزن."
       />
 
-      <Tabs value={tab} onChange={pickTab} options={options} />
+      <Tabs value={activeTab} onChange={pickTab} options={options} />
 
       <div className="inv-body">
-        {tab === 'available' && <AvailableItems />}
-        {tab === 'mine' && <MyRequests />}
-        {tab === 'holdings' && <MyHoldings />}
-        {tab === 'store' && <InventoryStore onOpenTab={pickTab} />}
-        {tab === 'requests' && <InventoryRequests onIssue={openIssue} />}
-        {tab === 'issue' && (
+        {activeTab === 'available' && <AvailableItems />}
+        {activeTab === 'mine' && <MyRequests />}
+        {activeTab === 'holdings' && <MyHoldings />}
+        {activeTab === 'store' && <InventoryStore onOpenTab={pickTab} />}
+        {activeTab === 'requests' && <InventoryRequests onIssue={openIssue} />}
+        {activeTab === 'issue' && (
           <InventoryIssue
             key={issueRequest?.id || 'new'}
             initialRequest={issueRequest}
             onDone={() => pickTab('issue')}
           />
         )}
-        {tab === 'outstanding' && <InventoryOutstanding />}
-        {tab === 'movements' && <InventoryMovements />}
+        {activeTab === 'outstanding' && <InventoryOutstanding />}
+        {activeTab === 'movements' && <InventoryMovements />}
       </div>
     </>
   )

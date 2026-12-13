@@ -465,7 +465,12 @@
   cursor: pointer;
   font: inherit;
   font-size: var(--text-sm);
-  color: inherit;
+  /* «+ شخص جديد» لازم تبان — رمادي بدل ما تكون فاضية. */
+  color: var(--text-secondary, #6b7280);
+}
+
+.visit-persontab:hover {
+  color: var(--navy, #1f2937);
 }
 
 .visit-persontab.is-active {
@@ -483,4 +488,92 @@
   margin: 0;
   font-size: var(--text-sm);
   color: var(--muted, #6b7280);
+}
+
+/* ---------------------------------------------------- tables (log/requests) */
+.visit-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.visit-who {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* ------------------------------------------------------------- كشف (lookup) */
+.visit-lookup__dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--sp-3);
+}
+
+.visit-gaps h4 {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--text-sm);
+  color: var(--navy, #1f2937);
+}
+
+.visit-gaps__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.visit-gaps__list > li {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(80px, 2fr) 70px;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--text-sm);
+}
+
+.visit-gaps__label {
+  color: var(--text-secondary, #6b7280);
+}
+
+.visit-gaps__bar {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg-soft, #f3f4f6);
+  overflow: hidden;
+}
+
+.visit-gaps__fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary, #4f46e5);
+}
+
+.visit-gaps__days {
+  text-align: end;
+  color: var(--navy, #1f2937);
+  font-weight: var(--weight-bold, 600);
+}
+
+.visit-history__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.visit-history__list > li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
 }

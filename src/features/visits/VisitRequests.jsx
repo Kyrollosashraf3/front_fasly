@@ -2,11 +2,14 @@ import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { Badge } from '../../components/ui/Badge'
-import { Button } from '../../components/ui/Button'
+import { Button, IconButton } from '../../components/ui/Button'
+import { ContactActions } from '../../components/ui/ContactActions'
 import { Field, Input, Select, Textarea } from '../../components/ui/Field'
+import { Icon } from '../../components/ui/Icon'
 import { Modal } from '../../components/ui/Modal'
 import { SearchSelect } from '../../components/ui/SearchSelect'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
+import { Table } from '../../components/ui/Table'
 import { Tabs, Toolbar } from '../../components/ui/Toolbar'
 import { formatDate, formatTime, formatTimeEnd, todayISO } from '../../lib/format'
 import RecordVisitDialog from './RecordVisitDialog'
@@ -145,78 +148,107 @@ export default function VisitRequests() {
           inline
         />
       ) : (
-        <div className="visit-cards">
-          {rows.map((row) => {
-            const chip = STATUS[row.status] || STATUS.pending
-            return (
-              <article className="visit-card" key={row.id}>
-                <div className="visit-card__head">
-                  <div>
-                    <div className="visit-card__title">{row.personName}</div>
-                    <div className="visit-card__sub">
-                      طلب من {row.requestedByName || '—'} · عند {row.fatherName}
-                    </div>
-                  </div>
-                  <Badge kind={chip.kind}>{chip.label}</Badge>
-                </div>
-
-                <div className="visit-card__meta">
-                  <span>{formatDate(row.visitDate)}</span>
-                  <span dir="ltr" className="visit-clock">
-                    {formatTime(row.visitTime)} — {formatTimeEnd(row.visitTime, row.minutes)}
+        <Table
+          stackOnMobile
+          rows={rows}
+          rowKey={(row) => row.id}
+          columns={[
+            {
+              key: 'personName',
+              label: 'الشخص',
+              mobile: 'الشخص',
+              render: (row) => (
+                <span className="visit-who">
+                  <span>{row.personName}</span>
+                  <ContactActions phone={row.personPhone} phone2={row.personPhone2} />
+                  <span className="xsmall muted">
+                    طلب من {row.requestedByName || '—'}
                   </span>
-                </div>
-
-                {row.origVisitDate && (
-                  <div className="visit-note-line">
-                    الميعاد اتغير من {formatDate(row.origVisitDate, { withDay: false })}{' '}
-                    <span dir="ltr">{formatTime(row.origVisitTime)}</span> إلى{' '}
-                    {formatDate(row.visitDate, { withDay: false })}{' '}
-                    <span dir="ltr">{formatTime(row.visitTime)}</span>
-                  </div>
-                )}
-
-                {row.status === 'rejected' && row.rejectReason && (
-                  <div className="visit-note-line">سبب الرفض: {row.rejectReason}</div>
-                )}
-
-                <div className="visit-card__actions">
+                </span>
+              ),
+            },
+            {
+              key: 'fatherName',
+              label: 'عند',
+              mobile: 'عند',
+              render: (row) => row.fatherName || '—',
+            },
+            {
+              key: 'visitDate',
+              label: 'اليوم',
+              mobile: 'اليوم',
+              render: (row) => formatDate(row.visitDate),
+            },
+            {
+              key: 'visitTime',
+              label: 'الميعاد',
+              mobile: 'الميعاد',
+              align: 'center',
+              render: (row) => (
+                <span dir="ltr" className="visit-clock">
+                  {formatTime(row.visitTime)} — {formatTimeEnd(row.visitTime, row.minutes)}
+                </span>
+              ),
+            },
+            {
+              key: 'status',
+              label: 'الحالة',
+              mobile: 'الحالة',
+              sortable: false,
+              render: (row) => {
+                const chip = STATUS[row.status] || STATUS.pending
+                return (
+                  <span className="visit-who">
+                    <Badge kind={chip.kind}>{chip.label}</Badge>
+                    {row.origVisitDate && (
+                      <span className="xsmall muted">
+                        اتغير من {formatDate(row.origVisitDate, { withDay: false })}{' '}
+                        {formatTime(row.origVisitTime)}
+                      </span>
+                    )}
+                    {row.status === 'rejected' && row.rejectReason && (
+                      <span className="xsmall muted">سبب الرفض: {row.rejectReason}</span>
+                    )}
+                  </span>
+                )
+              },
+            },
+            {
+              key: 'actions',
+              label: '',
+              sortable: false,
+              render: (row) => (
+                <div className="visit-actions">
                   {row.status === 'pending' && (
                     <>
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        loading={pending === 'approve'}
+                      <IconButton
+                        icon={<Icon name="check" size={16} />}
+                        label="قبول"
                         onClick={() => doApprove(row)}
-                      >
-                        قبول
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
+                      />
+                      <IconButton
+                        icon={<Icon name="calendar" size={16} />}
+                        label="تعديل وقبول"
                         onClick={() => setRescheduling(row)}
-                      >
-                        تعديل وقبول
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
+                      />
+                      <IconButton
+                        icon={<Icon name="close" size={16} />}
+                        label="رفض"
+                        danger
                         onClick={() => {
                           setRejecting(row)
                           setReason('')
                         }}
-                      >
-                        رفض
-                      </Button>
+                      />
                     </>
                   )}
 
                   {row.status === 'approved' && (
                     <>
                       {canRecord && (
-                        <Button
-                          variant="primary"
-                          size="sm"
+                        <IconButton
+                          icon={<Icon name="clipboard" size={16} />}
+                          label="سجّل الاعتراف"
                           onClick={() =>
                             setRecording({
                               personId: row.personId,
@@ -225,25 +257,21 @@ export default function VisitRequests() {
                               visitDate: row.visitDate,
                             })
                           }
-                        >
-                          سجّل الاعتراف
-                        </Button>
+                        />
                       )}
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        loading={pending === 'cancel'}
+                      <IconButton
+                        icon={<Icon name="trash" size={16} />}
+                        label="إلغاء الطلب"
+                        danger
                         onClick={() => doCancel(row)}
-                      >
-                        إلغاء
-                      </Button>
+                      />
                     </>
                   )}
                 </div>
-              </article>
-            )
-          })}
-        </div>
+              ),
+            },
+          ]}
+        />
       )}
 
       {rejecting && (

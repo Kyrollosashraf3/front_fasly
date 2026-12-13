@@ -6,6 +6,8 @@ import { Tabs } from '../../components/ui/Toolbar'
 import BookVisit from './BookVisit'
 import MyVisits from './MyVisits'
 import VisitLog from './VisitLog'
+import VisitLookup from './VisitLookup'
+import VisitNoShows from './VisitNoShows'
 import VisitOverview from './VisitOverview'
 import VisitRequests from './VisitRequests'
 import VisitSchedule from './VisitSchedule'
@@ -25,7 +27,9 @@ export default function VisitsPage() {
     { value: 'book', label: 'احجز اعتراف' },
     { value: 'mine', label: 'حجوزاتي' },
     can.respondVisitReq() && { value: 'requests', label: 'الطلبات' },
+    can.recordVisits() && { value: 'noShow', label: 'حجز ولم يأتي' },
     can.recordVisits() && { value: 'log', label: 'سجل الاعتراف' },
+    can.recordVisits() && { value: 'lookup', label: 'كشف' },
     can.manageVisitSlots() && { value: 'schedule', label: 'الجدولة' },
     can.seeVisitOverview() && { value: 'overview', label: 'المواظبة' },
   ].filter(Boolean)
@@ -51,7 +55,9 @@ export default function VisitsPage() {
         {tab === 'book' && <BookVisit onBooked={() => setTab('mine')} />}
         {tab === 'mine' && <MyVisits onBook={() => setTab('book')} />}
         {tab === 'requests' && <VisitRequests />}
+        {tab === 'noShow' && <VisitNoShows />}
         {tab === 'log' && <VisitLog />}
+        {tab === 'lookup' && <VisitLookup />}
         {tab === 'schedule' && <VisitSchedule />}
         {tab === 'overview' && <VisitOverview />}
       </div>

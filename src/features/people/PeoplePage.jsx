@@ -12,7 +12,7 @@ import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States
 import { useAuth } from '../../context/AuthContext'
 import { usePageTitle } from '../../context/TitleContext'
 import { useQuery } from '../../hooks'
-import { loadDirectory } from '../../lib/endpoints'
+import { loadDirectory, PersonImportAPI } from '../../lib/endpoints'
 import { ROLES, ROLE_BADGE_KIND, ROLE_LABELS } from '../../lib/roles'
 import { normalizeSearch } from '../../lib/search'
 import { classesForStage, stageLabel } from '../../lib/stages'
@@ -282,13 +282,22 @@ export default function PeoplePage() {
             </Button>
           )}
           {manager && (
-            <Button
-              variant="secondary"
-              icon={<Icon name="upload" size={16} />}
-              onClick={() => setImportOpen(true)}
-            >
-              رفع Excel
-            </Button>
+            <>
+              <Button
+                variant="secondary"
+                icon={<Icon name="download" size={16} />}
+                onClick={() => PersonImportAPI.template()}
+              >
+                نموذج Excel
+              </Button>
+              <Button
+                variant="secondary"
+                icon={<Icon name="upload" size={16} />}
+                onClick={() => setImportOpen(true)}
+              >
+                رفع Excel
+              </Button>
+            </>
           )}
           {canAddPerson && (
             <Button

@@ -2,11 +2,13 @@ import { useMemo, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { Badge } from '../../components/ui/Badge'
-import { Button } from '../../components/ui/Button'
+import { Button, IconButton } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Field'
 import { ContactActions } from '../../components/ui/ContactActions'
+import { Icon } from '../../components/ui/Icon'
 import { Modal } from '../../components/ui/Modal'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
+import { Table } from '../../components/ui/Table'
 import { formatDate, formatTime, formatTimeEnd, todayISO } from '../../lib/format'
 import { useVisitActions, useVisitRequests, useVisits } from './useVisits'
 
@@ -102,59 +104,88 @@ export default function MyVisits({ onBook }) {
           inline
         />
       ) : (
-        <div className="visit-cards">
-          {shown.map((row) => {
-            const status = STATUS[row.status] || STATUS.pending
-            const active = row.status === 'pending' || row.status === 'approved'
-            return (
-              <article className="visit-card" key={row.id}>
-                <div className="visit-card__head">
-                  <div className="visit-card__who">
-                    <div>
-                      <div className="visit-card__title">{row.personName}</div>
-                      <div className="visit-card__sub">عند {row.fatherName}</div>
-                    </div>
-                    <ContactActions phone={row.personPhone} phone2={row.personPhone2} />
-                  </div>
-                  <Badge kind={status.kind}>{status.label}</Badge>
-                </div>
-
-                <div className="visit-card__meta">
-                  <span>{formatDate(row.visitDate)}</span>
-                  <span dir="ltr" className="visit-clock">
-                    {formatTime(row.visitTime)} — {formatTimeEnd(row.visitTime, row.minutes)}
+        <Table
+          stackOnMobile
+          rows={shown}
+          rowKey={(row) => row.id}
+          columns={[
+            {
+              key: 'personName',
+              label: 'الشخص',
+              mobile: 'الشخص',
+              render: (row) => (
+                <span className="visit-who">
+                  <span>{row.personName}</span>
+                  <ContactActions phone={row.personPhone} phone2={row.personPhone2} />
+                </span>
+              ),
+            },
+            {
+              key: 'fatherName',
+              label: 'عند',
+              mobile: 'عند',
+              render: (row) => row.fatherName || '—',
+            },
+            {
+              key: 'visitDate',
+              label: 'اليوم',
+              mobile: 'اليوم',
+              render: (row) => formatDate(row.visitDate),
+            },
+            {
+              key: 'visitTime',
+              label: 'الميعاد',
+              mobile: 'الميعاد',
+              align: 'center',
+              render: (row) => (
+                <span dir="ltr" className="visit-clock">
+                  {formatTime(row.visitTime)} — {formatTimeEnd(row.visitTime, row.minutes)}
+                </span>
+              ),
+            },
+            {
+              key: 'status',
+              label: 'الحالة',
+              mobile: 'الحالة',
+              sortable: false,
+              render: (row) => {
+                const status = STATUS[row.status] || STATUS.pending
+                return (
+                  <span className="visit-who">
+                    <Badge kind={status.kind}>{status.label}</Badge>
+                    {row.origVisitDate && (
+                      <span className="xsmall muted">
+                        اتغير من {formatDate(row.origVisitDate, { withDay: false })}{' '}
+                        {formatTime(row.origVisitTime)}
+                      </span>
+                    )}
+                    {row.status === 'rejected' && row.rejectReason && (
+                      <span className="xsmall muted">سبب الرفض: {row.rejectReason}</span>
+                    )}
                   </span>
-                </div>
-
-                {row.origVisitDate && (
-                  <div className="visit-note-line">
-                    الميعاد اتغير من {formatDate(row.origVisitDate, { withDay: false })}{' '}
-                    <span dir="ltr">{formatTime(row.origVisitTime)}</span> إلى{' '}
-                    {formatDate(row.visitDate, { withDay: false })}{' '}
-                    <span dir="ltr">{formatTime(row.visitTime)}</span>
-                  </div>
-                )}
-
-                {row.status === 'rejected' && row.rejectReason && (
-                  <div className="visit-note-line">سبب الرفض: {row.rejectReason}</div>
-                )}
-
-                {active && (
-                  <div className="visit-card__actions">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setCancelId(row.id)}
-                      disabled={pending === 'cancel'}
-                    >
-                      إلغاء
-                    </Button>
-                  </div>
-                )}
-              </article>
-            )
-          })}
-        </div>
+                )
+              },
+            },
+            {
+              key: 'actions',
+              label: '',
+              sortable: false,
+              render: (row) => {
+                const active = row.status === 'pending' || row.status === 'approved'
+                if (!active) return null
+                return (
+                  <IconButton
+                    icon={<Icon name="trash" size={16} />}
+                    label="إلغاء الحجز"
+                    danger
+                    disabled={pending === 'cancel'}
+                    onClick={() => setCancelId(row.id)}
+                  />
+                )
+              },
+            },
+          ]}
+        />
       )}
 
       <section className="visit-history">

@@ -12,7 +12,7 @@ const TYPES = [
   { value: 'out', label: 'خروج', kind: 'blue' },
   { value: 'return', label: 'رجوع', kind: 'navy' },
   { value: 'write_off', label: 'إتلاف', kind: 'red' },
-  { value: 'adjust', label: 'جرد', kind: 'gold' },
+  { value: 'adjust', label: 'تعديل رصيد', kind: 'gold' },
 ]
 
 /** «الحركات» — every movement in and out of the store. */

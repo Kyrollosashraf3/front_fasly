@@ -1,23 +1,33 @@
 import { useState } from 'react'
 import { useToast } from '../../context/ToastContext'
+import { useUnsavedGuard } from '../../context/UnsavedChangesContext'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Checkbox, Field, Input, Select, Textarea } from '../../components/ui/Field'
 import { Modal } from '../../components/ui/Modal'
 import { SearchSelect } from '../../components/ui/SearchSelect'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
-import { formatDate, formatDateTime, qtyWithUnit } from '../../lib/format'
+import { formatDate, formatDateTime, qtyWithUnit, todayISO } from '../../lib/format'
 import {
+  useInvCategories,
   useInvIssueActions,
   useInvIssues,
   useInvItems,
+  useInvStoreActions,
   useTeacherOptions,
 } from './useInventory'
 
+//: قيمة وهمية في قائمة الأصناف: «الصنف مش مسجل — ضيفه جديد».
+const NEW_ITEM = '__new__'
+
 const newLine = (item) => ({
   key: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+  categoryId: '',
   itemId: item ? String(item.id) : '',
   qty: '',
+  newName: '',
+  newUnit: 'قطعة',
+  newQty: '',
   returnable: undefined,
   requestLineId: undefined,
 })
@@ -27,8 +37,10 @@ export default function InventoryIssue({ initialRequest, onDone }) {
   const toast = useToast()
   const teacherOptions = useTeacherOptions()
   const items = useInvItems({})
+  const categories = useInvCategories()
   const issues = useInvIssues({})
   const { pending, create, void: voidIssue } = useInvIssueActions()
+  const { pending: storePending, createItem } = useInvStoreActions()
 
   const itemById = new Map((items.data || []).map((item) => [item.id, item]))
 
@@ -46,7 +58,8 @@ export default function InventoryIssue({ initialRequest, onDone }) {
       }))
     return preset.length ? preset : [newLine()]
   })
-  const [expectedReturnDate, setExpectedReturnDate] = useState('')
+  // ميعاد الرجوع المتوقع: الديفولت نفس يوم التسليم.
+  const [expectedReturnDate, setExpectedReturnDate] = useState(() => todayISO())
   const [note, setNote] = useState('')
   const [voiding, setVoiding] = useState(null)
   const [voidReason, setVoidReason] = useState('')
@@ -68,12 +81,48 @@ export default function InventoryIssue({ initialRequest, onDone }) {
     return item.available
   }
 
+  /** صنف مش مسجل: بيتضاف للمخزن بالكمية المتاحة، وبعدين يتختار في السطر. */
+  const addNewItem = async (line) => {
+    if (!line.newName.trim()) return toast.error('اكتب اسم الصنف.')
+    if (Number(line.newQty) < 0) return toast.error('الكمية المتاحة غلط.')
+    try {
+      const saved = await createItem({
+        name: line.newName.trim(),
+        categoryId: line.categoryId ? Number(line.categoryId) : null,
+        unit: line.newUnit.trim() || 'قطعة',
+        initialQty: Number(line.newQty) || 0,
+      })
+      await items.refetch()
+      setLine(line.key, {
+        itemId: String(saved.id),
+        newName: '',
+        newQty: '',
+        returnable: saved.isReturnable,
+      })
+      toast.success('الصنف اتضاف للمخزن')
+    } catch (err) {
+      toast.error(err)
+    }
+  }
+
   const submit = async () => {
-    if (!recipient) return toast.error('اختار المستلم.')
+    if (!recipient) {
+      toast.error('اختار المستلم.')
+      return false
+    }
     const valid = lines.filter((line) => line.itemId && Number(line.qty) > 0)
-    if (!valid.length) return toast.error('ضيف صنف وكمية.')
+    const unfinished = lines.some((line) => line.itemId === NEW_ITEM)
+    if (unfinished) {
+      toast.error('لسه فيه صنف جديد ما اتضافش.')
+      return false
+    }
+    if (!valid.length) {
+      toast.error('ضيف صنف وكمية.')
+      return false
+    }
     if (new Set(valid.map((line) => line.itemId)).size !== valid.length) {
-      return toast.error('مفيش صنف مكرر في نفس التسليم.')
+      toast.error('مفيش صنف مكرر في نفس التسليم.')
+      return false
     }
     try {
       await create({
@@ -98,13 +147,26 @@ export default function InventoryIssue({ initialRequest, onDone }) {
       else {
         setLines([newLine()])
         setNote('')
-        setExpectedReturnDate('')
+        setExpectedReturnDate(todayISO())
       }
+      return true
     } catch (err) {
       // 409 names the line whose stock is short.
       toast.error(err)
+      return false
     }
   }
+
+  // تحذير الخروج قبل الحفظ: أي بيانات مكتوبة في التسليم بتحمي الصفحة.
+  const dirty =
+    Boolean(recipient) ||
+    note.trim().length > 0 ||
+    lines.some((line) => line.itemId || line.newName || line.qty)
+  useUnsavedGuard(
+    dirty,
+    async () => Boolean(await submit()),
+    'فيه تسليم جديد لسه ما اتحفظش.',
+  )
 
   const doVoid = async () => {
     if (!voidReason.trim()) return toast.error('سبب الإلغاء مطلوب.')
@@ -147,8 +209,29 @@ export default function InventoryIssue({ initialRequest, onDone }) {
               const item = itemById.get(Number(line.itemId))
               const max = maxFor(line)
               const returnable = line.returnable ?? item?.isReturnable ?? true
+              const isNew = line.itemId === NEW_ITEM
+              // فلترة: التصنيف الأول وبعده أصنافه (أو أي صنف لو مفيش تصنيف).
+              const itemOptions = (items.data || []).filter(
+                (option) =>
+                  !line.categoryId || String(option.categoryId) === line.categoryId,
+              )
               return (
                 <div className="inv-issue-line" key={line.key}>
+                  <Select
+                    value={line.categoryId}
+                    onChange={(event) =>
+                      setLine(line.key, { categoryId: event.target.value, itemId: '' })
+                    }
+                    aria-label="التصنيف"
+                  >
+                    <option value="">كل التصنيفات</option>
+                    {(categories.data || []).map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </Select>
+
                   <Select
                     value={line.itemId}
                     onChange={(event) => {
@@ -163,12 +246,54 @@ export default function InventoryIssue({ initialRequest, onDone }) {
                     searchPlaceholder="ابحث عن صنف..."
                   >
                     <option value="">اختار الصنف</option>
-                    {(items.data || []).map((option) => (
+                    <option value={NEW_ITEM}>➕ صنف غير مسجل — ضيفه جديد</option>
+                    {itemOptions.map((option) => (
                       <option key={option.id} value={option.id}>
                         {option.name} ({option.unit})
                       </option>
                     ))}
                   </Select>
+
+                  {isNew && (
+                    <div className="inv-newitem">
+                      <Input
+                        value={line.newName}
+                        onChange={(event) =>
+                          setLine(line.key, { newName: event.target.value })
+                        }
+                        aria-label="اسم الصنف الجديد"
+                        placeholder="اسم الصنف"
+                      />
+                      <Input
+                        value={line.newUnit}
+                        onChange={(event) =>
+                          setLine(line.key, { newUnit: event.target.value })
+                        }
+                        aria-label="الوحدة"
+                        placeholder="الوحدة"
+                        style={{ maxWidth: 90 }}
+                      />
+                      <Input
+                        type="number"
+                        min={0}
+                        value={line.newQty}
+                        onChange={(event) =>
+                          setLine(line.key, { newQty: event.target.value })
+                        }
+                        aria-label="الكمية المتاحة"
+                        placeholder="الكمية المتاحة"
+                        style={{ maxWidth: 130 }}
+                      />
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        loading={storePending === 'item'}
+                        onClick={() => addNewItem(line)}
+                      >
+                        إضافة الصنف
+                      </Button>
+                    </div>
+                  )}
 
                   <Input
                     type="number"
@@ -215,7 +340,7 @@ export default function InventoryIssue({ initialRequest, onDone }) {
           </Button>
 
           <div className="inv-form__row">
-            <Field label="ميعاد الرجوع المتوقع" hint="اختياري">
+            <Field label="ميعاد الرجوع المتوقع" hint="الديفولت نفس يوم التسليم">
               <Input
                 type="date"
                 value={expectedReturnDate}

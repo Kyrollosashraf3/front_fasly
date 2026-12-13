@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useToast } from '../../context/ToastContext'
-import { Button } from '../../components/ui/Button'
+import { Button, IconButton } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Field'
+import { Icon } from '../../components/ui/Icon'
 import { Modal } from '../../components/ui/Modal'
 import { SearchSelect } from '../../components/ui/SearchSelect'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
+import { Table } from '../../components/ui/Table'
 import { Toolbar, ToolbarSpacer } from '../../components/ui/Toolbar'
 import { formatDate } from '../../lib/format'
 import RecordVisitDialog from './RecordVisitDialog'
@@ -71,7 +73,7 @@ export default function VisitLog() {
       </Toolbar>
 
       {visits.loading && !visits.data ? (
-        <SkeletonRows rows={4} cols={3} />
+        <SkeletonRows rows={5} cols={5} />
       ) : visits.error ? (
         <ErrorState error={visits.error} onRetry={visits.refetch} />
       ) : rows.length === 0 ? (
@@ -82,45 +84,79 @@ export default function VisitLog() {
           inline
         />
       ) : (
-        <div className="visit-cards">
-          {rows.map((row) => (
-            <article className="visit-card" key={row.id}>
-              <div className="visit-card__head">
-                <div>
-                  <div className="visit-card__title">{row.personName}</div>
-                  <div className="visit-card__sub">
-                    {formatDate(row.visitDate)} · عند {row.fatherName}
-                  </div>
-                </div>
-                {row.nextVisitDate && (
+        <Table
+          stackOnMobile
+          rows={rows}
+          rowKey={(row) => row.id}
+          columns={[
+            {
+              key: 'personName',
+              label: 'الشخص',
+              mobile: 'الشخص',
+              render: (row) => <span className="visit-who">{row.personName}</span>,
+            },
+            {
+              key: 'visitDate',
+              label: 'التاريخ',
+              mobile: 'التاريخ',
+              render: (row) => formatDate(row.visitDate),
+            },
+            {
+              key: 'fatherName',
+              label: 'عند',
+              mobile: 'عند',
+              render: (row) => row.fatherName || '—',
+            },
+            {
+              key: 'nextVisitDate',
+              label: 'الجاي',
+              mobile: 'الجاي',
+              render: (row) =>
+                row.nextVisitDate ? (
                   <span className="visit-next">
-                    الجاي: {formatDate(row.nextVisitDate, { withDay: false })}
+                    {formatDate(row.nextVisitDate, { withDay: false })}
                   </span>
-                )}
-              </div>
-
-              {row.note ? (
-                <details className="visit-note">
-                  <summary>الملاحظة</summary>
-                  <p>{row.note}</p>
-                </details>
-              ) : null}
-
-              <div className="visit-card__actions">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setDialog({ editing: row })}
-                >
-                  تعديل
-                </Button>
-                <Button variant="secondary" size="sm" onClick={() => setDeleting(row)}>
-                  حذف
-                </Button>
-              </div>
-            </article>
-          ))}
-        </div>
+                ) : (
+                  <span className="muted">—</span>
+                ),
+            },
+            {
+              key: 'note',
+              label: 'الملاحظة',
+              mobile: 'الملاحظة',
+              sortable: false,
+              render: (row) =>
+                row.note ? (
+                  <details className="visit-note">
+                    <summary>عرض</summary>
+                    <p>{row.note}</p>
+                  </details>
+                ) : (
+                  <span className="muted">—</span>
+                ),
+            },
+            {
+              key: 'actions',
+              label: '',
+              sortable: false,
+              render: (row) => (
+                <div className="visit-actions">
+                  <IconButton
+                    icon={<Icon name="edit" size={16} />}
+                    label="تعديل الاعتراف"
+                    onClick={() => setDialog({ editing: row })}
+                  />
+                  <IconButton
+                    icon={<Icon name="trash" size={16} />}
+                    label="حذف الاعتراف"
+                    danger
+                    onClick={() => setDeleting(row)}
+                  />
+                </div>
+              ),
+            },
+          ]}
+        />
       )}
 
       {dialog && (

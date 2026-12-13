@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { Badge } from '../../components/ui/Badge'
-import { Button } from '../../components/ui/Button'
+import { Button, IconButton } from '../../components/ui/Button'
 import { Checkbox, Field, Input } from '../../components/ui/Field'
+import { Icon } from '../../components/ui/Icon'
 import { Modal } from '../../components/ui/Modal'
 import { SearchSelect } from '../../components/ui/SearchSelect'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
@@ -232,16 +233,17 @@ export default function VisitSchedule() {
                         {booked ? `${booked} طلب محجوز` : 'فاضي'}
                       </Badge>
                       <div className="visit-slot__actions">
-                        <Button
-                          variant="secondary"
-                          size="sm"
+                        <IconButton
+                          icon={<Icon name="edit" size={16} />}
+                          label="تعديل النافذة"
                           onClick={() => setDialog({ slot })}
-                        >
-                          تعديل
-                        </Button>
-                        <Button variant="secondary" size="sm" onClick={() => setDeleting(slot)}>
-                          حذف
-                        </Button>
+                        />
+                        <IconButton
+                          icon={<Icon name="trash" size={16} />}
+                          label="حذف النافذة"
+                          danger
+                          onClick={() => setDeleting(slot)}
+                        />
                       </div>
                     </div>
                   )

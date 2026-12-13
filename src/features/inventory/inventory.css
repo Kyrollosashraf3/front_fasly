@@ -56,6 +56,25 @@
   gap: var(--sp-3);
 }
 
+.inv-cards--grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .inv-cards--grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .inv-cards--grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .inv-card {
   display: flex;
   flex-direction: column;
@@ -121,7 +140,48 @@
 .inv-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+/* تاريخ الصنف */
+.inv-stats--compact .inv-stat {
+  padding: var(--sp-2) var(--sp-3);
+}
+
+.inv-history__title {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--text-sm);
+  color: var(--navy);
+}
+
+.inv-history__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
   gap: var(--sp-2);
+}
+
+.inv-history__list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
+}
+
+.inv-history__main {
+  font-weight: var(--weight-bold);
+  color: var(--navy);
+}
+
+.inv-history__qty {
+  margin-inline-start: auto;
+  font-size: var(--text-sm);
 }
 
 .inv-note-line {
@@ -412,6 +472,17 @@
 
 .inv-issue-line__max {
   min-width: 70px;
+}
+
+/* صنف غير مسجل: سطر فرعي جوه سطر التسليم. */
+.inv-newitem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: 1 1 100%;
+  padding-top: var(--sp-2);
+  border-top: 1px dashed var(--surface-border);
 }
 
 /* ---------------------------------------------------------------- returns */

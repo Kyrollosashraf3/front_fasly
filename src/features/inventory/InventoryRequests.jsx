@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useToast } from '../../context/ToastContext'
 import { Badge } from '../../components/ui/Badge'
-import { Button } from '../../components/ui/Button'
+import { Button, IconButton } from '../../components/ui/Button'
 import { Field, Input, Textarea } from '../../components/ui/Field'
+import { Icon } from '../../components/ui/Icon'
 import { Modal } from '../../components/ui/Modal'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
 import { Tabs, Toolbar } from '../../components/ui/Toolbar'
@@ -97,7 +98,8 @@ export default function InventoryRequests({ onIssue }) {
           type="date"
           value={date}
           onChange={(event) => setDate(event.target.value)}
-          aria-label="فلتر التاريخ"
+          aria-label="فلتر تاريخ الاحتياج"
+          title="فلتر بتاريخ الاحتياج (محتاجه امتي) مش تاريخ الطلب"
           className="inv-filter"
         />
         <Input
@@ -126,7 +128,7 @@ export default function InventoryRequests({ onIssue }) {
           inline
         />
       ) : (
-        <div className="inv-cards">
+        <div className="inv-cards inv-cards--grid">
           {rows.map((row) => {
             const chip = STATUS[row.status] || STATUS.pending
             return (
@@ -197,19 +199,20 @@ export default function InventoryRequests({ onIssue }) {
                 <div className="inv-card__actions">
                   {row.status === 'pending' && (
                     <>
-                      <Button variant="primary" size="sm" onClick={() => setApproving(row)}>
-                        قبول
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
+                      <IconButton
+                        icon={<Icon name="check" size={17} />}
+                        label="قبول الطلب"
+                        onClick={() => setApproving(row)}
+                      />
+                      <IconButton
+                        icon={<Icon name="close" size={17} />}
+                        label="رفض الطلب"
+                        danger
                         onClick={() => {
                           setRejecting(row)
                           setReason('')
                         }}
-                      >
-                        رفض
-                      </Button>
+                      />
                     </>
                   )}
 
