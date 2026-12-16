@@ -6,13 +6,17 @@ import { ROLE_LABELS } from '../../lib/roles'
  * AssignmentPicker — lets a user who holds several assignments switch the one
  * he is acting as. Each assignment is a (role + class + church) tuple.
  *
- * Placed in the topbar so it is reachable from every screen. When only one
- * assignment exists it renders nothing (no choice to make).
+ * Hidden when there is nothing meaningful to switch:
+ * - only one assignment, or
+ * - every assignment is the same role (e.g. a servant in one class, or a stage
+ *   amin across several classes) — class scope is handled elsewhere.
  */
 export function AssignmentPicker() {
   const { assignments, activeAssignment, setActiveAssignment } = useAuth()
 
-  if (!assignments || assignments.length <= 1) return null
+  const active = (assignments || []).filter((a) => a?.isActive !== false)
+  const distinctRoles = new Set(active.map((a) => a.roleName).filter(Boolean))
+  if (active.length <= 1 || distinctRoles.size <= 1) return null
 
   const labelFor = (a) => {
     const roleLabel = ROLE_LABELS[a.role?.name] || a.role?.name || 'دور'
@@ -30,7 +34,7 @@ export function AssignmentPicker() {
       searchable
       searchPlaceholder="ابحث بمهمة..."
     >
-      {assignments.map((a) => (
+      {active.map((a) => (
         <option key={a.id} value={a.id}>
           {labelFor(a)}
         </option>
