@@ -1,0 +1,22 @@
+
+/* --- Date wheel picker --- */
+.date-wheel { position: relative; }
+.date-wheel__trigger { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; cursor: pointer; text-align: right; }
+.date-wheel__placeholder { color: var(--muted, #888); }
+.date-wheel__actions { display: inline-flex; align-items: center; gap: 8px; color: var(--muted, #888); }
+.date-wheel__clear { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; font-size: 16px; line-height: 1; color: var(--muted, #888); }
+.date-wheel__clear:hover { background: rgba(0,0,0,.06); color: var(--text, #222); }
+.date-wheel__panel { margin-top: 8px; padding: 10px; border: 1px solid var(--line, #e3e3e3); border-radius: 14px; background: var(--surface, #fff); box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+.date-wheel__cols { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 8px; direction: rtl; }
+.date-wheel__col-label { text-align: center; font-size: 12px; color: var(--muted, #777); margin-bottom: 6px; font-weight: 600; }
+.date-wheel__viewport { position: relative; height: 200px; border-radius: 10px; background: var(--bg-soft, #faf8f4); overflow: hidden; }
+.date-wheel__scroller { height: 200px; overflow-y: auto; scroll-snap-type: y mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; position: relative; z-index: 2; }
+.date-wheel__scroller::-webkit-scrollbar { display: none; }
+.date-wheel__item { display: flex; align-items: center; justify-content: center; width: 100%; border: 0; background: transparent; font: inherit; font-size: 15px; color: var(--muted, #777); scroll-snap-align: center; cursor: pointer; padding: 0; }
+.date-wheel__item.is-selected { color: var(--text, #1f1f1f); font-weight: 700; font-size: 17px; }
+.date-wheel__window { position: absolute; left: 8px; right: 8px; top: 80px; height: 40px; border-top: 1px solid var(--line, #ddd); border-bottom: 1px solid var(--line, #ddd); border-radius: 8px; background: rgba(196,149,62,.08); pointer-events: none; z-index: 1; }
+.date-wheel__fade { position: absolute; left: 0; right: 0; height: 72px; pointer-events: none; z-index: 3; }
+.date-wheel__fade--top { top: 0; background: linear-gradient(to bottom, var(--surface, #fff), rgba(255,255,255,0)); }
+.date-wheel__fade--bottom { bottom: 0; background: linear-gradient(to top, var(--surface, #fff), rgba(255,255,255,0)); }
+.date-wheel__footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+@media (max-width: 480px) { .date-wheel__cols { gap: 4px; } .date-wheel__item { font-size: 14px; } .date-wheel__item.is-selected { font-size: 16px; } }

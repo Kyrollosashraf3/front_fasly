@@ -1,4 +1,5 @@
 import { Checkbox, ChipSelect, Field, Input, Select, Textarea } from '../../components/ui/Field'
+import { DateWheelField } from '../../components/ui/DateWheelField'
 import { FATHERS, SKILLS } from '../../lib/constants'
 
 /** The three parts a boy's name is filed by. */
@@ -79,10 +80,9 @@ export function BoyFormFields({
           </Field>
         )}
 
-        <Field label="تاريخ الميلاد" htmlFor="boy-birth" error={errors.birthDate} hint={age !== null ? `السن: ${age} سنة` : 'اختياري'}>
-          <Input
+        <Field label="????? ???????" htmlFor="boy-birth" error={errors.birthDate} hint={age !== null ? `????: ${age} ???` : '???????'}>
+          <DateWheelField
             id="boy-birth"
-            type="date"
             value={form.birthDate}
             error={errors.birthDate}
             onChange={set('birthDate')}
