@@ -24,7 +24,7 @@ import './followup.css'
 const statusLabel = (value) => STATUS_OPTIONS.find((option) => option.value === value)?.label || value
 
 export default function TeacherFollowUpPage({ onTypeChange }) {
-  const { classLabel, can, user, myTeacherAssignmentId } = useAuth()
+  const { classLabel, can, user, myTeacherAssignmentId, isServant } = useAuth()
   const scope = useClassScope()
   const toast = useToast()
   const [date, setDate] = useState(todayISO())
@@ -63,12 +63,21 @@ export default function TeacherFollowUpPage({ onTypeChange }) {
 
   const rows = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase()
+    const myPersonId = user?.person_id ?? user?.personId ?? null
     return (data?.teachers || []).filter((teacher) => {
+      // A servant follows himself up only; managers see the whole list.
+      if (isServant) {
+        const mine =
+          (myTeacherAssignmentId &&
+            String(teacher.assignmentId) === String(myTeacherAssignmentId)) ||
+          (myPersonId && String(teacher.personId) === String(myPersonId))
+        if (!mine) return false
+      }
       const matchesName = !normalized || teacher.fullName.toLocaleLowerCase().includes(normalized)
       const visited = latestToday.has(teacher.assignmentId)
       return matchesName && (status === 'all' || (status === 'done' ? visited : !visited))
     })
-  }, [data?.teachers, latestToday, query, status])
+  }, [data?.teachers, latestToday, query, status, isServant, user, myTeacherAssignmentId])
 
   const allClassesLabel = user?.role === 'general_admin' ? 'فصول المرحلة' : 'كل الفصول'
   const nameOfTeacher = (assignmentId) =>
@@ -83,11 +92,12 @@ export default function TeacherFollowUpPage({ onTypeChange }) {
         action_date: values.action_date,
         note: values.note || null,
       }
+      const myAssignmentId = myTeacherAssignmentId || (isServant ? teacher.assignmentId : null)
       if (values.existing) await TeacherFollowUpAPI.update(values.existing.id, body)
       else
         await TeacherFollowUpAPI.create({
           ...body,
-          teacherAssignmentId: myTeacherAssignmentId,
+          teacherAssignmentId: myAssignmentId,
           boyAssignmentId: teacher.assignmentId,
           subjectTeacherAssignmentId: teacher.assignmentId,
         })
