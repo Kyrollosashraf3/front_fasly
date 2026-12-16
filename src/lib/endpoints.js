@@ -469,6 +469,9 @@ export const BoyAPI = {
   update: (assignmentId, body) =>
     updatePersonWithAssignment(assignmentId, body),
 
+  /** Personal data only (person row). Servants may use this. */
+  updatePerson: (personId, person) => PersonAPI.update(personId, person),
+
   /** End the boy's assignment (keeps the person and his history). */
   endAssignment: (assignmentId) =>
     AssignmentAPI.update(assignmentId, { isActive: false }),

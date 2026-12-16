@@ -101,7 +101,7 @@ function NameClashNote({ clash, busy, onConfirm, onGoTo }) {
  *   <BoyForm open onClose={fn} boy={row|null} defaultClassId={n} onSaved={fn} />
  */
 export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
-  const { classes, isServant: servantLogin, activeAssignment } = useAuth()
+  const { classes, isServant: servantLogin, activeAssignment, can, user } = useAuth()
   const { churches, selectedChurchId, isSuperAdmin } = useChurch()
   const toast = useToast()
   const modal = useModal()
@@ -109,6 +109,7 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
   // Re-filing a boy under another servant is the amin's job. A servant login
   // gets no field, so the assignment on file cannot be moved by accident while
   // he fixes a phone number.
+  const canWrite = can.writeDirectory(user)
   const assignsServant = !servantLogin
 
   // الفصل مش محصور في فصل الخادم: `classes` جاية من الـscope (فصل واحد لو خادم)،
@@ -239,12 +240,18 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
         assignTeacher: assignsServant || (!isEdit && sameClass),
       })
       if (isEdit) {
-        await BoyAPI.update(boy.assignmentId, {
-          person,
-          classId: assignment.classId,
-          teacherAssignmentId: assignsServant ? assignment.teacherAssignmentId : undefined,
-          currentTeacherAssignmentId: boy.teacherAssignmentId,
-        })
+        // A servant edits personal data only. Class/servant assignment is
+        // managed by the class amin and above.
+        if (canWrite) {
+          await BoyAPI.update(boy.assignmentId, {
+            person,
+            classId: assignment.classId,
+            teacherAssignmentId: assignsServant ? assignment.teacherAssignmentId : undefined,
+            currentTeacherAssignmentId: boy.teacherAssignmentId,
+          })
+        } else {
+          await BoyAPI.updatePerson(boy.personId, person)
+        }
       } else {
         await BoyAPI.create({
           person,

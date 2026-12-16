@@ -95,6 +95,7 @@ export function BoyFormFields({
             value={form.classId}
             error={errors.classId}
             onChange={set('classId')}
+            disabled={isEdit && !showServant}
             searchable
             searchPlaceholder="ابحث باسم الفصل..."
           >
