@@ -37,7 +37,7 @@ function writeStoredChurch(id) {
  * and the catalogue itself changes with the selected church.
  */
 export function ChurchProvider({ children }) {
-  const { user, ready } = useAuth()
+  const { user, ready, isSuperAdmin } = useAuth()
   const [churches, setChurches] = useState([])
   const [selectedChurchId, setSelectedChurchId] = useState(readStoredChurch)
   const [loading, setLoading] = useState(true)
@@ -45,7 +45,7 @@ export function ChurchProvider({ children }) {
   const [version, setVersion] = useState(0)
 
   const userId = user?.id ?? null
-  const isSuperAdmin = user?.role === 'super_admin'
+  // Church picker is platform-owner only (super_admin / role_id 6).
 
   /** Re-read the directory after the churches page creates / edits / deletes. */
   const refreshChurches = useCallback(() => setVersion((v) => v + 1), [])
@@ -65,6 +65,16 @@ export function ChurchProvider({ children }) {
       return undefined
     }
 
+    // Only the platform owner (super_admin, role_id 6) may use the church filter.
+    if (!isSuperAdmin) {
+      setChurches([])
+      setSelectedChurchId(null)
+      setLoading(false)
+      setError(null)
+      writeStoredChurch(null)
+      return undefined
+    }
+
     let cancelled = false
     setLoading(true)
 
@@ -74,15 +84,6 @@ export function ChurchProvider({ children }) {
         const list = Array.isArray(data) ? data : []
         setChurches(list)
         setError(null)
-
-        // A tenant sees exactly its own church; the API is the authority and
-        // ignores any filter header, so do not keep a value that only applies
-        // to the platform owner.
-        if (!isSuperAdmin) {
-          setSelectedChurchId(null)
-          writeStoredChurch(null)
-          return
-        }
 
         const stored = readStoredChurch()
         if (stored !== null && !list.some((church) => church.id === stored)) {

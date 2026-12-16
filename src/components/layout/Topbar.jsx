@@ -2,7 +2,6 @@ import { useAuth } from '../../context/AuthContext'
 import { useChurch } from '../../context/ChurchContext'
 import { useTopbarTitle } from '../../context/TitleContext'
 import { userLabel } from '../../lib/constants'
-import { isSuperAdmin } from '../../lib/roles'
 import { AssignmentPicker } from '../ui/AssignmentPicker'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
@@ -12,11 +11,10 @@ import { NotificationsBell } from './NotificationsBell'
  *  It is the only place a page name is shown, so the name lives here.
  *  Now also carries the global church filter dropdown. */
 export function Topbar({ onMenu }) {
-  const { user } = useAuth()
+  const { user, isSuperAdmin: owner } = useAuth()
   const { churches, selectedChurchId, handleChurchChange, loading, error } = useChurch()
   const title = useTopbarTitle()
   const name = userLabel(user)
-  const owner = isSuperAdmin(user)
 
   return (
     <header className="topbar">
