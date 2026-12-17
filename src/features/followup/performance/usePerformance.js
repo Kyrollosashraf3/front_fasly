@@ -65,7 +65,12 @@ export function usePerformance() {
       const lists = await Promise.all(
         scopedClassIds.map((id) => TeacherAPI.list({ class_id: id }).catch(() => [])),
       )
-      return lists.flat()
+      // A servant can belong to more than one selected class; keep one option.
+      const byId = new Map()
+      for (const t of lists.flat()) {
+        if (t?.assignmentId != null) byId.set(String(t.assignmentId), t)
+      }
+      return [...byId.values()]
     },
     [scopedClassIds],
     { enabled: showServantFilter },

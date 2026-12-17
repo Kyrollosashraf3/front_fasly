@@ -52,6 +52,7 @@ export default function FollowUpPerformancePage() {
     setShowUnvisitedOnly,
     historyBoy,
     setHistoryBoy,
+    showServantFilter,
     showAll,
     data,
     totals,
@@ -124,25 +125,27 @@ export default function FollowUpPerformancePage() {
           </Select>
         </label>
 
-        <label className="n-field">
-          الخادم
-          <Select
-            value={teacherId}
-            onChange={(e) => setTeacherId(e.target.value)}
-            className="select--plain"
-            style={{ minWidth: 180 }}
-            aria-label="اختيار الخادم"
-            searchable
-            searchPlaceholder="ابحث باسم الخادم..."
-          >
-            <option value="">كل الخدام</option>
-            {(teachers || []).map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.teacher_name}
-              </option>
-            ))}
-          </Select>
-        </label>
+        {showServantFilter && (
+          <label className="n-field">
+            الخادم
+            <Select
+              value={teacherId}
+              onChange={(e) => setTeacherId(e.target.value)}
+              className="select--plain"
+              style={{ minWidth: 180 }}
+              aria-label="اختيار الخادم"
+              searchable
+              searchPlaceholder="ابحث باسم الخادم..."
+            >
+              <option value="">كل الخدام</option>
+              {(teachers || []).map((t) => (
+                <option key={t.assignmentId} value={t.assignmentId}>
+                  {t.fullName}
+                </option>
+              ))}
+            </Select>
+          </label>
+        )}
 
         <SearchInput value={search} onChange={setSearch} placeholder="ابحث باسم الولد..." />
         <Button
