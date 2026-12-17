@@ -22,6 +22,9 @@ export function usePerformance() {
   const [historyBoy, setHistoryBoy] = useState(null)
   const [initialized, setInitialized] = useState(false)
 
+  const showServantFilter = can.seeTeachersDashboard(user)
+  const showAll = canPickClass
+
   useEffect(() => {
     if (initialized) return
     if (showServantFilter) {
@@ -35,9 +38,6 @@ export function usePerformance() {
       setInitialized(true)
     }
   }, [initialized, showServantFilter, myTeacherAssignmentId, teacherId])
-
-  const showServantFilter = can.seeTeachersDashboard(user)
-  const showAll = canPickClass
 
   // A stage narrows the class menu itself and, with no specific class picked,
   // scopes the whole page to that stage's classes (the servant filter resets).
