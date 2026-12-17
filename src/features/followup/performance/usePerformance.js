@@ -23,11 +23,18 @@ export function usePerformance() {
   const [initialized, setInitialized] = useState(false)
 
   useEffect(() => {
-    if (!initialized && myTeacherAssignmentId && !teacherId) {
+    if (initialized) return
+    if (showServantFilter) {
+      // Managers choose from the filter; default to all servants in scope.
+      setInitialized(true)
+      return
+    }
+    if (myTeacherAssignmentId && !teacherId) {
+      // Servants (no picker) land on their own follow-up.
       setTeacherId(String(myTeacherAssignmentId))
       setInitialized(true)
     }
-  }, [myTeacherAssignmentId, initialized, teacherId])
+  }, [initialized, showServantFilter, myTeacherAssignmentId, teacherId])
 
   const showServantFilter = can.seeTeachersDashboard(user)
   const showAll = canPickClass
