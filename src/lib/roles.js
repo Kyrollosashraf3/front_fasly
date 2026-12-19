@@ -302,6 +302,14 @@ export function makeCan(user, assignment) {
 
     /** The servant's own tasks — class staff, not the focused roles. */
     seeMyMissions: () => role !== ROLES.USER && !focused,
+
+    /* ------------------------------------------------------------ references */
+    /** Read the «مراجع» library: folders visible to your class group. */
+    seeReferences: () => true,
+
+    /** Create/edit folders and upload files — class amin / stage amin / owner. */
+    writeReferences: () =>
+      [ROLES.ADMIN, ROLES.GENERAL_ADMIN, ROLES.SUPER_ADMIN].includes(role),
   }
 }
 

@@ -4,6 +4,7 @@ import { calcAge } from '../../lib/format'
 import { BoyName } from './BoyName'
 import { BoyLocationActions } from './BoyLocationActions'
 import { NoteCell } from './boyBits'
+import { BoyPhoto } from '../images/BoyPhoto'
 
 /** Table columns for the boys list. */
 export function boysColumns({
@@ -25,6 +26,7 @@ export function boysColumns({
       mobile: 'الاسم',
       render: (b) => (
         <div className="table__name-row">
+          <BoyPhoto url={b.latestImageUrl} note={b.latestImageNote} name={b.fullName} />
           <BoyName boy={b} className="table__name" classId={classId} onSaved={refetch} />
           <BoyLocationActions boy={b} onSaved={(saved) => patchBoy?.(b.assignmentId, saved)} />
         </div>

@@ -18,6 +18,7 @@ import { normalizeSearch } from '../../lib/search'
 import { classesForStage, stageLabel } from '../../lib/stages'
 import { AssignmentDialog } from './AssignmentDialog'
 import { PersonImportDialog } from './PersonImportDialog'
+import { BoyPhoto } from '../images/BoyPhoto'
 import { useTeamFilter } from '../teams/useTeamFilter'
 import './people.css'
 
@@ -220,13 +221,20 @@ export default function PeoplePage() {
       label: 'الاسم',
       mobile: 'الاسم',
       render: (person) => (
-        <button
-          type="button"
-          className="people__name"
-          onClick={() => navigate(`/people/${person.personId}`)}
-        >
-          {person.fullName}
-        </button>
+        <span className="people__name-cell">
+          <BoyPhoto
+            url={person.latestImageUrl}
+            note={person.latestImageNote}
+            name={person.fullName}
+          />
+          <button
+            type="button"
+            className="people__name"
+            onClick={() => navigate(`/people/${person.personId}`)}
+          >
+            {person.fullName}
+          </button>
+        </span>
       ),
     },
     {

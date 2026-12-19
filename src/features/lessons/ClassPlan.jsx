@@ -6,6 +6,7 @@ import { Button, IconButton } from '../../components/ui/Button'
 import { ClassFilter } from '../../components/ui/ClassFilter'
 import { Input } from '../../components/ui/Field'
 import { Icon } from '../../components/ui/Icon'
+import { Modal } from '../../components/ui/Modal'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
 import { Table } from '../../components/ui/Table'
 import { Toolbar, ToolbarSpacer } from '../../components/ui/Toolbar'
@@ -15,7 +16,8 @@ import {
   formatMinutes,
   nextFridayISO,
 } from '../../lib/format'
-import { LessonExcelAPI } from '../../lib/endpoints'
+import { ImageAPI, LessonExcelAPI } from '../../lib/endpoints'
+import { ImagesSection } from '../images/ImagesSection'
 import {
   ConfirmDialog,
   EditAssignmentDialog,
@@ -304,6 +306,31 @@ export default function ClassPlan({
                     <span className="lessons-warning">⚠ من غير خادم</span>
                   ),
               },
+              {
+                key: 'files',
+                label: 'الملفات',
+                mobile: 'الملفات',
+                sortable: false,
+                render: (row) =>
+                  row.files?.length ? (
+                    <span className="lessons-files">
+                      {row.files.map((file) => (
+                        <button
+                          key={file.id}
+                          type="button"
+                          className="lessons-filechip"
+                          title={file.note || file.fileName}
+                          onClick={() => ImageAPI.download(file)}
+                        >
+                          <Icon name="note" size={14} />
+                          <span dir="ltr">{file.fileName}</span>
+                        </button>
+                      ))}
+                    </span>
+                  ) : (
+                    <span className="muted small">—</span>
+                  ),
+              },
               ...(writePlan
                 ? [
                     {
@@ -313,6 +340,11 @@ export default function ClassPlan({
                       align: 'end',
                       render: (row) => (
                         <span className="lessons-rowactions">
+                          <IconButton
+                            icon={<Icon name="note" size={16} />}
+                            label="ملفات الفقرة"
+                            onClick={() => setDialog({ type: 'files', item: row })}
+                          />
                           <IconButton
                             icon={<Icon name="servant" size={16} />}
                             label="الخدام"
@@ -442,6 +474,31 @@ export default function ClassPlan({
           onClose={() => setDialog(null)}
           onSaved={onChanged}
         />
+      )}
+      {dialog?.type === 'files' && (
+        <Modal
+          size="lg"
+          title={`ملفات «${dialog.item.address}»`}
+          sub={`${formatDate(dialog.item.date)} — ${dialog.item.type}`}
+          onClose={() => setDialog(null)}
+          footer={
+            <Button variant="primary" onClick={() => setDialog(null)}>
+              إغلاق
+            </Button>
+          }
+        >
+          <ImagesSection
+            kind="lesson"
+            targetId={dialog.item.assignId}
+            accept="application/pdf,.pdf"
+            canUpload={writePlan}
+            canDelete={writePlan}
+            addLabel="رفع PDF"
+            notePlaceholder="ملاحظة للخادم (اختياري)..."
+            emptyText="لسه مفيش ملفات مرفوعة للفقرة دي."
+            onChanged={onChanged}
+          />
+        </Modal>
       )}
 
     </div>

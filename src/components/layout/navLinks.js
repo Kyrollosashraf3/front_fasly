@@ -81,6 +81,9 @@ export function rootLinks({ user, isBoy, can, role }) {
   if (can.seeMyMissions(user)) {
     links.push({ to: '/lessons', icon: 'clipboard', label: 'الفقرات' })
   }
+  if (can.seeReferences(user)) {
+    links.push({ to: '/references', icon: 'folder', label: 'مراجع' })
+  }
 
   if (can.seeBoysDashboard(user)) {
     links.push({ to: '/dashboard/boys', icon: 'chart', label: 'أداء الأولاد' })
@@ -179,6 +182,7 @@ export function globalModules({ can, user, allClassesLabel }) {
     can.writeFollowUp(user) && { to: '/visit-map', icon: 'navigate', label: 'خريطة الافتقاد', desc: 'مسار زيارة البيوت' },
     can.seeServants(user) && { to: '/teachers', icon: 'servant', label: 'دليل الخدام', desc: 'كل الخدام' },
     can.seeChecks(user) && { to: '/checks', icon: 'clipboard', label: 'متابعة الخدام', desc: 'تقييم الخدام أسبوعيًا' },
+    can.seeReferences(user) && { to: '/references', icon: 'folder', label: 'مراجع', desc: 'فولدرات وملفات حسب الفصول' },
   ].filter(Boolean)
 }
 

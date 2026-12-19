@@ -329,3 +329,9 @@
 .people__classpick input {
   accent-color: var(--primary);
 }
+
+.people__name-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

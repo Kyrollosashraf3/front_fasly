@@ -66,6 +66,9 @@ export function toPerson(raw) {
     note: raw.note ?? '',
     issueFlag: Boolean(raw.issue_flag),
     lastVisitDate: raw.last_visit_date ?? '',
+    latestImageId: raw.latest_image_id ?? null,
+    latestImageUrl: raw.latest_image_url ?? '',
+    latestImageNote: raw.latest_image_note ?? '',
     createdAt: raw.created_at ?? null,
     updatedAt: raw.updated_at ?? null,
   }
@@ -164,6 +167,9 @@ export function toDirectoryRow(person, assignment, { className = '', extra = {} 
     note: person.note,
     issueFlag: person.issueFlag,
     lastVisitDate: person.lastVisitDate,
+    latestImageId: person.latestImageId ?? null,
+    latestImageUrl: person.latestImageUrl ?? '',
+    latestImageNote: person.latestImageNote ?? '',
     createdAt: person.createdAt,
     updatedAt: person.updatedAt,
     // group / stats
@@ -534,6 +540,45 @@ export function toLessonTypes(raw = {}) {
   }
 }
 
+/** One «مراجع» folder row from `/reference-folders`. */
+export function toReferenceFolder(raw = {}) {
+  return {
+    id: raw.id,
+    churchId: raw.church_id ?? null,
+    parentId: raw.parent_id ?? null,
+    name: raw.name ?? '',
+    classIds: raw.class_ids || [],
+    classNames: raw.class_names || [],
+    effectiveClassIds: raw.effective_class_ids || [],
+    effectiveClassNames: raw.effective_class_names || [],
+    fileCount: raw.file_count ?? 0,
+    createdBy: raw.created_by ?? null,
+    createdByName: raw.created_by_name ?? '',
+    createdAt: raw.created_at ?? null,
+    updatedAt: raw.updated_at ?? null,
+  }
+}
+
+/** One uploaded image / PDF from `/images` or `/persons|lesson-assigns/{id}/images`. */
+export function toImage(raw = {}) {
+  const contentType = raw.content_type ?? ''
+  return {
+    id: raw.id,
+    personId: raw.person_id ?? null,
+    assignId: raw.lesson_assign_id ?? null,
+    uploaderId: raw.user_id ?? null,
+    uploaderName: raw.uploader_name ?? '',
+    note: raw.note ?? '',
+    fileName: raw.file_name ?? '',
+    contentType,
+    fileSize: raw.file_size ?? 0,
+    storageKey: raw.storage_key ?? '',
+    url: raw.image_url ?? '',
+    createdAt: raw.created_at ?? null,
+    isImage: contentType.startsWith('image/'),
+  }
+}
+
 /** One distribution of a lesson in a class/day. */
 export function toLessonAssign(raw = {}) {
   return {
@@ -596,6 +641,7 @@ export function toPlanItem(raw = {}) {
     missions: (raw.missions || []).map(toMission),
     needsServants: Boolean(raw.needs_servants),
     createdByName: raw.created_by_name ?? '',
+    files: (raw.files || []).map(toImage),
   }
 }
 
@@ -622,6 +668,7 @@ export function toMyMission(raw = {}) {
     address: raw.address ?? '',
     minutes: raw.minutes ?? null,
     coServants: raw.co_servants || [],
+    files: (raw.files || []).map(toImage),
   }
 }
 

@@ -486,3 +486,47 @@
   font-size: 14px;
   line-height: 1;
 }
+
+/* ------------------------------------------------- lesson attached files */
+.lessons-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lessons-card__files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.lessons-filewrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lessons-filechip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 220px;
+  padding: 3px 8px;
+  border: 1px solid var(--surface-border);
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  color: var(--navy);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.lessons-filechip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lessons-filechip:hover {
+  border-color: var(--gold);
+}

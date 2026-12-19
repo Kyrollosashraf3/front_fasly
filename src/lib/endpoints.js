@@ -40,6 +40,8 @@ import {
   toInvIssue,
   toInvOutstanding,
   toInvSummary,
+  toImage,
+  toReferenceFolder,
   toLesson,
   toLessonAssign,
   toLessonTypes,
@@ -216,6 +218,9 @@ export const PersonAPI = {
       gender: row.gender ?? '',
       roles: row.roles || [],
       classIds: row.class_ids || [],
+      latestImageId: row.latest_image_id ?? null,
+      latestImageUrl: row.latest_image_url ?? '',
+      latestImageNote: row.latest_image_note ?? '',
     }))
   },
   get: async (personId, options) =>
@@ -1616,6 +1621,72 @@ export const MissionAPI = {
         date_to: dateTo,
       })
     ).map(toMissionRow),
+}
+
+/* ------------------------------------------------ images & lesson files */
+/**
+ * Uploaded images / PDFs stored on Cloudflare R2. A person's photos live at
+ * `/persons/{person_id}/images`; a lesson distribution's PDFs live at
+ * `/lesson-assigns/{assign_id}/images`.
+ */
+export const ImageAPI = {
+  forPerson: async (personId) =>
+    (await api.get(`/persons/${personId}/images`)).map(toImage),
+  uploadForPerson: async (personId, files, note = '') =>
+    (await api.uploadFiles(`/persons/${personId}/images`, files, { note })).map(toImage),
+  updateNote: async (imageId, note) =>
+    toImage(await api.patch(`/images/${imageId}`, { note })),
+  remove: (imageId) => api.del(`/images/${imageId}`),
+  /** Download the stored object through the API (keeps the file name). */
+  download: async (image) => {
+    const res = await api.raw(`/images/${image.id}/download`)
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = image.fileName || 'file'
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1500)
+  },
+}
+
+export const ReferenceAPI = {
+  list: async () => (await api.get('/reference-folders')).map(toReferenceFolder),
+  create: async (body) =>
+    toReferenceFolder(
+      await api.post('/reference-folders', {
+        name: body.name,
+        parent_id: body.parentId ?? null,
+        class_ids: (body.classIds || []).map(Number),
+      }),
+    ),
+  update: async (folderId, body) =>
+    toReferenceFolder(
+      await api.patch(`/reference-folders/${folderId}`, {
+        ...(body.name !== undefined ? { name: body.name } : {}),
+        ...(body.classIds !== undefined
+          ? { class_ids: (body.classIds || []).map(Number) }
+          : {}),
+      }),
+    ),
+  remove: (folderId) => api.del(`/reference-folders/${folderId}`),
+  files: async (folderId) =>
+    (await api.get(`/reference-folders/${folderId}/images`)).map(toImage),
+  upload: async (folderId, files, note = '') =>
+    (
+      await api.uploadFiles(`/reference-folders/${folderId}/images`, files, {
+        note,
+      })
+    ).map(toImage),
+}
+
+export const LessonFileAPI = {
+  list: async (assignId) =>
+    (await api.get(`/lesson-assigns/${assignId}/images`)).map(toImage),
+  upload: async (assignId, files, note = '') =>
+    (await api.uploadFiles(`/lesson-assigns/${assignId}/images`, files, { note })).map(toImage),
 }
 
 export const NotificationAPI = {

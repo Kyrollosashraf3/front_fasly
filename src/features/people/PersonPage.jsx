@@ -14,6 +14,7 @@ import { useQuery } from '../../hooks'
 import { AssignmentAPI, ClassAPI, PersonAPI } from '../../lib/endpoints'
 import { ROLE_IDS } from '../../lib/adapters'
 import { ROLES, ROLE_BADGE_KIND, ROLE_LABELS } from '../../lib/roles'
+import { ImagesSection } from '../images/ImagesSection'
 import { AssignmentDialog } from './AssignmentDialog'
 import { ASSIGNABLE_ROLES, roleNeedsClass } from './constants'
 import './people.css'
@@ -392,6 +393,26 @@ export default function PersonPage() {
           )}
         </form>
       </section>
+
+      {!isNew && (
+        <section className="people__card">
+          <div className="people__card-head">
+            <h2 className="people__card-title">الصور</h2>
+            <span className="muted small">
+              ارفع صورة أو أكثر للشخص مع ملاحظة
+            </span>
+          </div>
+          <ImagesSection
+            kind="person"
+            targetId={Number(personId)}
+            accept="image/*"
+            canUpload
+            canDelete={manager}
+            addLabel="رفع صور"
+            emptyText="لسه مفيش صور."
+          />
+        </section>
+      )}
 
       {isNew && (
         <section className="people__card">

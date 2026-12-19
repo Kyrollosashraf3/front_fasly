@@ -13,6 +13,8 @@ import { Icon } from '../../components/ui/Icon'
 import { AttendAPI, DashboardAPI, FollowUpAPI } from '../../lib/endpoints'
 import { calcAge, formatDate } from '../../lib/format'
 import { BoyNameEdit } from './BoyName'
+import { ImagesSection } from '../images/ImagesSection'
+import { BoyPhoto } from '../images/BoyPhoto'
 import './boy-profile.css'
 
 /** Read-only key/value block — reused by the list, groups and dashboards. */
@@ -138,6 +140,7 @@ export function BoyProfileModal({ open, boy, onClose, onChanged }) {
   if (!boy) return null
 
   const profile = data
+  const personId = boy.personId ?? profile?.boy?.person_id ?? null
   const pct = profile?.percent ?? null
   const canMarkAttendance = !isBoy && can.writeAttendance(user)
   // The backend only lets an amin delete a follow-up row, so the trash can
@@ -204,6 +207,13 @@ export function BoyProfileModal({ open, boy, onClose, onChanged }) {
       }
       headExtra={
         <div className="row" style={{ gap: 8 }}>
+          {boy.latestImageUrl && (
+            <BoyPhoto
+              url={boy.latestImageUrl}
+              note={boy.latestImageNote}
+              name={boy.fullName}
+            />
+          )}
           {pct !== null && (
             <span className="profile-score">
               <ScorePill value={pct} />
@@ -251,6 +261,21 @@ export function BoyProfileModal({ open, boy, onClose, onChanged }) {
                 <h4 className="profile__h">البيانات</h4>
                 <BoyDetails boy={boy} classLabel={classLabel} showServant={!isServant} />
               </section>
+
+              {personId && (
+                <section>
+                  <h4 className="profile__h">الصور</h4>
+                  <ImagesSection
+                    kind="person"
+                    targetId={personId}
+                    accept="image/*"
+                    canUpload
+                    canDelete={!isBoy && can.writeDirectory(user)}
+                    addLabel="رفع صور"
+                    emptyText="لسه مفيش صور."
+                  />
+                </section>
+              )}
 
               <section>
                 <h4 className="profile__h">سجل الافتقاد</h4>

@@ -1,0 +1,192 @@
+/* ImagesSection — person photos and lesson PDF attachments. */
+
+.images-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.images-empty {
+  margin: 0;
+}
+
+.images-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--sp-3);
+}
+
+.images-card {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.images-card__thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  overflow: hidden;
+  background: var(--surface-sunken);
+  color: var(--navy);
+  font-weight: var(--weight-bold);
+  font-size: var(--text-sm);
+}
+
+.images-card__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.images-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--sp-2);
+}
+
+.images-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.images-card__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.images-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.images-card__note {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+}
+
+.images-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: var(--text-2xs, 11px);
+  color: var(--text-secondary);
+}
+
+.images-upload {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  align-items: flex-start;
+}
+
+.images-upload__input {
+  display: none;
+}
+
+.images-upload__box {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: 1px dashed var(--surface-border);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+
+.images-upload__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.images-upload__list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.images-upload__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+
+/* ------------------------------------------ boy photo beside his name */
+.boy-photo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 2px solid var(--gold, #c9a227);
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--surface-sunken);
+  cursor: zoom-in;
+}
+
+.boy-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.boy-photo:hover {
+  box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.25);
+}
+
+.boy-photo__viewer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.boy-photo__viewer img {
+  max-width: 100%;
+  max-height: 68vh;
+  border-radius: var(--radius-md);
+  object-fit: contain;
+}
+
+.boy-photo__note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  text-align: center;
+}
+
+.boy-photo__link {
+  font-size: var(--text-sm);
+  color: var(--primary);
+  text-decoration: underline;
+}

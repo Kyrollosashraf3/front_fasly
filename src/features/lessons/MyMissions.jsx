@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
 import { Badge } from '../../components/ui/Badge'
+import { Icon } from '../../components/ui/Icon'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
+import { ImageAPI } from '../../lib/endpoints'
 import {
   addDaysISO,
   formatDate,
@@ -83,6 +85,28 @@ export default function MyMissions() {
                       <span className="muted small">لوحدك في الفقرة دي.</span>
                     )}
                   </div>
+                  {item.files?.length > 0 && (
+                    <div className="lessons-card__files">
+                      <span className="muted small">ملفات الفقرة:</span>
+                      {item.files.map((file) => (
+                        <span className="lessons-filewrap" key={file.id}>
+                          <button
+                            type="button"
+                            className="lessons-filechip"
+                            title={file.note || 'نزّل الملف'}
+                            onClick={() => ImageAPI.download(file)}
+                          >
+                            <Icon name="note" size={14} />
+                            <span dir="ltr">{file.fileName}</span>
+                            <Icon name="download" size={13} />
+                          </button>
+                          {file.note && (
+                            <span className="xsmall muted">{file.note}</span>
+                          )}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </article>
               )
             })}

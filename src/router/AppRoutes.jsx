@@ -32,6 +32,7 @@ import VisitMapPage from '../features/locations/VisitMapPage'
 import VisitsPage from '../features/visits/VisitsPage'
 import InventoryPage from '../features/inventory/InventoryPage'
 import LessonsPage from '../features/lessons/LessonsPage'
+import ReferencesPage from '../features/references/ReferencesPage'
 import PeoplePage from '../features/people/PeoplePage'
 import PersonPage from '../features/people/PersonPage'
 import NotFound from './NotFound'
@@ -132,6 +133,15 @@ export function AppRoutes() {
             element={
               <RoleGuard allow={(c, u) => c.seeMyMissions(u)}>
                 <LessonsPage />
+              </RoleGuard>
+            }
+          />
+
+          <Route
+            path="references"
+            element={
+              <RoleGuard allow={(c, u) => c.seeReferences(u)}>
+                <ReferencesPage />
               </RoleGuard>
             }
           />

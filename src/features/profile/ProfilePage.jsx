@@ -10,6 +10,7 @@ import { Field, Input } from '../../components/ui/Field'
 import { RoleBadge } from '../../components/ui/Badge'
 import { DetailRow } from '../../components/ui/Bits'
 import { ImportResult } from '../../components/ui/ImportResult'
+import { ImagesSection } from '../images/ImagesSection'
 import { AccountsSection } from './AccountsSection'
 import { MyProfileDialog } from './MyProfileDialog'
 import { MyRecordCard } from './MyRecordCard'
@@ -147,6 +148,24 @@ export default function ProfilePage() {
           onRetry={refetchMyRecord}
           onEdit={() => setEditing(true)}
         />
+      )}
+
+      {hasRecord && (myRecord?.personId || personId) && (
+        <div className="card my-record">
+          <div className="card__head">
+            <h3 className="card__title">صوري</h3>
+          </div>
+          <div className="card__body">
+            <ImagesSection
+              kind="person"
+              targetId={myRecord?.personId || personId}
+              accept="image/*"
+              canUpload
+              addLabel="رفع صور"
+              emptyText="لسه مفيش صور."
+            />
+          </div>
+        </div>
       )}
 
       {isMgr && <AccountsSection accounts={accounts} classes={classes} />}

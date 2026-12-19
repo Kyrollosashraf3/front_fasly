@@ -16,6 +16,7 @@ import { Badge } from '../../components/ui/Badge'
 import { Avatar } from '../../components/ui/Avatar'
 import { BoyProfileModal } from '../boys/BoyProfile'
 import { BoyNameEdit } from '../boys/BoyName'
+import { BoyPhoto } from '../images/BoyPhoto'
 import './reveal.css'
 
 /**
@@ -142,8 +143,15 @@ export default function RevealPage() {
                 key={boy.assignmentId}
                 className={`candidate${picked?.assignmentId === boy.assignmentId ? ' is-picked' : ''}`}
               >
+                {boy.latestImageUrl && (
+                  <BoyPhoto
+                    url={boy.latestImageUrl}
+                    note={boy.latestImageNote}
+                    name={boy.fullName}
+                  />
+                )}
                 <button type="button" className="candidate__pick" onClick={() => setPicked(boy)}>
-                  <Avatar name={boy.fullName} size="sm" />
+                  {!boy.latestImageUrl && <Avatar name={boy.fullName} size="sm" />}
                   <span className="candidate__name truncate">{boy.fullName}</span>
                 </button>
                 {boy.issueFlag && <Badge kind="red" dot />}

@@ -187,6 +187,17 @@ export const api = {
     form.append(field, file, file.name)
     return request(path, { method: 'POST', formData: form })
   },
+  /** Upload several files (field `files`) plus optional text fields, e.g. note. */
+  uploadFiles: (path, files, fields = {}, field = 'files') => {
+    const form = new FormData()
+    for (const file of files || []) form.append(field, file, file.name)
+    for (const [key, value] of Object.entries(fields || {})) {
+      if (value !== undefined && value !== null && value !== '') {
+        form.append(key, value)
+      }
+    }
+    return request(path, { method: 'POST', formData: form })
+  },
   /** Returns a Response so the caller can stream it into a download. */
   raw: (path, params) => request(path + qs(params), { raw: true }),
   login,
