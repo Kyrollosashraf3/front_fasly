@@ -335,3 +335,88 @@
   align-items: center;
   gap: 8px;
 }
+
+/* ------------------------------------------------ person history card */
+.history__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.history__item {
+  padding: var(--sp-3);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.history__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.history__title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--navy);
+}
+
+.history__badges {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.history__dates {
+  margin-top: 4px;
+}
+
+.history__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.history__records {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: var(--text-sm);
+}
+
+.history__records summary {
+  cursor: pointer;
+  font-weight: var(--weight-bold);
+  color: var(--navy);
+}
+
+.history__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.history__tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  font-size: var(--text-xs);
+}
+
+.history__followups {
+  margin: 6px 0 0;
+  padding-inline-start: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--text-xs);
+}

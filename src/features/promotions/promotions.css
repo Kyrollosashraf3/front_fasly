@@ -1,0 +1,57 @@
+.promo-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+  padding: var(--sp-4);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.promo-title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-extrabold);
+  color: var(--navy);
+}
+
+.promo-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.promo-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.promo-addyear {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--surface-border);
+}
+
+.promo-addyear input {
+  max-width: 150px;
+}
+
+.promo-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.promo-name {
+  font-weight: var(--weight-bold);
+  color: var(--navy);
+}

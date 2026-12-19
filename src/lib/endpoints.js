@@ -243,6 +243,9 @@ export const PersonAPI = {
     invalidateDirectory()
     return result
   },
+  /** Full history (all assignments + records) or a summary, per role. */
+  history: (personId, include = 'attendance,follow_ups,checks,tasks') =>
+    api.get(`/persons/${personId}/history`, { include }),
 }
 
 /* --------------------------------------------------------- assignments */
@@ -257,6 +260,7 @@ export const AssignmentAPI = {
       role_id: body.roleId,
       class_id: body.classId ?? null,
       church_id: body.churchId ?? null,
+      service_year_id: body.serviceYearId ?? null,
       is_active: body.isActive ?? true,
     })
     invalidateDirectory()
@@ -266,6 +270,7 @@ export const AssignmentAPI = {
     const payload = {}
     if (body.classId !== undefined) payload.class_id = body.classId
     if (body.isActive !== undefined) payload.is_active = body.isActive
+    if (body.endReason !== undefined) payload.end_reason = body.endReason
     if (body.roleId !== undefined) payload.role_id = body.roleId
     const saved = await api.patch(`/user-assignments/${assignmentId}`, payload)
     invalidateDirectory()
@@ -315,6 +320,21 @@ export const ClassAPI = {
   create: (body) => api.post('/classes', body),
   update: (id, body) => api.patch(`/classes/${id}`, body),
   remove: (id) => api.del(`/classes/${id}`),
+}
+
+/* ------------------------------------------------- service years / promotion */
+export const ServiceYearAPI = {
+  list: () => api.get('/service-years'),
+  create: (body) => api.post('/service-years', body),
+  update: (id, body) => api.patch(`/service-years/${id}`, body),
+}
+
+export const PromotionAPI = {
+  preview: (body) => api.post('/promotions/preview', body),
+  commit: (body) => api.post('/promotions/commit', body),
+  closeServants: (body = {}) => api.post('/promotions/servants/close', body),
+  batches: (churchId) =>
+    api.get('/promotions/batches', churchId ? { church_id: churchId } : undefined),
 }
 
 /* ------------------------------------------------- shared create / update */
@@ -700,7 +720,7 @@ export const CheckAPI = {
       prepare: body.prepare ? true : null,
       liturgy: body.liturgy ? true : null,
       follow: body.follow ? true : null,
-      teachers_meeting: body.teachersMeeting ? true : null,
+      teachers_meeting: (body.teachers_meeting ?? body.teachersMeeting) ? true : null,
       date: body.date,
       note: body.note,
     }),
@@ -714,7 +734,9 @@ export const CheckAPI = {
         prepare: item.prepare ? true : null,
         liturgy: item.liturgy ? true : null,
         follow: item.follow ? true : null,
-        teachers_meeting: item.teachersMeeting ? true : null,
+        // The sheet state uses snake_case (`teachers_meeting`); older callers
+        // use camelCase. Reading only the camelCase key dropped the tick.
+        teachers_meeting: (item.teachers_meeting ?? item.teachersMeeting) ? true : null,
         note: item.note || null,
       })),
     }),

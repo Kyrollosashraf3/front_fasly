@@ -3,14 +3,19 @@ import { useAuth } from '../../context/AuthContext'
 import { useModal } from '../../context/ModalContext'
 import { useToast } from '../../context/ToastContext'
 import { Button } from '../../components/ui/Button'
-import { Field, Input, Select } from '../../components/ui/Field'
+import { Checkbox, Field, Input, Select } from '../../components/ui/Field'
 import { Modal } from '../../components/ui/Modal'
 import { Icon } from '../../components/ui/Icon'
 import { ClassAPI } from '../../lib/endpoints'
-import { CLASS_NAMES } from '../../lib/constants'
 import { ApiError } from '../../lib/api'
 
-const EMPTY = { name: '', academic_year: '' }
+const EMPTY = {
+  name: '',
+  academic_year: '',
+  sort_order: '',
+  next_class_id: '',
+  is_terminal: false,
+}
 
 const defaultYear = () => {
   const now = new Date()
@@ -27,14 +32,20 @@ const defaultYear = () => {
  *   <ClassDialog class={cls} trigger="icon" />       → edit pencil
  */
 export function ClassDialog({ class: klass, onSaved, trigger = 'button' }) {
-  const { isSuperAdmin, refreshClasses } = useAuth()
+  const { isSuperAdmin, classes = [], refreshClasses } = useAuth()
   const toast = useToast()
   const modal = useModal()
 
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState(
     klass
-      ? { name: klass.name, academic_year: klass.academic_year }
+      ? {
+          name: klass.name,
+          academic_year: klass.academic_year,
+          sort_order: klass.sort_order ?? '',
+          next_class_id: klass.next_class_id ?? '',
+          is_terminal: Boolean(klass.is_terminal),
+        }
       : { ...EMPTY, academic_year: defaultYear() },
   )
   const [errors, setErrors] = useState({})
@@ -45,7 +56,7 @@ export function ClassDialog({ class: klass, onSaved, trigger = 'button' }) {
 
   const validate = () => {
     const next = {}
-    if (!CLASS_NAMES.includes(form.name)) next.name = 'اختر اسم الفصل من القائمة.'
+    if (!form.name.trim()) next.name = 'اكتب اسم الفصل.'
     if (!/^\d{4}\s*\/\s*\d{4}$/.test(form.academic_year.trim()))
       next.academic_year = 'الصيغة: 2026/2027'
     setErrors(next)
@@ -59,6 +70,10 @@ export function ClassDialog({ class: klass, onSaved, trigger = 'button' }) {
     const payload = {
       name: form.name.trim(),
       academic_year: form.academic_year.trim(),
+      sort_order: form.sort_order === '' ? null : Number(form.sort_order),
+      next_class_id:
+        form.next_class_id === '' ? null : Number(form.next_class_id),
+      is_terminal: Boolean(form.is_terminal),
     }
     try {
       if (isEdit) await ClassAPI.update(klass.id, payload)
@@ -131,24 +146,14 @@ export function ClassDialog({ class: klass, onSaved, trigger = 'button' }) {
       >
         <form className="stack" onSubmit={submit} noValidate>
           <Field label="اسم الفصل" required htmlFor="cls-name" error={errors.name}>
-            <Select
+            <Input
               id="cls-name"
+              placeholder="مثال: أولي ابتدائي"
               value={form.name}
               error={errors.name}
               onChange={set('name')}
-              searchable
-              searchPlaceholder="ابحث باسم الفصل..."
-            >
-              <option value="">— اختر الفصل —</option>
-              {!CLASS_NAMES.includes(form.name) && form.name ? (
-                <option value={form.name}>{form.name}</option>
-              ) : null}
-              {CLASS_NAMES.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </Select>
+              autoFocus
+            />
           </Field>
 
           <Field label="العام الدراسي" required htmlFor="cls-year" error={errors.academic_year}>
@@ -161,6 +166,49 @@ export function ClassDialog({ class: klass, onSaved, trigger = 'button' }) {
               onChange={set('academic_year')}
             />
           </Field>
+
+          <Field
+            label="ترتيب الفصل في الكنيسة"
+            hint="رقم صغير = فصل أصغر. بيحدد ترتيب الترقية."
+            htmlFor="cls-order"
+          >
+            <Input
+              id="cls-order"
+              type="number"
+              dir="ltr"
+              placeholder="1"
+              value={form.sort_order}
+              onChange={set('sort_order')}
+            />
+          </Field>
+
+          <Field
+            label="الفصل التالي (الترقية)"
+            hint="سيبها فاضية أو اختار الفصل نفسه لو الولد بيفضل مكانه (مثال: شباب)."
+            htmlFor="cls-next"
+          >
+            <Select
+              id="cls-next"
+              value={form.next_class_id}
+              onChange={set('next_class_id')}
+              searchable
+            >
+              <option value="">— بدون (يفضل مكانه) —</option>
+              {classes
+                .filter((c) => c.id !== klass?.id || form.is_terminal)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} {c.academic_year ? `(${c.academic_year})` : ''}
+                  </option>
+                ))}
+            </Select>
+          </Field>
+
+          <Checkbox
+            label="آخر محطة (شباب / خريج) — الترقية تحتاج قرار يدوي"
+            checked={form.is_terminal}
+            onChange={(e) => setForm((f) => ({ ...f, is_terminal: e.target.checked }))}
+          />
 
           <button type="submit" className="sr-only" tabIndex={-1} aria-hidden="true" />
         </form>

@@ -16,6 +16,7 @@ import { ROLE_IDS } from '../../lib/adapters'
 import { ROLES, ROLE_BADGE_KIND, ROLE_LABELS } from '../../lib/roles'
 import { ImagesSection } from '../images/ImagesSection'
 import { AssignmentDialog } from './AssignmentDialog'
+import { PersonHistory } from './PersonHistory'
 import { ASSIGNABLE_ROLES, roleNeedsClass } from './constants'
 import './people.css'
 
@@ -541,6 +542,8 @@ export default function PersonPage() {
           )}
         </section>
       )}
+
+      {!isNew && <PersonHistory personId={personId} />}
 
       {dialog && (
         <AssignmentDialog

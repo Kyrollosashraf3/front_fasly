@@ -84,6 +84,9 @@ export function toAssignment(raw, roleNames = ROLE_NAMES) {
     roleName: roleNames[raw.role_id] || '',
     classId: raw.class_id ?? null,
     churchId: raw.church_id ?? null,
+    serviceYearId: raw.service_year_id ?? null,
+    endedAt: raw.ended_at ?? null,
+    endReason: raw.end_reason ?? null,
     isActive: raw.is_active !== false,
     createdAt: raw.created_at ?? null,
   }

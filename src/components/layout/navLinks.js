@@ -84,6 +84,9 @@ export function rootLinks({ user, isBoy, can, role }) {
   if (can.seeReferences(user)) {
     links.push({ to: '/references', icon: 'folder', label: 'مراجع' })
   }
+  if (can.runPromotions(user)) {
+    links.push({ to: '/promotions', icon: 'refresh', label: 'الترقية السنوية' })
+  }
 
   if (can.seeBoysDashboard(user)) {
     links.push({ to: '/dashboard/boys', icon: 'chart', label: 'أداء الأولاد' })
@@ -183,6 +186,7 @@ export function globalModules({ can, user, allClassesLabel }) {
     can.seeServants(user) && { to: '/teachers', icon: 'servant', label: 'دليل الخدام', desc: 'كل الخدام' },
     can.seeChecks(user) && { to: '/checks', icon: 'clipboard', label: 'متابعة الخدام', desc: 'تقييم الخدام أسبوعيًا' },
     can.seeReferences(user) && { to: '/references', icon: 'folder', label: 'مراجع', desc: 'فولدرات وملفات حسب الفصول' },
+    can.runPromotions(user) && { to: '/promotions', icon: 'refresh', label: 'الترقية السنوية', desc: 'ترقية الأولاد وإقفال تعيينات الخدام' },
   ].filter(Boolean)
 }
 

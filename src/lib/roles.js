@@ -310,6 +310,11 @@ export function makeCan(user, assignment) {
     /** Create/edit folders and upload files — class amin / stage amin / owner. */
     writeReferences: () =>
       [ROLES.ADMIN, ROLES.GENERAL_ADMIN, ROLES.SUPER_ADMIN].includes(role),
+
+    /* ------------------------------------------------------------ promotion */
+    /** Annual promotion — abona, stage amin or platform owner. */
+    runPromotions: () =>
+      [ROLES.ABONA, ROLES.GENERAL_ADMIN, ROLES.SUPER_ADMIN].includes(role),
   }
 }
 
