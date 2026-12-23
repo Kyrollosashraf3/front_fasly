@@ -90,7 +90,7 @@ export function BoyName({ boy, classId, onSaved, flag = true, suffix, className 
   return (
     <span className={`boy-name ${className}`.trim()} {...rest}>
       {flag && <FlagDot show={boy?.issueFlag} />}
-      <span className="truncate">{boy?.fullName}</span>
+      <span className="truncate">{boy?.fullName ?? boy?.boy_name ?? ''}</span>
       {suffix}
       <BoyNameEdit boy={boy} classId={classId} onSaved={onSaved} />
     </span>

@@ -8,6 +8,18 @@ import { formatShort } from '../../../lib/format'
  * The "class → boys" group lists used by streaks / absentees.
  * Rows carry an extra badge and a "OO" button.
  */
+/**
+ * Dashboard rows still answer with the legacy keys (`boy_id`, `boy_name`), so
+ * every list row is translated to the canonical shape before it is drawn —
+ * otherwise the name cell stays empty.
+ */
+const boyRow = (raw = {}) => ({
+  ...raw,
+  assignmentId: raw.assignmentId ?? raw.boy_id ?? raw.id ?? null,
+  fullName: raw.fullName ?? raw.boy_name ?? raw.person_name ?? '',
+  issueFlag: Boolean(raw.issueFlag ?? raw.issue_flag),
+})
+
 export function ClassGroups({
   groups = {},
   singleClass = false,
@@ -30,8 +42,8 @@ export function ClassGroups({
         <div className="class-group" key={c}>
           {showHead && <h3 className="class-group__title">{classLabel(Number(c))}</h3>}
           <div className="name-list">
-            {groups[c].map((b) => (
-              <div className="name-list__item" key={b.boy_id}>
+            {groups[c].map(boyRow).map((b) => (
+              <div className="name-list__item" key={b.assignmentId ?? b.boy_id}>
                 <span className="name-list__main">
                   <BoyName
                     boy={b}

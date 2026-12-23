@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button, IconButton } from '../../components/ui/Button'
-import { Field, Input, Select, Textarea } from '../../components/ui/Field'
+import { Checkbox, ChipSelect, Field, Input, Select, Textarea } from '../../components/ui/Field'
 import { Icon } from '../../components/ui/Icon'
 import { Table } from '../../components/ui/Table'
 import { ErrorState, Loading } from '../../components/ui/States'
@@ -13,6 +13,7 @@ import { useToast } from '../../context/ToastContext'
 import { useQuery } from '../../hooks'
 import { AssignmentAPI, ClassAPI, PersonAPI } from '../../lib/endpoints'
 import { ROLE_IDS } from '../../lib/adapters'
+import { FATHERS, SKILLS } from '../../lib/constants'
 import { ROLES, ROLE_BADGE_KIND, ROLE_LABELS } from '../../lib/roles'
 import { ImagesSection } from '../images/ImagesSection'
 import { AssignmentDialog } from './AssignmentDialog'
@@ -28,7 +29,14 @@ const EMPTY = {
   birthDate: '',
   zone: '',
   address: '',
+  fatherName: '',
+  nationalId: '',
+  skills: [],
+  custom: '',
+  lat: '',
+  lng: '',
   note: '',
+  issueFlag: false,
 }
 
 /**
@@ -89,7 +97,16 @@ export default function PersonPage() {
       birthDate: person.data.birthDate || '',
       zone: person.data.zone || '',
       address: person.data.address || '',
+      fatherName: person.data.fatherName || '',
+      nationalId: person.data.nationalId || '',
+      skills: (person.data.skills || []).filter((s) => SKILLS.includes(s)),
+      custom: (person.data.skills || [])
+        .filter((s) => !SKILLS.includes(s))
+        .join('، '),
+      lat: person.data.lat ?? '',
+      lng: person.data.lng ?? '',
       note: person.data.note || '',
+      issueFlag: Boolean(person.data.issueFlag),
     })
   }, [person.data])
 
@@ -129,6 +146,23 @@ export default function PersonPage() {
 
   const set = (key) => (event) =>
     setForm((current) => ({ ...current, [key]: event.target.value }))
+
+  // The typed «أخرى» skill lives inside the same `skills` array; coordinates
+  // are numbers or nothing, so a blank box clears them.
+  const personPayload = () => {
+    const custom = form.custom
+      .split('،')
+      .map((s) => s.trim())
+      .filter(Boolean)
+    const skills = [...new Set([...form.skills, ...custom])]
+    return {
+      ...form,
+      skills,
+      lat: form.lat === '' || form.lat == null ? null : Number(form.lat),
+      lng: form.lng === '' || form.lng == null ? null : Number(form.lng),
+      issueFlag: Boolean(form.issueFlag),
+    }
+  }
 
   const reloadAssignments = () => assignments.refetch()
 
@@ -176,7 +210,7 @@ export default function PersonPage() {
               (row) => row.id === draftAssignments[0]?.classId,
             )?.church_id
           : undefined
-        const saved = await PersonAPI.create({ ...form, churchId })
+        const saved = await PersonAPI.create({ ...personPayload(), churchId })
         const failed = []
         for (const item of draftAssignments) {
           try {
@@ -200,7 +234,7 @@ export default function PersonPage() {
         }
         navigate(`/people/${saved.personId}`, { replace: true })
       } else {
-        await PersonAPI.update(personId, form)
+        await PersonAPI.update(personId, personPayload())
         toast.success('تم حفظ البيانات الشخصية.')
         person.refetch()
       }
@@ -382,9 +416,91 @@ export default function PersonPage() {
           <Field label="العنوان" htmlFor="person-address">
             <Input id="person-address" value={form.address} onChange={set('address')} />
           </Field>
+          <Field label="أب الاعتراف" htmlFor="person-father">
+            <Select
+              id="person-father"
+              value={form.fatherName}
+              onChange={set('fatherName')}
+              searchable
+              searchPlaceholder="ابحث باسم أبونا..."
+            >
+              <option value="">— بدون —</option>
+              {FATHERS.map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="الرقم القومي" htmlFor="person-national">
+            <Input
+              id="person-national"
+              dir="ltr"
+              inputMode="numeric"
+              maxLength={20}
+              placeholder="14 رقم"
+              value={form.nationalId}
+              onChange={set('nationalId')}
+            />
+          </Field>
+          <Field
+            label="المهارات"
+            htmlFor="person-skills"
+            hint="اختار واحد أو أكتر؛ لو مش موجودة اختار «أخرى» واكتبها"
+          >
+            <ChipSelect
+              options={SKILLS}
+              value={form.skills}
+              ariaLabel="مهارات الشخص"
+              onChange={(v) => setForm((f) => ({ ...f, skills: v }))}
+            />
+          </Field>
+          {(form.skills.includes('أخرى') || form.custom.trim()) && (
+            <Field
+              label="اكتب المهارة"
+              htmlFor="person-skill-custom"
+              hint="بتتخزن في نفس عمود المهارات"
+            >
+              <Input
+                id="person-skill-custom"
+                placeholder="مثال: خياطة"
+                value={form.custom}
+                onChange={set('custom')}
+              />
+            </Field>
+          )}
+          <Field label="خط العرض" htmlFor="person-lat" hint="من الخريطة — اختياري">
+            <Input
+              id="person-lat"
+              dir="ltr"
+              inputMode="decimal"
+              placeholder="30.123456"
+              value={form.lat}
+              onChange={set('lat')}
+            />
+          </Field>
+          <Field label="خط الطول" htmlFor="person-lng" hint="من الخريطة — اختياري">
+            <Input
+              id="person-lng"
+              dir="ltr"
+              inputMode="decimal"
+              placeholder="31.123456"
+              value={form.lng}
+              onChange={set('lng')}
+            />
+          </Field>
           <Field label="ملاحظات" htmlFor="person-note">
             <Textarea id="person-note" value={form.note} onChange={set('note')} rows={2} />
           </Field>
+          <div className="field">
+            <Checkbox
+              label="محتاج متابعة (يظهر بعلامة حمرا في القوائم)"
+              checked={form.issueFlag}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, issueFlag: e.target.checked }))
+              }
+            />
+          </div>
           {!isNew && (
             <div className="people__form-actions">
               <Button variant="primary" type="submit" loading={busy}>
