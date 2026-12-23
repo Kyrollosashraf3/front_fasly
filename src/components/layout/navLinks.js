@@ -7,6 +7,7 @@
  */
 
 import { ROLES, roleOf } from '../../lib/roles'
+import { gateLinks } from '../../lib/features'
 
 /**
  * The people screen is «الشعب» for the church-wide logins and «ولادي» for one
@@ -25,7 +26,7 @@ export function peopleLabel(user, role) {
  * that class's title — he starts on the class itself instead. A super admin and
  * a stage amin both see several classes, so they get the picker.
  */
-export function rootLinks({ user, isBoy, can, role }) {
+export function rootLinks({ user, isBoy, can, role, hasFeature }) {
   const links = []
   const key = role || roleOf(user)
   // The secretary and the teaching-aids keeper get their own short menu: the
@@ -61,6 +62,9 @@ export function rootLinks({ user, isBoy, can, role }) {
         icon: 'trophy',
         label: abona ? 'تحليل المسابقات' : 'المسابقات',
       })
+    }
+    if (can.seeTokens && can.seeTokens(user)) {
+      links.push({ to: '/tokens', icon: 'gift', label: 'الطايو' })
     }
     if (!abona) {
       links.push({ to: '/reveal', icon: 'sparkles', label: 'اكشفلي' })
@@ -103,8 +107,17 @@ export function rootLinks({ user, isBoy, can, role }) {
   if (user?.role === 'super_admin') {
     links.push({ to: '/churches', icon: 'church', label: 'إدارة الكنائس' })
   }
+  if (
+    [ROLES.ADMIN, ROLES.GENERAL_ADMIN, ROLES.ABONA, ROLES.SUPER_ADMIN].includes(key)
+  ) {
+    links.push({
+      to: '/subscription',
+      icon: 'star',
+      label: key === ROLES.SUPER_ADMIN ? 'الباقات والاشتراكات' : 'الاشتراك',
+    })
+  }
 
-  return links
+  return gateLinks(links, hasFeature)
 }
 
 /**
@@ -132,7 +145,7 @@ export function classLinks({ isManager }) {
  * The "modules" grid shown on the home page and in the phone's quick sheets.
  * Each entry is class-scoped (`path` relative to `/class/:id`).
  */
-export function classModules({ can, user }) {
+export function classModules({ can, user, hasFeature }) {
   const mods = [
     { path: '', icon: 'home', label: 'نظرة عامة', desc: 'ملخص الفصل', end: true },
     can.writeBoys(user) && {
@@ -168,7 +181,7 @@ export function classModules({ can, user }) {
     mods.push({ path: 'checks', icon: 'clipboard', label: 'متابعة الخدام', desc: 'تقييم الخدام أسبوعيًا' })
   }
 
-  return mods
+  return gateLinks(mods, hasFeature)
 }
 
 /**
@@ -176,8 +189,8 @@ export function classModules({ can, user }) {
  * filter. No class is picked here: that lives inside every page. A super admin
  * filters across the church's classes, a stage amin across his own group.
  */
-export function globalModules({ can, user, allClassesLabel }) {
-  return [
+export function globalModules({ can, user, allClassesLabel, hasFeature }) {
+  return gateLinks([
     can.manageClasses(user) && { to: '/classes', icon: 'list', label: 'الفصول', desc: 'إدارة الفصول الدراسية' },
     can.writeBoys(user) && { to: '/boys', icon: 'boys', label: 'بيانات الأولاد', desc: `كل الأولاد في ${allClassesLabel}` },
     can.writeAttendance(user) && { to: '/attendance', icon: 'calendar', label: 'الحضور', desc: 'حضور جمعة الأسبوع' },
@@ -186,8 +199,9 @@ export function globalModules({ can, user, allClassesLabel }) {
     can.seeServants(user) && { to: '/teachers', icon: 'servant', label: 'دليل الخدام', desc: 'كل الخدام' },
     can.seeChecks(user) && { to: '/checks', icon: 'clipboard', label: 'متابعة الخدام', desc: 'تقييم الخدام أسبوعيًا' },
     can.seeReferences(user) && { to: '/references', icon: 'folder', label: 'مراجع', desc: 'فولدرات وملفات حسب الفصول' },
+    can.seeTokens(user) && { to: '/tokens', icon: 'gift', label: 'الطايو', desc: 'محافظ الأولاد وطايو الفرق وحد الفصل' },
     can.runPromotions(user) && { to: '/promotions', icon: 'refresh', label: 'الترقية السنوية', desc: 'ترقية الأولاد وإقفال تعيينات الخدام' },
-  ].filter(Boolean)
+  ].filter(Boolean), hasFeature)
 }
 
 /**
@@ -195,7 +209,7 @@ export function globalModules({ can, user, allClassesLabel }) {
  * Boys performance is open to any staff member; servants performance and the
  * reveal picker follow their own permission.
  */
-export function analyticsModules({ can, user }) {
+export function analyticsModules({ can, user, hasFeature }) {
   const out = []
   if (can.seeBoysDashboard(user)) {
     out.push({ to: '/dashboard/boys', icon: 'chart', label: 'أداء الأولاد', desc: 'مؤشرات الحضور والمواظبة' })
@@ -212,7 +226,7 @@ export function analyticsModules({ can, user }) {
   if (can.seeBirthdays(user)) {
     out.push({ to: '/birthdays', icon: 'gift', label: 'أعياد الميلاد', desc: 'مناسبات الشهر القادم' })
   }
-  return out
+  return gateLinks(out, hasFeature)
 }
 
 /** Account links — identical everywhere they appear. */
@@ -226,7 +240,15 @@ export const accountLinks = [{ to: '/profile', icon: 'user', label: 'الحسا�
  * permission-filtered and with any module that appeared higher up removed:
  * «اكشفلي» is one tile, not three.
  */
-export function menuSections({ can, user, isBoy, classes = [], myClassId, role }) {
+export function menuSections({
+  can,
+  user,
+  isBoy,
+  classes = [],
+  myClassId,
+  role,
+  hasFeature,
+}) {
   const seen = new Set()
   const fresh = (items) =>
     items.filter((item) => item && !seen.has(item.to) && (seen.add(item.to) || true))
@@ -242,18 +264,23 @@ export function menuSections({ can, user, isBoy, classes = [], myClassId, role }
   // already looking at and duplicated every module under it.
   const mods =
     classes.length > 1
-      ? globalModules({ can, user })
+      ? globalModules({ can, user, hasFeature })
       : myClassId
-        ? classModules({ can, user }).map((m) => ({ ...m, to: classHref(myClassId, m.path) }))
+        ? classModules({ can, user, hasFeature }).map((m) => ({
+            ...m,
+            to: classHref(myClassId, m.path),
+          }))
         : []
 
   if (mods.length) sections.push({ label: 'الوحدات', items: fresh(mods) })
 
-  const analytics = fresh(analyticsModules({ can, user }))
+  const analytics = fresh(analyticsModules({ can, user, hasFeature }))
   if (analytics.length) sections.push({ label: 'تحليل', items: analytics })
 
   // The home tab already is `/`, and the modules group above covers its links.
-  const fixed = fresh(rootLinks({ user, isBoy, can, role }).filter((l) => l.to !== '/'))
+  const fixed = fresh(
+    rootLinks({ user, isBoy, can, role, hasFeature }).filter((l) => l.to !== '/'),
+  )
   if (fixed.length) sections.push({ label: 'أقسام ثابتة', items: fixed })
 
   return sections.filter((s) => s.items.length)

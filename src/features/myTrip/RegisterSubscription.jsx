@@ -30,6 +30,7 @@ export default function RegisterSubscription({ trip, onSaved, onClose }) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   })
   const [type, setType] = useState('charge')
+  const [paymentType, setPaymentType] = useState('money')
   const [note, setNote] = useState('')
 
   useEffect(() => {
@@ -113,6 +114,7 @@ export default function RegisterSubscription({ trip, onSaved, onClose }) {
         assignmentId: selectedBoy.assignmentId,
         trip_id: trip.id,
         type,
+        paymentType,
         value: amount,
         date,
         note: note.trim() || undefined,
@@ -204,7 +206,7 @@ export default function RegisterSubscription({ trip, onSaved, onClose }) {
         />
       </Field>
 
-      <div className="mytrip__type-toggle">
+            <div className="mytrip__type-toggle">
         <button
           type="button"
           className={`mytrip__type-option${type === 'charge' ? ' is-active' : ''}`}
@@ -214,10 +216,27 @@ export default function RegisterSubscription({ trip, onSaved, onClose }) {
         </button>
         <button
           type="button"
-          className={`mytrip__type-option${type === 'recover' ? 'is-active' : ''}`}
+          className={`mytrip__type-option${type === 'recover' ? ' is-active' : ''}`}
           onClick={() => setType('recover')}
         >
           سحب
+        </button>
+      </div>
+
+      <div className="mytrip__type-toggle">
+        <button
+          type="button"
+          className={`mytrip__type-option${paymentType === 'money' ? ' is-active' : ''}`}
+          onClick={() => setPaymentType('money')}
+        >
+          فلوس
+        </button>
+        <button
+          type="button"
+          className={`mytrip__type-option${paymentType === 'tokens' ? ' is-active' : ''}`}
+          onClick={() => setPaymentType('tokens')}
+        >
+          طايو
         </button>
       </div>
 

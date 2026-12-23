@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { usePageTitle } from '../../context/TitleContext'
 import { useClassScope } from '../../hooks'
@@ -8,6 +9,7 @@ import { formatDate } from '../../lib/format'
 import { AttendanceToolbar } from './AttendanceToolbar'
 import { AttendanceList } from './AttendanceList'
 import { AttendanceSaveBar } from './AttendanceSaveBar'
+import { FaceSheetModal } from './FaceSheetModal'
 import { useAttendanceSheet } from './useAttendanceSheet'
 import { useTeamFilter } from '../teams/useTeamFilter'
 import './attendance.css'
@@ -50,6 +52,7 @@ export default function AttendancePage() {
     teamIds: teamFilter.ids,
   })
   const { date, search, setSearch, openAddBoy } = sheet
+  const [faceOpen, setFaceOpen] = useState(false)
 
   return (
     <>
@@ -72,10 +75,22 @@ export default function AttendancePage() {
             {formatDate(date)}{label ? ` · ${label}` : ''}
           </div>
         </div>
-        <a className="btn btn-secondary" href={classId ? `#/class/${classId}/boys` : '#/boys'}>
-          <Icon name="boys" size={15} />
-          بيانات الأولاد
-        </a>
+        <div className="row" style={{ gap: 8 }}>
+          {canWrite && classId && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setFaceOpen(true)}
+            >
+              <Icon name="user" size={15} />
+              بصمة الوجه
+            </button>
+          )}
+          <a className="btn btn-secondary" href={classId ? `#/class/${classId}/boys` : '#/boys'}>
+            <Icon name="boys" size={15} />
+            بيانات الأولاد
+          </a>
+        </div>
       </div>
 
       <AttendanceToolbar
@@ -105,6 +120,13 @@ export default function AttendancePage() {
         canWrite={canWrite}
         canAdd={canAdd}
         onAddBoy={openAddBoy}
+      />
+
+      <FaceSheetModal
+        open={faceOpen}
+        onClose={() => setFaceOpen(false)}
+        classId={classId}
+        sheet={sheet}
       />
 
       <BoyForm

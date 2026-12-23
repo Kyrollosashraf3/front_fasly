@@ -23,7 +23,8 @@ const TABS = [
  */
 export function BottomBar() {
   const auth = useAuth()
-  const { user, logout, classes, classReady, canAccess, can, isBoy, currentRole } = auth
+  const { user, logout, classes, classReady, canAccess, can, isBoy, currentRole, hasFeature } =
+    auth
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const modal = useModal()
@@ -45,8 +46,17 @@ export function BottomBar() {
   const active = sheet || routeTab
 
   const sections = useMemo(
-    () => menuSections({ can, user, isBoy, classes, myClassId, role: currentRole }),
-    [can, user, isBoy, classes, myClassId, currentRole],
+    () =>
+      menuSections({
+        can,
+        user,
+        isBoy,
+        classes,
+        myClassId,
+        role: currentRole,
+        hasFeature,
+      }),
+    [can, user, isBoy, classes, myClassId, currentRole, hasFeature],
   )
 
   const handleLogout = async () => {

@@ -886,6 +886,7 @@ const subscriptionRow = (row) => ({
   boyName: row.boy_name ?? '',
   teacherName: row.teacher_name ?? '',
   tripName: row.trip_name ?? '',
+  paymentType: row.payment_type ?? 'money',
 })
 
 export const SubscriptionAPI = {
@@ -934,6 +935,7 @@ export const SubscriptionAPI = {
       trip_id: body.tripId,
       type: body.type,
       value: body.value,
+      payment_type: body.paymentType ?? 'money',
       note: body.note,
       date: body.date,
     }),
@@ -1089,6 +1091,35 @@ export const ChurchAPI = {
 
 export const SeedAPI = {
   demo: () => api.post('/seed'),
+}
+
+/* ------------------------------------------------------------------ SaaS */
+/**
+ * Packages + one church's subscription.
+ *
+ * The subscription payload carries the plan, the expiry, the persons usage
+ * and the enabled feature keys, so the UI never guesses what a church bought.
+ */
+export const PlanAPI = {
+  list: () => api.get('/saas/plans'),
+  /** No login: the public pricing page reads this one. */
+  publicList: () => api.get('/saas/plans/public'),
+  create: (body) => api.post('/saas/plans', body),
+  update: (id, body) => api.patch(`/saas/plans/${id}`, body),
+  remove: (id) => api.del(`/saas/plans/${id}`),
+  features: () => api.get('/saas/features'),
+}
+
+export const SaaSApi = {
+  /** The caller's church subscription (owner: pass the church id). */
+  subscription: (churchId) =>
+    api.get('/saas/subscription', churchId ? { church_id: churchId } : undefined),
+  activate: (churchId, body) => api.put(`/saas/churches/${churchId}/plan`, body),
+  setExpiry: (churchId, expiryDate) =>
+    api.put(
+      `/saas/churches/${churchId}/expiry${expiryDate ? `?expiry_date=${expiryDate}` : ''}`,
+      {},
+    ),
 }
 
 /* ------------------------------------------------------- notifications */
@@ -1709,6 +1740,126 @@ export const LessonFileAPI = {
     (await api.get(`/lesson-assigns/${assignId}/images`)).map(toImage),
   upload: async (assignId, files, note = '') =>
     (await api.uploadFiles(`/lesson-assigns/${assignId}/images`, files, { note })).map(toImage),
+}
+
+/* ------------------------------------------------------------ face id */
+/**
+ * بصمة الوجه: تسجيل وجه الـ person_id ثم مطابقته مع أولاد الفصل وقت الحضور.
+ * الرفع multipart (حقل file) والمطابقة ترجع أفضل ولد + درجة التشابه.
+ */
+const faceStatusRow = (row = {}) => ({
+  assignmentId: row.assignment_id,
+  personId: row.person_id,
+  fullName: row.full_name ?? '',
+  hasFace: Boolean(row.has_face),
+  updatedAt: row.updated_at ?? null,
+})
+
+export const FaceAPI = {
+  status: async (classId) =>
+    ((await api.get(`/face/class/${classId}`)) || []).map(faceStatusRow),
+  register: async (personId, file) =>
+    faceStatusRow(await api.upload(`/face/persons/${personId}`, file)),
+  remove: (personId) => api.del(`/face/persons/${personId}`),
+  match: async (classId, file) => {
+    const row = await api.upload(`/face/class/${classId}/match`, file)
+    return {
+      matched: Boolean(row.matched),
+      assignmentId: row.assignment_id ?? null,
+      personId: row.person_id ?? null,
+      fullName: row.full_name ?? '',
+      score: row.score ?? null,
+      threshold: row.threshold ?? 0.5,
+    }
+  },
+}
+
+/* ----------------------------------------------------------------- wallet */
+const walletTxRow = (row) => ({
+  id: row.id,
+  amount: row.amount,
+  kind: row.kind,
+  note: row.note ?? '',
+  createdAt: row.created_at,
+  createdByName: row.created_by_name ?? '',
+})
+
+const walletRow = (row) => ({
+  personId: row.person_id,
+  assignmentId: row.boy_assignment_id,
+  fullName: row.boy_name ?? '',
+  balance: row.balance ?? 0,
+  transactions: (row.transactions || []).map(walletTxRow),
+})
+
+const budgetRow = (row) => ({
+  id: row.id,
+  classId: row.class_id,
+  className: row.class_name ?? '',
+  serviceYearName: row.service_year_name ?? '',
+  limitAmount: row.limit_amount ?? 0,
+  used: row.used ?? 0,
+  remaining: row.remaining ?? 0,
+})
+
+const standingRow = (row) => ({
+  teamId: row.team_id,
+  teamName: row.team_name,
+  classId: row.class_id,
+  balance: row.balance ?? 0,
+  totalReceived: row.total_received ?? 0,
+  totalDeducted: row.total_deducted ?? 0,
+})
+
+export const WalletAPI = {
+  budgets: async (classId) =>
+    (await api.get('/wallet/budgets', classId ? { class_id: classId } : undefined)).map(budgetRow),
+  setBudget: async ({ classId, limitAmount }) =>
+    budgetRow(await api.put('/wallet/budgets', { class_id: classId, limit_amount: limitAmount })),
+  boy: async (assignmentId) => walletRow(await api.get(`/wallet/boys/${assignmentId}`)),
+  send: async ({ assignmentId, amount, note }) =>
+    walletRow(
+      await api.post('/wallet/send', {
+        boy_assignment_id: assignmentId,
+        amount,
+        note: note || undefined,
+      }),
+    ),
+  adjust: async ({ assignmentId, direction, amount, note }) =>
+    walletRow(
+      await api.post('/wallet/adjust', {
+        boy_assignment_id: assignmentId,
+        direction,
+        amount,
+        note: note || undefined,
+      }),
+    ),
+  teamStandings: async (classId) =>
+    (await api.get('/wallet/teams/standings', { class_id: classId })).map(standingRow),
+  teamSend: async ({ teamId, amount, note }) =>
+    (
+      await api.post('/wallet/teams/send', {
+        team_id: teamId,
+        amount,
+        note: note || undefined,
+      })
+    ).map(standingRow),
+  teamAdjust: async ({ teamId, direction, amount, note }) =>
+    (
+      await api.post('/wallet/teams/adjust', {
+        team_id: teamId,
+        direction,
+        amount,
+        note: note || undefined,
+      })
+    ).map(standingRow),
+  teamEntries: (teamId) => api.get(`/wallet/teams/${teamId}/entries`),
+}
+
+export const BoyMeAPI = {
+  overview: () => api.get('/boy/me/overview'),
+  payTrip: (tripId) => api.post(`/boy/me/trips/${tripId}/pay-tokens`),
+  updateProfile: (body) => api.patch('/boy/me/profile', body),
 }
 
 export const NotificationAPI = {

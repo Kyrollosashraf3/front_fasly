@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { featureFor } from '../lib/features'
 import { Loading } from './ui/States'
 
 /**
@@ -51,6 +52,24 @@ export function RoleGuard({ allow, children }) {
  * another class id, a servant promoted away, ...). Wait for the catalogue,
  * then bounce home exactly like the old router did.
  */
+/**
+ * FeatureGuard — a route the church's SaaS plan did not buy is treated like a
+ * route that does not exist: the login goes home, exactly as it does for a
+ * permission it does not hold.
+ *
+ *   <Route element={<FeatureGuard feature="inventory" />}> ... </Route>
+ */
+export function FeatureGuard({ feature, children }) {
+  const { hasFeature } = useAuth()
+  if (!hasFeature(feature)) return <Navigate to="/" replace />
+  return children ?? <Outlet />
+}
+
+/** Same rule, derived from the route path (used by the screens that pass a path). */
+export function RouteFeatureGuard({ path, children }) {
+  return <FeatureGuard feature={featureFor(path)}>{children}</FeatureGuard>
+}
+
 export function RequireClass({ children }) {
   const { classReady, canAccess, accessibleClassIds } = useAuth()
   const { classId } = useParams()

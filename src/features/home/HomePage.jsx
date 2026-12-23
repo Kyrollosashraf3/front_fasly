@@ -8,6 +8,7 @@ import { accountLinks, classHref, rootLinks } from '../../components/layout/navL
 import { userLabel } from '../../lib/constants'
 import { ROLE_LABELS } from '../../lib/roles'
 import { HomeDashboard } from './HomeDashboard'
+import BoyAccountHome from '../boyAccount/BoyAccountHome'
 import { InventoryHome } from './InventoryHome'
 import './home.css'
 
@@ -51,7 +52,8 @@ function HomeHero({ name, role, className }) {
  */
 export default function HomePage() {
   usePageTitle('الرئيسية')
-  const { user, classes, classReady, isBoy, classLabel, currentRole, can } = useAuth()
+  const { user, classes, classReady, isBoy, classLabel, currentRole, can, hasFeature } =
+    useAuth()
 
   // The secretary and the teaching-aids keeper work outside the class: their
   // home is the two doors they actually use, not the boys' week.
@@ -61,7 +63,7 @@ export default function HomePage() {
   const inventoryKeeper = currentRole === 'inventory_assistant'
   const mayRequestItem = can.requestInventory(user) && !can.manageInventory(user)
   const focusedLinks = focused
-    ? rootLinks({ user, isBoy, can, classes, role: currentRole }).filter(
+    ? rootLinks({ user, isBoy, can, classes, role: currentRole, hasFeature }).filter(
         (link) => link.to !== '/',
       )
     : []
@@ -83,6 +85,7 @@ export default function HomePage() {
         </div>
       ) : isBoy ? (
         <div className="home-sections">
+          <BoyAccountHome />
           <NavTileSection label="حسابي" items={accountLinks} />
         </div>
       ) : focused ? (

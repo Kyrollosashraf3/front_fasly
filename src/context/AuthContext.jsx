@@ -64,6 +64,7 @@ export function AuthProvider({ children }) {
   const [assignments, setAssignments] = useState([])
   const [activeAssignmentId, setActiveAssignmentIdState] = useState(null)
   const [classes, setClasses] = useState([])
+  const [subscription, setSubscription] = useState(null)
   const [status, setStatus] = useState('loading') // loading | ready
   const [classReady, setClassReady] = useState(false)
   const bootstrapRef = useRef(false)
@@ -120,6 +121,9 @@ export function AuthProvider({ children }) {
       setToken(token)
       const me = await AuthAPI.me()
       setUser(me)
+      // The sign-in check lives on /auth/me: the church's package, its expiry
+      // and the note the banner shows.
+      setSubscription(me.subscription ?? null)
 
       const list = (me.assignments || [])
         .map(normaliseAssignment)
@@ -178,6 +182,7 @@ export function AuthProvider({ children }) {
       setActiveAssignmentIdState(null)
       setClasses([])
       setClassReady(false)
+      setSubscription(null)
     })
     return () => setUnauthorizedHandler(null)
   }, [])
@@ -205,6 +210,7 @@ export function AuthProvider({ children }) {
     setActiveAssignmentIdState(null)
     setClasses([])
     setClassReady(false)
+    setSubscription(null)
   }, [])
 
   const activeAssignment = useMemo(
@@ -237,6 +243,7 @@ export function AuthProvider({ children }) {
     try {
       const me = await AuthAPI.me()
       setUser(me)
+      setSubscription(me.subscription ?? null)
       const list = (me.assignments || [])
         .map(normaliseAssignment)
         .filter((a) => a && a.id != null)
@@ -251,11 +258,28 @@ export function AuthProvider({ children }) {
     const classMap = new Map(classes.map((c) => [c.id, c]))
     const role = activeAssignment?.roleName || user?.role
     const manager = [ROLES.ADMIN, ROLES.GENERAL_ADMIN, ROLES.ABONA, ROLES.SUPER_ADMIN].includes(role)
+    const planFeatures = subscription?.plan
+      ? new Set((subscription.features || []).filter((f) => f.enabled).map((f) => f.key))
+      : null
+    /**
+     * Is this plan feature on? No plan (or the platform owner) means yes -
+     * an existing church must never lose a screen because billing is unset.
+     */
+    const hasFeature = (key) => {
+      if (!key) return true
+      if (role === ROLES.SUPER_ADMIN) return true
+      if (!planFeatures) return true
+      return planFeatures.has(key)
+    }
     const activeRoles = assignments.filter((a) => a.isActive).map((a) => a.roleName)
     const activeOf = (roleName) =>
       assignments.find((a) => a.isActive && a.roleName === roleName)?.id ?? null
     return {
       user,
+      /** The church's SaaS subscription snapshot (null for the owner). */
+      subscription,
+      hasFeature,
+      features: planFeatures ? [...planFeatures] : [],
       // The active assignment is authoritative: `users.person_id` can lag
       // behind after a person is re-created, which makes /persons/{id} 404.
       personId:
@@ -325,6 +349,7 @@ export function AuthProvider({ children }) {
     activeAssignment,
     classes,
     classReady,
+    subscription,
     status,
     login,
     loginWithToken,

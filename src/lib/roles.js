@@ -245,6 +245,16 @@ export function makeCan(user, assignment) {
     /** Register a boy's recitation and tick the طايو he collected. */
     writeRecitations: () => role !== ROLES.USER && staffWork,
 
+    /** Open the tokens page (wallets, team tokens, class limit). */
+    seeTokens: () => role !== ROLES.USER && !focused,
+
+    /** Send / charge / deduct tokens for boys and teams. */
+    writeTokens: () => role !== ROLES.USER && staffWork,
+
+    /** Set each class's yearly token limit — stage amin, abona, owner. */
+    setTokenBudget: () =>
+      [ROLES.GENERAL_ADMIN, ROLES.ABONA, ROLES.SUPER_ADMIN].includes(role),
+
     /** Send a notification to the servants' phones. */
     sendNotifications: () => manager && !focused,
 

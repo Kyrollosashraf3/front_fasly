@@ -34,6 +34,7 @@ import InventoryPage from '../features/inventory/InventoryPage'
 import LessonsPage from '../features/lessons/LessonsPage'
 import ReferencesPage from '../features/references/ReferencesPage'
 import PromotionsPage from '../features/promotions/PromotionsPage'
+import TokensPage from '../features/tokens/TokensPage'
 import PeoplePage from '../features/people/PeoplePage'
 import PersonPage from '../features/people/PersonPage'
 import NotFound from './NotFound'
@@ -143,6 +144,15 @@ export function AppRoutes() {
             element={
               <RoleGuard allow={(c, u) => c.runPromotions(u)}>
                 <PromotionsPage />
+              </RoleGuard>
+            }
+          />
+
+          <Route
+            path="tokens"
+            element={
+              <RoleGuard allow={(c, u) => c.seeTokens(u)}>
+                <TokensPage />
               </RoleGuard>
             }
           />

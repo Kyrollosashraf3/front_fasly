@@ -90,9 +90,7 @@ export default function RegisterRecitation({ task, onSaved, onClose }) {
         received,
       })
       toast.success(
-        received
-          ? `تم تسجيل تسميع ${selectedBoy.fullName} واستلامه ${task.value} طايو.`
-          : `تم تسجيل تسميع ${selectedBoy.fullName} — الطايو لسه مستحقاته.`,
+        `تم تسجيل تسميع ${selectedBoy.fullName} وتحويل ${task.value} طايو لمحفظته.`,
       )
       onSaved?.()
     } catch (err) {
@@ -178,7 +176,7 @@ export default function RegisterRecitation({ task, onSaved, onClose }) {
       <div className="tasks__note">
         <Icon name="info" size={14} />
         <span>
-          مكافأة التسميع في هذه المسابقة: <strong>{task.value} طايو</strong>.
+          مكافأة التسميع في هذه المسابقة: <strong>{task.value} طايو</strong> — بتتحول تلقائيًا لمحفظة الولد.
         </span>
       </div>
 
