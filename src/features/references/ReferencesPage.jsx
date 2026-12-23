@@ -264,23 +264,8 @@ export default function ReferencesPage() {
                 </div>
 
                 <div className="refs-head">
-                  {/* الفولدر الفرعي اسمه في المسار فوق، فمش محتاج عنوان كبير
-                      ولا تفاصيل تحته. */}
-                  {selected.parentId == null ? (
-                    <div>
-                      <h3 className="refs-title">{selected.name}</h3>
-                      <div className="refs-badges">
-                        <Badge kind="navy">{scopeLabel(selected)}</Badge>
-                        {selected.createdByName && (
-                          <span className="muted xsmall">
-                            أنشأه: {selected.createdByName}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  ) : (
-                    <span />
-                  )}
+                  {/* اسم الفولدر ظاهر في المسار فوق، فمش بيتكرر تحته. */}
+                  <span />
                   {write && (
                     <div className="refs-actions">
                       <Button

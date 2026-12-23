@@ -1687,8 +1687,12 @@ export const MissionAPI = {
 export const ImageAPI = {
   forPerson: async (personId) =>
     (await api.get(`/persons/${personId}/images`)).map(toImage),
-  uploadForPerson: async (personId, files, note = '') =>
-    (await api.uploadFiles(`/persons/${personId}/images`, files, { note })).map(toImage),
+  uploadForPerson: async (personId, files, note = '') => {
+    const rows = (await api.uploadFiles(`/persons/${personId}/images`, files, { note })).map(toImage)
+    // The lists read the newest photo from the directory cache.
+    invalidateDirectory()
+    return rows
+  },
   updateNote: async (imageId, note) =>
     toImage(await api.patch(`/images/${imageId}`, { note })),
   remove: (imageId) => api.del(`/images/${imageId}`),

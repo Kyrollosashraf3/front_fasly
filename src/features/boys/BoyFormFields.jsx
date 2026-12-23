@@ -23,12 +23,15 @@ export function BoyFormFields({
   servants,
   age,
   isEdit,
+  photoPicker,
   nameNote,
   showServant = true,
   onSubmit,
 }) {
   return (
     <form className="stack" onSubmit={onSubmit} noValidate>
+      {photoPicker}
+
       <div className="grid-2">
         <div className="name-parts">
           {PARTS.map((part, index) => (

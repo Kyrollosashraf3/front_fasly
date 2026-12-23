@@ -199,7 +199,7 @@ export function globalModules({ can, user, allClassesLabel, hasFeature }) {
     can.seeServants(user) && { to: '/teachers', icon: 'servant', label: 'دليل الخدام', desc: 'كل الخدام' },
     can.seeChecks(user) && { to: '/checks', icon: 'clipboard', label: 'متابعة الخدام', desc: 'تقييم الخدام أسبوعيًا' },
     can.seeReferences(user) && { to: '/references', icon: 'folder', label: 'مراجع', desc: 'فولدرات وملفات حسب الفصول' },
-    can.seeTokens(user) && { to: '/tokens', icon: 'gift', label: 'الطايو', desc: 'محافظ الأولاد وطايو الفرق وحد الفصل' },
+    can.seeTokens(user) && { to: '/tokens', icon: 'gift', label: 'الطايو', desc: 'محافظ الأولاد وطايو الفرق ورصيد الفصل' },
     can.runPromotions(user) && { to: '/promotions', icon: 'refresh', label: 'الترقية السنوية', desc: 'ترقية الأولاد وإقفال تعيينات الخدام' },
   ].filter(Boolean), hasFeature)
 }

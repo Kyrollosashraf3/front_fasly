@@ -75,22 +75,29 @@ export default function TokensPage() {
 
   const budget = budgets.find((b) => String(b.classId) === String(classId)) || null
 
+  // رصيد الفصل: شحن بيزود الرصيد وخصم بينقصه، والاتنين على نفس الرصيد.
   const [limit, setLimit] = useState('')
   const [budgetBusy, setBudgetBusy] = useState(false)
-  useEffect(() => {
-    setLimit(budget ? String(budget.limitAmount) : '0')
-  }, [budget?.limitAmount, classId])
 
-  const saveBudget = async () => {
-    const value = Number(limit)
-    if (!Number.isFinite(value) || value < 0) {
-      toast.error('أدخل رقم صحيح للحد.')
+  const adjustBalance = async (direction) => {
+    const amount = Number(limit)
+    if (!Number.isFinite(amount) || amount <= 0) {
+      toast.error('أدخل عدد طايو صحيح.')
       return
     }
+    const currentLimit = budget?.limitAmount || 0
+    const remaining = budget?.remaining || 0
+    if (direction === 'deduct' && amount > remaining) {
+      toast.error(`رصيد الفصل ${remaining} طايو فقط.`)
+      return
+    }
+    const nextLimit =
+      direction === 'charge' ? currentLimit + amount : currentLimit - amount
     setBudgetBusy(true)
     try {
-      await WalletAPI.setBudget({ classId: Number(classId), limitAmount: value })
-      toast.success('اتحفظ حد الفصل.')
+      await WalletAPI.setBudget({ classId: Number(classId), limitAmount: nextLimit })
+      toast.success(direction === 'charge' ? 'اتشحن رصيد الفصل.' : 'اتخصم من رصيد الفصل.')
+      setLimit('')
       await load()
     } catch (err) {
       toast.error(err.message)
@@ -101,7 +108,7 @@ export default function TokensPage() {
 
   // ------------------------------------------------------------ boy form
   const [boyId, setBoyId] = useState('')
-  const [boyAction, setBoyAction] = useState('send')
+  const [boyAction, setBoyAction] = useState('charge')
   const [boyAmount, setBoyAmount] = useState('')
   const [boyNote, setBoyNote] = useState('')
   const [boyBusy, setBoyBusy] = useState(false)
@@ -113,18 +120,13 @@ export default function TokensPage() {
     if (!Number.isFinite(amount) || amount <= 0) return toast.error('أدخل عدد طايو صحيح.')
     setBoyBusy(true)
     try {
-      if (boyAction === 'send') {
-        await WalletAPI.send({ assignmentId: Number(boyId), amount, note: boyNote })
-        toast.success('اتحوّل الطايو لمحفظة الولد.')
-      } else {
-        await WalletAPI.adjust({
-          assignmentId: Number(boyId),
-          direction: boyAction,
-          amount,
-          note: boyNote,
-        })
-        toast.success(boyAction === 'charge' ? 'اتشحن الطايو.' : 'اتخصم الطايو.')
-      }
+      await WalletAPI.adjust({
+        assignmentId: Number(boyId),
+        direction: boyAction,
+        amount,
+        note: boyNote,
+      })
+      toast.success(boyAction === 'charge' ? 'اتشحن الطايو.' : 'اتخصم الطايو.')
       setBoyAmount('')
       setBoyNote('')
       await load()
@@ -137,7 +139,7 @@ export default function TokensPage() {
 
   // ----------------------------------------------------------- team form
   const [teamId, setTeamId] = useState('')
-  const [teamAction, setTeamAction] = useState('send')
+  const [teamAction, setTeamAction] = useState('charge')
   const [teamAmount, setTeamAmount] = useState('')
   const [teamNote, setTeamNote] = useState('')
   const [teamBusy, setTeamBusy] = useState(false)
@@ -155,24 +157,17 @@ export default function TokensPage() {
     if (!Number.isFinite(amount) || amount <= 0) return toast.error('أدخل عدد طايو صحيح.')
     setTeamBusy(true)
     try {
-      const next =
-        teamAction === 'send'
-          ? await WalletAPI.teamSend({ teamId: Number(teamId), amount, note: teamNote })
-          : await WalletAPI.teamAdjust({
-              teamId: Number(teamId),
-              direction: teamAction,
-              amount,
-              note: teamNote,
-            })
+      const next = await WalletAPI.teamAdjust({
+        teamId: Number(teamId),
+        direction: teamAction,
+        amount,
+        note: teamNote,
+      })
       setStandings(Array.isArray(next) ? next : [])
       setTeamAmount('')
       setTeamNote('')
       toast.success(
-        teamAction === 'send'
-          ? 'اتحوّل الطايو للفريق.'
-          : teamAction === 'charge'
-            ? 'اتشحن طايو للفريق.'
-            : 'اتخصم طايو من الفريق.',
+        teamAction === 'charge' ? 'اتشحن طايو للفريق.' : 'اتخصم طايو من الفريق.',
       )
     } catch (err) {
       toast.error(err.message)
@@ -234,42 +229,53 @@ export default function TokensPage() {
         <ErrorState error={error} onRetry={load} />
       ) : (
         <div className="tokens__grid">
-          {/* حد الفصل */}
+          {/* رصيد الفصل */}
           <section className="tokens__card">
-            <h3 className="tokens__title">حد الفصل السنوي</h3>
+            <h3 className="tokens__title">رصيد الفصل</h3>
             {budget ? (
               <div className="tokens__stats">
-                <div className="tokens__stat">
-                  <span>الحد</span>
-                  <strong>{num(budget.limitAmount)}</strong>
+                <div className="tokens__stat tokens__stat--gold">
+                  <span>رصيد الفصل</span>
+                  <strong>{num(budget.remaining)}</strong>
                 </div>
                 <div className="tokens__stat">
                   <span>المستخدم</span>
                   <strong>{num(budget.used)}</strong>
                 </div>
-                <div className="tokens__stat tokens__stat--gold">
-                  <span>المتبقي</span>
-                  <strong>{num(budget.remaining)}</strong>
-                </div>
               </div>
             ) : (
-              <p className="small muted">لسه محددش حد لهذا الفصل.</p>
+              <p className="small muted">لسه مفيش رصيد لهذا الفصل.</p>
             )}
             {canBudget && (
-              <div className="tokens__inline-form">
-                <Field label="الحد بالطايو" htmlFor="token-limit">
+              <div className="tokens__form">
+                <Field label="عدد الطايو" htmlFor="token-limit">
                   <Input
                     id="token-limit"
                     type="number"
-                    min="0"
+                    min="1"
                     dir="ltr"
                     value={limit}
                     onChange={(e) => setLimit(e.target.value)}
                   />
                 </Field>
-                <Button variant="primary" loading={budgetBusy} onClick={saveBudget}>
-                  حفظ الحد
-                </Button>
+                <div className="tokens__toggle">
+                  <button
+                    type="button"
+                    className="tokens__toggle-btn is-active"
+                    disabled={budgetBusy}
+                    onClick={() => adjustBalance('charge')}
+                  >
+                    شحن
+                  </button>
+                  <button
+                    type="button"
+                    className="tokens__toggle-btn is-active"
+                    disabled={budgetBusy}
+                    onClick={() => adjustBalance('deduct')}
+                  >
+                    خصم
+                  </button>
+                </div>
               </div>
             )}
           </section>
@@ -297,7 +303,6 @@ export default function TokensPage() {
                 </Field>
                 <div className="tokens__toggle">
                   {[
-                    { value: 'send', label: 'تحويل من الحد' },
                     { value: 'charge', label: 'شحن' },
                     { value: 'deduct', label: 'خصم' },
                   ].map((opt) => (
@@ -356,7 +361,6 @@ export default function TokensPage() {
                 </Field>
                 <div className="tokens__toggle">
                   {[
-                    { value: 'send', label: 'تحويل من الحد' },
                     { value: 'charge', label: 'شحن' },
                     { value: 'deduct', label: 'خصم' },
                   ].map((opt) => (

@@ -20,6 +20,7 @@ import {
   validateBoy,
 } from './boyFormModel'
 import { BoyFormFields } from './BoyFormFields'
+import { PersonPhotoPicker } from '../images/PersonPhotoPicker'
 
 export { FlagDot, NoteCell } from './boyBits'
 
@@ -365,6 +366,16 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
         showServant={assignsServant}
         age={age}
         isEdit={isEdit}
+        photoPicker={
+          isEdit && boy?.personId ? (
+            <PersonPhotoPicker
+              personId={boy.personId}
+              url={boy.latestImageUrl}
+              name={boy.fullName}
+              onChanged={onSaved}
+            />
+          ) : null
+        }
         nameNote={
           clash && (
             <NameClashNote
