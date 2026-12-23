@@ -220,6 +220,7 @@ export default function PeoplePage() {
       key: 'fullName',
       label: 'الاسم',
       mobile: 'الاسم',
+      width: 320,
       render: (person) => (
         <span className="people__name-cell">
           <BoyPhoto

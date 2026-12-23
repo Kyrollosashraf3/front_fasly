@@ -4,6 +4,7 @@ import { useToast } from '../../context/ToastContext'
 import { useQuery } from '../../hooks'
 import { Button, IconButton } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
+import { Modal } from '../../components/ui/Modal'
 import { Textarea } from '../../components/ui/Field'
 import { ErrorState, Loading } from '../../components/ui/States'
 import { ImageAPI, LessonFileAPI, ReferenceAPI } from '../../lib/endpoints'
@@ -26,15 +27,13 @@ export function ImagesSection({
   canDelete = false,
   accept = 'image/*',
   addLabel,
-  notePlaceholder = 'اكتب ملاحظة (اختياري)...',
+
   emptyText = 'لسه مفيش ملفات.',
   onChanged,
 }) {
   const { user } = useAuth()
   const toast = useToast()
   const inputRef = useRef(null)
-  const [picked, setPicked] = useState([])
-  const [note, setNote] = useState('')
   const [uploading, setUploading] = useState(false)
 
   const { data, loading, error, refetch } = useQuery(
@@ -51,26 +50,21 @@ export function ImagesSection({
   const imageKind = accept.includes('image')
   const addText = addLabel || (imageKind ? 'رفع صور' : 'رفع ملفات')
 
-  const pick = (event) => {
+  // الرفع فورًا عند اختيار الملف — بدون زر «رفع» وبدون صندوق ملاحظة كبير.
+  const pick = async (event) => {
     const list = Array.from(event.target.files || [])
-    if (list.length) setPicked(list)
     event.target.value = ''
-  }
-
-  const upload = async () => {
-    if (!picked.length) return
+    if (!list.length) return
     setUploading(true)
     try {
       if (kind === 'person') {
-        await ImageAPI.uploadForPerson(targetId, picked, note)
+        await ImageAPI.uploadForPerson(targetId, list, '')
       } else if (kind === 'folder') {
-        await ReferenceAPI.upload(targetId, picked, note)
+        await ReferenceAPI.upload(targetId, list, '')
       } else {
-        await LessonFileAPI.upload(targetId, picked, note)
+        await LessonFileAPI.upload(targetId, list, '')
       }
       toast.success(imageKind ? 'تم رفع الصور.' : 'تم رفع الملفات.')
-      setPicked([])
-      setNote('')
       refetch()
       onChanged?.()
     } catch (err) {
@@ -135,51 +129,11 @@ export function ImagesSection({
           <Button
             variant="secondary"
             icon={<Icon name="upload" size={16} />}
+            disabled={uploading}
             onClick={() => inputRef.current?.click()}
           >
-            {addText}
+            {uploading ? 'جارٍ الرفع...' : addText}
           </Button>
-
-          {picked.length > 0 && (
-            <div className="images-upload__box">
-              <ul className="images-upload__list">
-                {picked.map((file, index) => (
-                  <li key={`${file.name}-${index}`}>
-                    <Icon name="note" size={14} />
-                    <span dir="ltr">{file.name}</span>
-                  </li>
-                ))}
-              </ul>
-              <Textarea
-                rows={2}
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-                placeholder={notePlaceholder}
-                aria-label="ملاحظة"
-              />
-              <div className="images-upload__actions">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={uploading}
-                  onClick={() => {
-                    setPicked([])
-                    setNote('')
-                  }}
-                >
-                  إلغاء
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  loading={uploading}
-                  onClick={upload}
-                >
-                  ارفع {picked.length > 1 ? `${picked.length} ملفات` : ''}
-                </Button>
-              </div>
-            </div>
-          )}
         </div>
       )}
     </div>
@@ -190,6 +144,10 @@ function FileCard({ file, canEditNote, canDelete, onDelete, onChanged }) {
   const toast = useToast()
   const [note, setNote] = useState(file.note || '')
   const [saving, setSaving] = useState(false)
+  // صندوق الملاحظة يفتح بزرار «+» صغير بدل textarea كبير دائم.
+  const [noteOpen, setNoteOpen] = useState(Boolean(file.note))
+  // تفاصيل الملف (اسم، رافع، تاريخ، فولدر، ملاحظة) في نافذة small.
+  const [detailsOpen, setDetailsOpen] = useState(false)
 
   const saveNote = async () => {
     if ((file.note || '') === (note || '').trim()) return
@@ -206,66 +164,135 @@ function FileCard({ file, canEditNote, canDelete, onDelete, onChanged }) {
 
   return (
     <figure className="images-card">
-      {file.isImage ? (
-        <a
-          className="images-card__thumb"
-          href={file.url}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <img src={file.url} alt={file.note || file.fileName} loading="lazy" />
-        </a>
-      ) : (
-        <a
-          className="images-card__thumb images-card__thumb--file"
-          href={file.url}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <Icon name="note" size={28} />
-          <span>
-            {(file.fileName.split('.').pop() || 'ملف').toUpperCase()}
-          </span>
-        </a>
-      )}
+      <div className="images-card__thumb-wrap">
+        {file.isImage ? (
+          <a
+            className="images-card__thumb"
+            href={file.url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <img src={file.url} alt={file.note || file.fileName} loading="lazy" />
+          </a>
+        ) : (
+          <a
+            className="images-card__thumb images-card__thumb--file"
+            href={file.url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Icon name="note" size={28} />
+            <span>
+              {(file.fileName.split('.').pop() || 'ملف').toUpperCase()}
+            </span>
+          </a>
+        )}
+        <div className="images-card__overlay" role="group" aria-label="إجراءات">
+          <IconButton
+            icon={<Icon name="eye" size={15} />}
+            label="تفاصيل"
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); setDetailsOpen(true) }}
+          />
+          {canEditNote && (
+            <IconButton
+              icon={<Icon name="edit" size={15} />}
+              label="تعديل ملاحظة"
+              onClick={(e) => { e.preventDefault(); e.stopPropagation(); setNoteOpen(true) }}
+            />
+          )}
+          <IconButton
+            icon={<Icon name="download" size={15} />}
+            label="تنزيل"
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); ImageAPI.download(file) }}
+          />
+          {canDelete && (
+            <IconButton
+              icon={<Icon name="trash" size={15} />}
+              label="حذف"
+              danger
+              onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete?.() }}
+            />
+          )}
+        </div>
+      </div>
       <figcaption className="images-card__body">
         <div className="images-card__head">
           <span className="images-card__name" dir="ltr" title={file.fileName}>
             {file.fileName}
           </span>
-          <span className="images-card__actions">
-            <IconButton
-              icon={<Icon name="download" size={15} />}
-              label="تنزيل"
-              onClick={() => ImageAPI.download(file)}
-            />
-            {canDelete && (
-              <IconButton
-                icon={<Icon name="trash" size={15} />}
-                label="حذف"
-                danger
-                onClick={onDelete}
-              />
-            )}
-          </span>
         </div>
         {canEditNote ? (
-          <Textarea
-            rows={2}
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-            onBlur={saveNote}
-            placeholder="ملاحظة..."
-            aria-label="ملاحظة"
-          />
+          noteOpen ? (
+            <Textarea
+              rows={2}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              onBlur={saveNote}
+              placeholder="ملاحظة..."
+              aria-label="ملاحظة"
+            />
+          ) : (
+            <button
+              type="button"
+              className="images-card__note-btn"
+              onClick={() => setNoteOpen(true)}
+              aria-label="إضافة ملاحظة"
+            >
+              <Icon name="plus" size={12} /> ملاحظة
+            </button>
+          )
         ) : (
           file.note && <p className="images-card__note">{file.note}</p>
         )}
         <div className="images-card__meta">
           {file.uploaderName && <span>{file.uploaderName}</span>}
-          {file.createdAt && <span>{formatDate(file.createdAt)}</span>}
           {saving && <span>جارٍ الحفظ...</span>}
         </div>
+
+        {detailsOpen && (
+          <Modal
+            open
+            onClose={() => setDetailsOpen(false)}
+            size="sm"
+            title="تفاصيل الملف"
+            footer={
+              <Button variant="primary" onClick={() => setDetailsOpen(false)}>
+                إغلاق
+              </Button>
+            }
+          >
+            <div className="details">
+              <div className="detail-row">
+                <span className="detail-row__label">اسم الملف</span>
+                <span className="detail-row__value" dir="ltr">{file.fileName}</span>
+              </div>
+              {file.uploaderName && (
+                <div className="detail-row">
+                  <span className="detail-row__label">رفعه</span>
+                  <span className="detail-row__value">{file.uploaderName}</span>
+                </div>
+              )}
+              {file.createdAt && (
+                <div className="detail-row">
+                  <span className="detail-row__label">تاريخ الرفع</span>
+                  <span className="detail-row__value">{formatDate(file.createdAt)}</span>
+                </div>
+              )}
+              {file.folderName && (
+                <div className="detail-row">
+                  <span className="detail-row__label">الفولدر</span>
+                  <span className="detail-row__value">{file.folderName}</span>
+                </div>
+              )}
+              {file.note && (
+                <div className="detail-row">
+                  <span className="detail-row__label">ملاحظة</span>
+                  <span className="detail-row__value">{file.note}</span>
+                </div>
+              )}
+            </div>
+          </Modal>
+        )}
       </figcaption>
     </figure>
   )

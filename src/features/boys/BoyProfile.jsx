@@ -273,6 +273,7 @@ export function BoyProfileModal({ open, boy, onClose, onChanged }) {
                     canDelete={!isBoy && can.writeDirectory(user)}
                     addLabel="رفع صور"
                     emptyText="لسه مفيش صور."
+                    onChanged={afterWrite}
                   />
                 </section>
               )}

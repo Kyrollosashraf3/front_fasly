@@ -503,3 +503,33 @@ src/
 ================================================================================
 نهاية ملف المرجع
 ================================================================================
+
+--------------------------------------------------------------------------------
+## 16. تحديثات حديثة (SaaS + مراجع + ترقية سنوية + الطايو + صور + صور preview)
+--------------------------------------------------------------------------------
+16.1 SaaS: features/billing, features/landing, Vite prefixes /saas, /service-years,
+    /promotions, /reference-folders.
+16.2 Promotions (features/promotions/PromotionsPage.jsx): yearList من ServiceYearAPI.list();
+    ظهور 2027/2028 بعد مزامنة الباك. صندوق «إضافة سنة خدمية».
+16.3 References (features/references/ReferencesPage.jsx):
+    - شريط بحث (debounce 300ms) عبر ReferenceAPI.search.
+    - إخفاء عنوان الفولدر الفرعي (selected.parentId == null) — بس المسار.
+    - قسم «الفولدرات الفرعية» ورسالة «مفيش فولدرات فرعية هنا» بس when there are some.
+    - الفولدر الفرعي ياخد فصول الأب بس (FolderDialog + _ensure_parent_scope).
+    - إزالة تكرار اسم الفولدر تحت المسار (refs-head now empty title).
+16.4 Classes (features/classes/):
+    - فلتر السنة الدراسية (year/years/shown) في ClassesPage.
+    - ClassDialog: nextYear/nextYears/nextOptions; Select «سنة الترقية» قبل «الفصل التالي».
+    - «رقم الفصل في الكنيسة» = sort_order (hint).
+16.5 Sidebar: زرار «الفصول» ظاهر when can.manageClasses(user) && !multi.
+16.6 Images (features/images/):
+    - BoyPhoto: thumbnail beside name (PeoplePage, BoysPage, RevealPage).
+    - PersonPhotoPicker: رفع صورة / التقاط صورة (camera capture) + preview أثناء الرفع.
+    - ImagesSection: رفع فوري (بدون زر «رفع»)، زرار «+ ملاحظة» صغير بدلاً من textarea كبير.
+    - invalidateDirectory() بعد uploadForPerson.
+16.7 Tokens (features/tokens/TokensPage.jsx):
+    - «رصيد الفصل» بدل «حد الفصل».
+    - زراري شحن/خصم (adjustBalance) يزود/ينقص رصيد الفصل.
+    - كارت الولد/الفريق: شحن وخصم فقط (شلت «تحويل من الحد»).
+16.8 People (features/people/PeoplePage.jsx): صورة آخر رفع جنب كل شخص (BoyPhoto).
+16.9 Reveal (features/reveal/RevealPage.jsx): صور المرشحين + ImagesSection في ملف الولد.

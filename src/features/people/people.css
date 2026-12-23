@@ -333,7 +333,14 @@
 .people__name-cell {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
+}
+
+.people__name {
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 /* ------------------------------------------------ person history card */

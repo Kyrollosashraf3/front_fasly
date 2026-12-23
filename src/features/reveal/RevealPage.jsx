@@ -178,6 +178,7 @@ export default function RevealPage() {
         open={Boolean(picked)}
         boy={picked}
         onClose={() => setPicked(null)}
+        onChanged={refetch}
       />
     </>
   )
