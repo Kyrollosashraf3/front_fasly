@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
+import { FeatureOutlet } from '../Guards'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 import { BottomBar } from './BottomBar'
 import PushBanner from '../../features/notifications/PushBanner'
+import SubscriptionBanner from '../../features/billing/SubscriptionBanner'
 import { TitleProvider } from '../../context/TitleContext'
 import { UnsavedChangesProvider } from '../../context/UnsavedChangesContext'
 
@@ -44,7 +46,8 @@ export function AppShell() {
             <Topbar onMenu={() => setDrawer((o) => !o)} />
             <main className="view" id="view">
               <PushBanner />
-              <Outlet />
+              <SubscriptionBanner />
+              <FeatureOutlet />
             </main>
           </div>
 

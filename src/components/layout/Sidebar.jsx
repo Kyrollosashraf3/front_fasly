@@ -81,10 +81,22 @@ export function Sidebar({ onClose }) {
         <RootNav onNavigate={onClose} />
         {multi ? (
           <GlobalNav onNavigate={onClose} />
-        ) : classId ? (
-          <ClassNav classId={classId} onNavigate={onClose} />
         ) : (
-          <ClassesList onNavigate={onClose} />
+          <>
+            {classId ? (
+              <ClassNav classId={classId} onNavigate={onClose} />
+            ) : (
+              <ClassesList onNavigate={onClose} />
+            )}
+            {/* اختيار كنيسة واحدة بيحوّل السايد بار لنطاق الفصل، فزرار
+                «الفصول» لازم يفضل موجود لمدير الفصول. */}
+            {can.manageClasses(user) && (
+              <div className="sidebar__section">
+                <div className="sidebar__label">الإدارة</div>
+                <NavItem to="/classes" icon="list" label="الفصول" onClick={onClose} />
+              </div>
+            )}
+          </>
         )}
       </div>
 

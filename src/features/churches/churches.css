@@ -31,6 +31,15 @@
 .church-card__body { min-width: 0; }
 .church-card__title { font-weight: var(--weight-bold); color: var(--navy); }
 .church-card__meta { margin-top: 4px; color: var(--text-secondary); font-size: var(--text-sm); }
+.church-card__plan {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  color: var(--navy);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
 .church-card__actions { display: flex; gap: 4px; }
 .church-status {
   display: inline-flex;

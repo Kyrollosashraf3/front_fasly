@@ -65,9 +65,18 @@ export function FeatureGuard({ feature, children }) {
   return children ?? <Outlet />
 }
 
-/** Same rule, derived from the route path (used by the screens that pass a path). */
-export function RouteFeatureGuard({ path, children }) {
-  return <FeatureGuard feature={featureFor(path)}>{children}</FeatureGuard>
+/**
+ * FeatureOutlet — one guard for the whole tree: the current path decides which
+ * plan feature it belongs to, and a missing feature sends the login home.
+ * Wrapped around the shell's outlet so a route and its menu entry can never
+ * disagree.
+ */
+export function FeatureOutlet() {
+  const { hasFeature } = useAuth()
+  const { pathname } = useLocation()
+  const feature = featureFor(pathname)
+  if (feature && !hasFeature(feature)) return <Navigate to="/" replace />
+  return <Outlet />
 }
 
 export function RequireClass({ children }) {

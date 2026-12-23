@@ -37,6 +37,8 @@ import PromotionsPage from '../features/promotions/PromotionsPage'
 import TokensPage from '../features/tokens/TokensPage'
 import PeoplePage from '../features/people/PeoplePage'
 import PersonPage from '../features/people/PersonPage'
+import SubscriptionPage from '../features/billing/SubscriptionPage'
+import LandingPage from '../features/landing/LandingPage'
 import NotFound from './NotFound'
 
 /** The whole route tree, under the three guards every screen leans on. */
@@ -45,6 +47,8 @@ export function AppRoutes() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignUpPage />} />
+      {/* The public SaaS page: its own layout, no shell, no login. */}
+      <Route path="/site" element={<LandingPage />} />
 
       <Route element={<RequireAuth />}>
         <Route element={<RequireAssignment />}>
@@ -312,6 +316,14 @@ export function AppRoutes() {
             element={
               <RoleGuard allow={(_, u) => u?.role === 'super_admin'}>
                 <ChurchesPage />
+              </RoleGuard>
+            }
+          />
+          <Route
+            path="subscription"
+            element={
+              <RoleGuard allow={(c, u) => c.writeDirectory(u)}>
+                <SubscriptionPage />
               </RoleGuard>
             }
           />

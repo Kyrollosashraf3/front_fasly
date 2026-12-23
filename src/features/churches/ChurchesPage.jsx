@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { usePageTitle } from '../../context/TitleContext'
 import { useToast } from '../../context/ToastContext'
 import { useModal } from '../../context/ModalContext'
-import { ChurchAPI, SeedAPI } from '../../lib/endpoints'
+import { ChurchAPI, SaaPlanAPI, SeedAPI } from '../../lib/endpoints'
 import { Button, IconButton } from '../../components/ui/Button'
-import { Field, Input, Checkbox } from '../../components/ui/Field'
+import { Field, Input, Checkbox, Select } from '../../components/ui/Field'
 import { Modal } from '../../components/ui/Modal'
 import { Icon } from '../../components/ui/Icon'
 import { EmptyState, Loading, ErrorState } from '../../components/ui/States'
@@ -17,9 +17,14 @@ const EMPTY = {
   phone: '',
   phone_2: '',
   is_active: true,
+  plan_id: '',
+  plan_started_at: '',
+  expiry_date: '',
 }
 
-function ChurchDialog({ church, onSaved }) {
+const PERIOD_LABELS = { monthly: 'شهري', yearly: 'سنوي' }
+
+function ChurchDialog({ church, plans, onSaved }) {
   const toast = useToast()
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState(church ? { ...church } : EMPTY)
@@ -27,16 +32,24 @@ function ChurchDialog({ church, onSaved }) {
   const set = (key) => (e) => setForm((v) => ({ ...v, [key]: e.target.value }))
 
   useEffect(() => {
-    if (open) setForm(church ? { ...church } : { ...EMPTY })
+    if (open) setForm(church ? { ...EMPTY, ...church } : { ...EMPTY })
   }, [open, church])
 
   const submit = async (e) => {
     e.preventDefault()
     if (!form.name.trim()) return
     setSaving(true)
+    // Empty ids/dates must travel as null, never as an empty string - the API
+    // reads a chosen package as an integer and a blank date as "compute it".
+    const body = {
+      ...form,
+      plan_id: form.plan_id === '' || form.plan_id == null ? null : Number(form.plan_id),
+      plan_started_at: form.plan_started_at || null,
+      expiry_date: form.expiry_date || null,
+    }
     try {
-      if (church) await ChurchAPI.update(church.id, form)
-      else await ChurchAPI.create(form)
+      if (church) await ChurchAPI.update(church.id, body)
+      else await ChurchAPI.create(body)
       toast.success(church ? 'تم تعديل الكنيسة.' : 'تمت إضافة الكنيسة.')
       setOpen(false)
       onSaved()
@@ -79,6 +92,30 @@ function ChurchDialog({ church, onSaved }) {
             <Field label="التليفون"><Input value={form.phone || ''} onChange={set('phone')} /></Field>
             <Field label="تليفون إضافي"><Input value={form.phone_2 || ''} onChange={set('phone_2')} /></Field>
           </div>
+
+          {/* The package is what turns features on for this church. */}
+          <Field label="الباقة" hint="اختيارها بيحسب تاريخ الانتهاء تلقائيًا من مدة الباقة.">
+            <Select
+              value={form.plan_id ?? ''}
+              onChange={set('plan_id')}
+            >
+              <option value="">بدون باقة</option>
+              {plans.map((plan) => (
+                <option key={plan.id} value={plan.id}>
+                  {plan.name} — {PERIOD_LABELS[plan.billing_period] || plan.billing_period} — {plan.price} جنيه
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <div className="church-form-grid">
+            <Field label="تاريخ التفعيل" hint="افتراضيًا النهاردة">
+              <Input type="date" dir="ltr" value={form.plan_started_at || ''} onChange={set('plan_started_at')} />
+            </Field>
+            <Field label="تاريخ الانتهاء" hint="اتركه فاضي للاحتساب التلقائي">
+              <Input type="date" dir="ltr" value={form.expiry_date || ''} onChange={set('expiry_date')} />
+            </Field>
+          </div>
+
           <Checkbox
             label="الكنيسة نشطة"
             checked={Boolean(form.is_active)}
@@ -95,14 +132,18 @@ export default function ChurchesPage() {
   const toast = useToast()
   const modal = useModal()
   const [churches, setChurches] = useState([])
+  const [plans, setPlans] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [seeding, setSeeding] = useState(false)
 
   const load = () => {
     setLoading(true)
-    ChurchAPI.list()
-      .then(setChurches)
+    Promise.all([ChurchAPI.list(), SaaPlanAPI.list().catch(() => [])])
+      .then(([churchRows, planRows]) => {
+        setChurches(churchRows)
+        setPlans(planRows || [])
+      })
       .catch(setError)
       .finally(() => setLoading(false))
   }
@@ -154,7 +195,7 @@ export default function ChurchesPage() {
           <Button variant="secondary" loading={seeding} icon={<Icon name="refresh" size={15} />} onClick={seed}>
             Seed بيانات التجربة
           </Button>
-          <ChurchDialog onSaved={load} />
+          <ChurchDialog plans={plans} onSaved={load} />
         </div>
       </div>
 
@@ -168,12 +209,24 @@ export default function ChurchesPage() {
               <div className="church-card__body">
                 <div className="church-card__title">{church.name}</div>
                 <div className="church-card__meta">{church.region || 'بدون منطقة'} · {church.address || 'بدون عنوان'}</div>
-                <div className={church.is_active ? 'church-status church-status--active' : 'church-status'}>
-                  {church.is_active ? 'نشطة' : 'موقفة'}
+                <div className="church-card__plan">
+                  <Icon name="star" size={13} />
+                  {church.plan_name ? (
+                    <span>
+                      {church.plan_name}
+                      {` · ${church.persons_count ?? 0}/${church.max_persons ?? 'بدون حد'} شخص`}
+                      {church.expiry_date ? ` · ينتهي ${church.expiry_date}` : ''}
+                    </span>
+                  ) : (
+                    <span>بدون باقة</span>
+                  )}
+                </div>
+                <div className={church.is_active && !church.expired ? 'church-status church-status--active' : 'church-status'}>
+                  {church.is_active ? (church.expired ? 'منتهية' : 'نشطة') : 'موقفة'}
                 </div>
               </div>
               <div className="church-card__actions">
-                <ChurchDialog church={church} onSaved={load} />
+                <ChurchDialog church={church} plans={plans} onSaved={load} />
                 <IconButton icon={<Icon name="trash" size={16} />} label="حذف الكنيسة" danger onClick={() => remove(church)} />
               </div>
             </article>

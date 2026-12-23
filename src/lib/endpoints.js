@@ -71,6 +71,13 @@ const WIRE = {
   assignment: 'user_assignment_id',
 }
 
+/**
+ * A list endpoint that answered with something other than an array must never
+ * crash a screen (`.map is not a function`): it degrades to an empty list and
+ * the panel shows its normal empty state.
+ */
+const asList = (value) => (Array.isArray(value) ? value : [])
+
 /* ----------------------------------------------------------- role lookup */
 let roleCache = null
 
@@ -310,12 +317,12 @@ function importQuery({ defaultRole = '', defaultClassId = '', decisions = null }
 
 /* ----------------------------------------------------------------- roles */
 export const RoleAPI = {
-  list: () => api.get('/roles'),
+  list: async () => asList(await api.get('/roles')),
 }
 
 /* --------------------------------------------------------------- classes */
 export const ClassAPI = {
-  list: () => api.get('/classes'),
+  list: async () => asList(await api.get('/classes')),
   get: (id) => api.get(`/classes/${id}`),
   create: (body) => api.post('/classes', body),
   update: (id, body) => api.patch(`/classes/${id}`, body),
@@ -324,7 +331,7 @@ export const ClassAPI = {
 
 /* ------------------------------------------------- service years / promotion */
 export const ServiceYearAPI = {
-  list: () => api.get('/service-years'),
+  list: async () => asList(await api.get('/service-years')),
   create: (body) => api.post('/service-years', body),
   update: (id, body) => api.patch(`/service-years/${id}`, body),
 }
@@ -333,8 +340,10 @@ export const PromotionAPI = {
   preview: (body) => api.post('/promotions/preview', body),
   commit: (body) => api.post('/promotions/commit', body),
   closeServants: (body = {}) => api.post('/promotions/servants/close', body),
-  batches: (churchId) =>
-    api.get('/promotions/batches', churchId ? { church_id: churchId } : undefined),
+  batches: async (churchId) =>
+    asList(
+      await api.get('/promotions/batches', churchId ? { church_id: churchId } : undefined),
+    ),
 }
 
 /* ------------------------------------------------- shared create / update */
@@ -1073,16 +1082,9 @@ export const LocationAPI = {
   route: (params) => api.get('/locations/map', params),
 }
 
-/**
- * A list endpoint that answered with something other than an array must never
- * crash a screen (`.map is not a function`): it degrades to an empty list and
- * the panel shows its normal empty state.
- */
-const asList = (value) => (Array.isArray(value) ? value : [])
-
 /* ---------------------------------------------------------------- churches */
 export const ChurchAPI = {
-  list: () => api.get('/churches'),
+  list: async () => asList(await api.get('/churches')),
   get: (id) => api.get(`/churches/${id}`),
   create: (body) => api.post('/churches', body),
   update: (id, body) => api.patch(`/churches/${id}`, body),
@@ -1100,14 +1102,14 @@ export const SeedAPI = {
  * The subscription payload carries the plan, the expiry, the persons usage
  * and the enabled feature keys, so the UI never guesses what a church bought.
  */
-export const PlanAPI = {
-  list: () => api.get('/saas/plans'),
+export const SaaPlanAPI = {
+  list: async () => asList(await api.get('/saas/plans')),
   /** No login: the public pricing page reads this one. */
-  publicList: () => api.get('/saas/plans/public'),
+  publicList: async () => asList(await api.get('/saas/plans/public')),
   create: (body) => api.post('/saas/plans', body),
   update: (id, body) => api.patch(`/saas/plans/${id}`, body),
   remove: (id) => api.del(`/saas/plans/${id}`),
-  features: () => api.get('/saas/features'),
+  features: async () => asList(await api.get('/saas/features')),
 }
 
 export const SaaSApi = {
@@ -1706,7 +1708,7 @@ export const ImageAPI = {
 }
 
 export const ReferenceAPI = {
-  list: async () => (await api.get('/reference-folders')).map(toReferenceFolder),
+  list: async () => asList(await api.get('/reference-folders')).map(toReferenceFolder),
   create: async (body) =>
     toReferenceFolder(
       await api.post('/reference-folders', {
@@ -1726,12 +1728,25 @@ export const ReferenceAPI = {
     ),
   remove: (folderId) => api.del(`/reference-folders/${folderId}`),
   files: async (folderId) =>
-    (await api.get(`/reference-folders/${folderId}/images`)).map(toImage),
+    asList(await api.get(`/reference-folders/${folderId}/images`)).map(toImage),
+  /** بحث بالاسم في الفولدرات والملفات (اسم الفولدر أو الملف أو العنوان). */
+  search: async (query) => {
+    const raw = await api.get('/reference-folders/search', { q: query })
+    const data = raw && typeof raw === 'object' ? raw : {}
+    return {
+      folders: asList(data.folders).map(toReferenceFolder),
+      files: asList(data.files).map((row) => ({
+        ...toImage(row),
+        folderId: row.folder_id ?? null,
+        folderName: row.folder_name ?? '',
+      })),
+    }
+  },
   upload: async (folderId, files, note = '') =>
-    (
+    asList(
       await api.uploadFiles(`/reference-folders/${folderId}/images`, files, {
         note,
-      })
+      }),
     ).map(toImage),
 }
 

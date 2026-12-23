@@ -109,6 +109,16 @@ export default function LoginPage() {
             </span>
           </div>
 
+          <div className="login__hint">
+            <Icon name="sparkles" size={14} />
+            <span>
+              أول مرة تشوف فصلي؟{' '}
+              <Link to="/site" className="login__link">
+                المميزات والباقات
+              </Link>
+            </span>
+          </div>
+
           <AuthSupport />
         </div>
       </main>

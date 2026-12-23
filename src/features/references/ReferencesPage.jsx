@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useModal } from '../../context/ModalContext'
 import { usePageTitle } from '../../context/TitleContext'
@@ -9,8 +9,13 @@ import { Button, IconButton } from '../../components/ui/Button'
 import { Field, Input } from '../../components/ui/Field'
 import { Icon } from '../../components/ui/Icon'
 import { Modal } from '../../components/ui/Modal'
-import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
-import { ReferenceAPI } from '../../lib/endpoints'
+import {
+  EmptyState,
+  ErrorState,
+  Loading,
+  SkeletonRows,
+} from '../../components/ui/States'
+import { ImageAPI, ReferenceAPI } from '../../lib/endpoints'
 import { ImagesSection } from '../images/ImagesSection'
 import './references.css'
 
@@ -29,6 +34,14 @@ export default function ReferencesPage() {
 
   const [selectedId, setSelectedId] = useState(null)
   const [dialog, setDialog] = useState(null)
+  const [query, setQuery] = useState('')
+  const [term, setTerm] = useState('')
+
+  // البحث بعد توقف الكتابة: مش طلب لكل حرف.
+  useEffect(() => {
+    const id = setTimeout(() => setTerm(query.trim()), 300)
+    return () => clearTimeout(id)
+  }, [query])
 
   const { data, loading, error, refetch } = useQuery(
     () => ReferenceAPI.list(),
@@ -36,6 +49,10 @@ export default function ReferencesPage() {
   )
   const folders = data || []
   const selected = folders.find((row) => row.id === selectedId) || null
+
+  const search = useQuery(() => ReferenceAPI.search(term), [term], {
+    enabled: term.length > 0,
+  })
 
   const byId = useMemo(() => new Map(folders.map((row) => [row.id, row])), [folders])
 
@@ -140,6 +157,28 @@ export default function ReferencesPage() {
           }
         />
       ) : (
+        <>
+        <div className="refs-search">
+          <span className="refs-search__icon">
+            <Icon name="search" size={16} />
+          </span>
+          <input
+            className="refs-search__input"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="ابحث باسم الفولدر أو اسم الملف أو العنوان..."
+            aria-label="بحث في المراجع"
+          />
+          {query && (
+            <IconButton
+              icon={<Icon name="close" size={14} />}
+              label="مسح البحث"
+              onClick={() => setQuery('')}
+            />
+          )}
+        </div>
+
         <div className="refs-layout">
           <aside className="refs-side">
             <button
@@ -158,7 +197,19 @@ export default function ReferencesPage() {
           </aside>
 
           <section className="refs-main">
-            {!selected ? (
+            {term ? (
+              <SearchResults
+                term={term}
+                loading={search.loading}
+                error={search.error}
+                data={search.data}
+                onRetry={search.refetch}
+                onOpenFolder={(id) => {
+                  setSelectedId(id)
+                  setQuery('')
+                }}
+              />
+            ) : !selected ? (
               <>
                 <h3 className="refs-title">الفولدرات الرئيسية</h3>
                 <div className="refs-cards">
@@ -213,22 +264,23 @@ export default function ReferencesPage() {
                 </div>
 
                 <div className="refs-head">
-                  <div>
-                    <h3 className="refs-title">{selected.name}</h3>
-                    <div className="refs-badges">
-                      <Badge kind="navy">{scopeLabel(selected)}</Badge>
-                      {selected.classIds?.length === 0 && selected.parentId != null && (
-                        <span className="muted xsmall">
-                          وارث فصول الفولدر الأب
-                        </span>
-                      )}
-                      {selected.createdByName && (
-                        <span className="muted xsmall">
-                          أنشأه: {selected.createdByName}
-                        </span>
-                      )}
+                  {/* الفولدر الفرعي اسمه في المسار فوق، فمش محتاج عنوان كبير
+                      ولا تفاصيل تحته. */}
+                  {selected.parentId == null ? (
+                    <div>
+                      <h3 className="refs-title">{selected.name}</h3>
+                      <div className="refs-badges">
+                        <Badge kind="navy">{scopeLabel(selected)}</Badge>
+                        {selected.createdByName && (
+                          <span className="muted xsmall">
+                            أنشأه: {selected.createdByName}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  ) : (
+                    <span />
+                  )}
                   {write && (
                     <div className="refs-actions">
                       <Button
@@ -264,33 +316,29 @@ export default function ReferencesPage() {
                   )}
                 </div>
 
-                {(children.length > 0 || write) && (
+                {children.length > 0 && (
                   <div className="refs-subfolders">
                     <h4 className="refs-subtitle">الفولدرات الفرعية</h4>
-                    {children.length === 0 ? (
-                      <p className="muted small">مفيش فولدرات فرعية هنا.</p>
-                    ) : (
-                      <div className="refs-cards refs-cards--small">
-                        {children.map((folder) => (
-                          <button
-                            key={folder.id}
-                            type="button"
-                            className="refs-card refs-card--small"
-                            onClick={() => setSelectedId(folder.id)}
-                          >
-                            <span className="refs-card__icon">
-                              <Icon name="folder" size={18} />
+                    <div className="refs-cards refs-cards--small">
+                      {children.map((folder) => (
+                        <button
+                          key={folder.id}
+                          type="button"
+                          className="refs-card refs-card--small"
+                          onClick={() => setSelectedId(folder.id)}
+                        >
+                          <span className="refs-card__icon">
+                            <Icon name="folder" size={18} />
+                          </span>
+                          <span className="refs-card__body">
+                            <span className="refs-card__name">{folder.name}</span>
+                            <span className="muted xsmall">
+                              {scopeLabel(folder)} · {folder.fileCount} ملف
                             </span>
-                            <span className="refs-card__body">
-                              <span className="refs-card__name">{folder.name}</span>
-                              <span className="muted xsmall">
-                                {scopeLabel(folder)} · {folder.fileCount} ملف
-                              </span>
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
 
@@ -312,6 +360,7 @@ export default function ReferencesPage() {
             )}
           </section>
         </div>
+        </>
       )}
 
       {dialog && (
@@ -359,12 +408,108 @@ function TreeBranch({ nodes, selectedId, onSelect, depth = 0 }) {
   )
 }
 
+/**
+ * نتائج البحث: فولدرات بالاسم وملفات بالاسم أو بالعنوان (الملاحظة).
+ * الضغط على فولدر بيفتحه؛ الملف بيتفتح أو بيتنزّل من هنا.
+ */
+function SearchResults({ term, loading, error, data, onRetry, onOpenFolder }) {
+  const folders = data?.folders || []
+  const files = data?.files || []
+
+  if (error) return <ErrorState error={error} onRetry={onRetry} inline />
+  if (loading) return <Loading label="جارٍ البحث..." />
+  if (!folders.length && !files.length) {
+    return <p className="muted small">مفيش نتائج لـ «{term}».</p>
+  }
+
+  return (
+    <>
+      {folders.length > 0 && (
+        <div>
+          <h4 className="refs-subtitle">فولدرات ({folders.length})</h4>
+          <div className="refs-cards refs-cards--small">
+            {folders.map((folder) => (
+              <button
+                key={folder.id}
+                type="button"
+                className="refs-card refs-card--small"
+                onClick={() => onOpenFolder(folder.id)}
+              >
+                <span className="refs-card__icon">
+                  <Icon name="folder" size={18} />
+                </span>
+                <span className="refs-card__body">
+                  <span className="refs-card__name">{folder.name}</span>
+                  <span className="muted xsmall">{folder.fileCount} ملف</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {files.length > 0 && (
+        <div>
+          <h4 className="refs-subtitle">ملفات ({files.length})</h4>
+          <ul className="refs-files-list">
+            {files.map((file) => (
+              <li key={file.id} className="refs-file-row">
+                <span className="refs-file-row__icon">
+                  <Icon name="note" size={16} />
+                </span>
+                <span className="refs-file-row__body">
+                  <a
+                    className="refs-file-row__name"
+                    href={file.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    dir="ltr"
+                  >
+                    {file.fileName}
+                  </a>
+                  {file.note && (
+                    <span className="muted xsmall">{file.note}</span>
+                  )}
+                </span>
+                <button
+                  type="button"
+                  className="btn-link refs-file-row__folder"
+                  onClick={() => onOpenFolder(file.folderId)}
+                >
+                  {file.folderName}
+                </button>
+                <IconButton
+                  icon={<Icon name="download" size={15} />}
+                  label="تنزيل"
+                  onClick={() => ImageAPI.download(file)}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
+  )
+}
+
 function FolderDialog({ dialog, folders, classes, onClose, onSaved }) {
   const toast = useToast()
   const editing = dialog.mode === 'edit'
   const folder = dialog.folder || null
   const parentId = editing ? null : dialog.parentId ?? null
-  const parent = parentId != null ? folders.find((row) => row.id === parentId) : null
+  const parent = editing
+    ? folders.find((row) => row.id === folder?.parentId) || null
+    : parentId != null
+      ? folders.find((row) => row.id === parentId)
+      : null
+
+  // الفولدر الفرعي بياخد من فصول الأب بس: اللي برا الأب مش من حقه.
+  const parentScope = parent?.effectiveClassIds?.length
+    ? parent.effectiveClassIds.map(Number)
+    : null
+  const classOptions = parentScope
+    ? (classes || []).filter((cls) => parentScope.includes(Number(cls.id)))
+    : classes || []
 
   const [name, setName] = useState(folder?.name || '')
   const [classIds, setClassIds] = useState(folder?.classIds || [])
@@ -441,7 +586,7 @@ function FolderDialog({ dialog, folders, classes, onClose, onSaved }) {
           }
         >
           <div className="refs-chips">
-            {(classes || []).map((cls) => {
+            {classOptions.map((cls) => {
               const on = classIds.map(Number).includes(Number(cls.id))
               return (
                 <button
@@ -455,7 +600,7 @@ function FolderDialog({ dialog, folders, classes, onClose, onSaved }) {
                 </button>
               )
             })}
-            {(classes || []).length === 0 && (
+            {classOptions.length === 0 && (
               <span className="muted small">مفيش فصول متاحة.</span>
             )}
           </div>

@@ -85,3 +85,15 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* صف إجراءات رأس صفحة الفصول: فلتر السنة + إضافة فصل. */
+.page-head__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.page-head__actions .select {
+  min-width: 170px;
+}

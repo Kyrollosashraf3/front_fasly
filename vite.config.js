@@ -43,6 +43,16 @@ const apiPrefixes = [
   '/lesson-assigns',
   '/plan',
   '/missions',
+  // SaaS packages + subscriptions, service years / promotions, «مراجع».
+  '/saas',
+  '/service-years',
+  '/promotions',
+  '/reference-folders',
+  // Wallet, boy account, face recognition and stored images.
+  '/wallet',
+  '/boy',
+  '/face',
+  '/images',
 ]
 
 const proxy = Object.fromEntries(

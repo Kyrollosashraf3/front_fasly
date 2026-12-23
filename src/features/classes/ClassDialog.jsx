@@ -51,7 +51,24 @@ export function ClassDialog({ class: klass, onSaved, trigger = 'button' }) {
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
 
+  // الترقية على مرحلتين: السنة الجديدة الأول، وبعدها الفصل من فصول السنة دي.
+  const [nextYear, setNextYear] = useState(() => {
+    if (!klass?.next_class_id) return ''
+    const target = (classes || []).find((c) => c.id === klass.next_class_id)
+    return target?.academic_year || ''
+  })
+
   const isEdit = Boolean(klass)
+  const currentYear = form.academic_year.trim()
+  // سنة الترقية لازم تكون غير سنة الفصل الحالية.
+  const nextYears = [...new Set(
+    (classes || [])
+      .map((c) => c.academic_year)
+      .filter((item) => item && item !== currentYear),
+  )].sort()
+  const nextOptions = (classes || []).filter(
+    (c) => nextYear !== '' && c.academic_year === nextYear,
+  )
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
 
   const validate = () => {
@@ -72,7 +89,9 @@ export function ClassDialog({ class: klass, onSaved, trigger = 'button' }) {
       academic_year: form.academic_year.trim(),
       sort_order: form.sort_order === '' ? null : Number(form.sort_order),
       next_class_id:
-        form.next_class_id === '' ? null : Number(form.next_class_id),
+        form.next_class_id === '' || nextYear === ''
+          ? null
+          : Number(form.next_class_id),
       is_terminal: Boolean(form.is_terminal),
     }
     try {
@@ -168,8 +187,8 @@ export function ClassDialog({ class: klass, onSaved, trigger = 'button' }) {
           </Field>
 
           <Field
-            label="ترتيب الفصل في الكنيسة"
-            hint="رقم صغير = فصل أصغر. بيحدد ترتيب الترقية."
+            label="رقم الفصل في الكنيسة"
+            hint="ترتيب الفصل بين فصول الكنيسة، مش عدد الأولاد. رقم أصغر = فصل أصغر بيظهر الأول وبيترقّى الأول (أولي ابتدائي = 1، تانية = 2)."
             htmlFor="cls-order"
           >
             <Input
@@ -183,18 +202,48 @@ export function ClassDialog({ class: klass, onSaved, trigger = 'button' }) {
           </Field>
 
           <Field
+            label="سنة الترقية"
+            hint="اختار السنة الدراسية الجديدة الأول. لازم تكون غير سنة الفصل الحالية."
+            htmlFor="cls-next-year"
+          >
+            <Select
+              id="cls-next-year"
+              value={nextYear}
+              onChange={(event) => {
+                const value = event.target.value
+                setNextYear(value)
+                // الفصل المختار من سنة تانية مبقاش صالح.
+                setForm((f) => ({ ...f, next_class_id: '' }))
+              }}
+              searchable
+            >
+              <option value="">— بدون (يفضل مكانه) —</option>
+              {nextYears.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </Select>
+          </Field>
+
+          <Field
             label="الفصل التالي (الترقية)"
-            hint="سيبها فاضية أو اختار الفصل نفسه لو الولد بيفضل مكانه (مثال: شباب)."
+            hint={
+              nextYear === ''
+                ? 'اختار سنة الترقية الأول عشان تظهر فصولها.'
+                : 'سيبها فاضية أو اختار الفصل نفسه لو الولد بيفضل مكانه (مثال: شباب).'
+            }
             htmlFor="cls-next"
           >
             <Select
               id="cls-next"
               value={form.next_class_id}
               onChange={set('next_class_id')}
+              disabled={nextYear === ''}
               searchable
             >
               <option value="">— بدون (يفضل مكانه) —</option>
-              {classes
+              {nextOptions
                 .filter((c) => c.id !== klass?.id || form.is_terminal)
                 .map((c) => (
                   <option key={c.id} value={c.id}>
