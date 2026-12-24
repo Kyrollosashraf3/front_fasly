@@ -1779,6 +1779,16 @@ export const FaceAPI = {
     ((await api.get(`/face/class/${classId}`)) || []).map(faceStatusRow),
   register: async (personId, file) =>
     faceStatusRow(await api.upload(`/face/persons/${personId}`, file)),
+  registerFromPhotos: async (classId) => {
+    const data = await api.post(`/face/class/${classId}/register-from-photos`, {})
+    return {
+      total: data.total ?? 0,
+      registered: data.registered ?? 0,
+      noPhoto: data.no_photo ?? 0,
+      failed: data.failed ?? 0,
+      rows: (data.rows || []).map(faceStatusRow),
+    }
+  },
   remove: (personId) => api.del(`/face/persons/${personId}`),
   match: async (classId, file) => {
     const row = await api.upload(`/face/class/${classId}/match`, file)

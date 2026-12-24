@@ -337,3 +337,130 @@
   background: #dcf3e6;
   color: #15803d;
 }
+
+/* ------------------------------------------------ face capture confirm card */
+.face-confirm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #86efac;
+  border-radius: var(--radius-md, 10px);
+  background: #f0fdf4;
+  width: 100%;
+}
+
+.face-confirm__check {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #16a34a;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.face-confirm__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.face-confirm__name {
+  font-weight: var(--weight-bold);
+  font-size: var(--text-sm);
+}
+
+.face-confirm__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 2px;
+  font-size: var(--text-xs, 12px);
+  color: var(--text-secondary);
+}
+
+/* ------------------------------------------------ class roster inside modal */
+.face-roster {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--border-subtle, #eee);
+  border-radius: var(--radius-md, 10px);
+}
+
+.face-roster__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border-subtle, #f1f1f1);
+  font-size: var(--text-sm);
+}
+
+.face-roster__row:last-child {
+  border-bottom: 0;
+}
+
+.face-roster__row.is-present {
+  background: #f0fdf4;
+}
+
+.face-roster__check {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #e5e7eb;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.face-roster__row.is-present .face-roster__check {
+  background: #16a34a;
+}
+
+.face-roster__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #9ca3af;
+}
+
+.face-roster__name {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.face-roster__absent {
+  font-size: var(--text-2xs, 11px);
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: #fee2e2;
+  color: #b42318;
+  flex-shrink: 0;
+}
+
+.face-roster__pct {
+  font-size: var(--text-xs, 12px);
+  color: var(--text-secondary);
+  min-width: 38px;
+  text-align: end;
+  flex-shrink: 0;
+}
+
+.face-register-batch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: var(--sp-2);
+  text-align: center;
+}

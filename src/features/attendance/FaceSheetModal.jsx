@@ -3,7 +3,7 @@ import { useToast } from '../../context/ToastContext'
 import { Icon } from '../../components/ui/Icon'
 import { Button } from '../../components/ui/Button'
 import { Modal } from '../../components/ui/Modal'
-import { FaceAPI } from '../../lib/endpoints'
+import { AttendAPI, FaceAPI } from '../../lib/endpoints'
 import { formatDate } from '../../lib/format'
 
 /** Camera preview + capture button; stops the tracks as soon as it unmounts. */
@@ -102,6 +102,10 @@ export function FaceSheetModal({ open, onClose, classId, sheet }) {
   const [busy, setBusy] = useState(false)
   const [captureFor, setCaptureFor] = useState(null)
   const [lastResult, setLastResult] = useState(null)
+  // نسبة الحضور من أول السنة لكل ولد (من سجل الحضور الكامل للفصل).
+  const [stats, setStats] = useState({ totalDays: 0, present: {} })
+  // الوجه المتطابق المنتظر تأكيد «OK» قبل تسجيل الحضور.
+  const [pending, setPending] = useState(null)
 
   const loadStatus = useCallback(async () => {
     if (!classId) return
@@ -116,35 +120,62 @@ export function FaceSheetModal({ open, onClose, classId, sheet }) {
     }
   }, [classId])
 
+  const loadStats = useCallback(async () => {
+    if (!classId) return
+    try {
+      const rows = await AttendAPI.list({ class_id: classId })
+      const days = new Set()
+      const present = {}
+      for (const row of rows || []) {
+        if (row.date) days.add(String(row.date).slice(0, 10))
+        if (row.present) present[row.assignmentId] = (present[row.assignmentId] || 0) + 1
+      }
+      setStats({ totalDays: days.size, present })
+    } catch {
+      setStats({ totalDays: 0, present: {} })
+    }
+  }, [classId])
+
+  const percentFor = (assignmentId) => {
+    if (!stats.totalDays) return null
+    const count = stats.present[assignmentId] || 0
+    return Math.round((count * 100) / stats.totalDays)
+  }
+
   useEffect(() => {
     if (!open) {
       setCaptureFor(null)
+      setPending(null)
       setBusy(false)
       return
     }
     setTab('attendance')
     setLastResult(null)
+    setPending(null)
     setCaptureFor(null)
     loadStatus()
-  }, [open, loadStatus])
+    loadStats()
+  }, [open, loadStatus, loadStats])
 
   if (!open) return null
 
   const registeredCount = status.filter((row) => row.hasFace).length
+  const boys = sheet.data?.boys || []
 
   const handleAttendanceFile = async (file) => {
     setBusy(true)
+    setLastResult(null)
     try {
       const res = await FaceAPI.match(classId, file)
       if (res.matched && res.assignmentId) {
-        sheet.setMark(res.assignmentId, { present: true })
-        setLastResult({
-          ok: true,
-          name: res.fullName,
+        const absentLast = sheet.previousAbsent?.has(res.assignmentId)
+        setPending({
+          assignmentId: res.assignmentId,
+          fullName: res.fullName,
           score: res.score,
-          text: `تم تعليم ${res.fullName} حاضر. متنساش تحفظ الحضور.`,
+          absentLast,
+          percent: percentFor(res.assignmentId),
         })
-        toast.success(`تم تسجيل حضور ${res.fullName}`)
       } else {
         setLastResult({
           ok: false,
@@ -154,6 +185,35 @@ export function FaceSheetModal({ open, onClose, classId, sheet }) {
       }
     } catch (err) {
       setLastResult({ ok: false, text: err.message })
+      toast.error(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const confirmPending = () => {
+    if (!pending) return
+    sheet.setMark(pending.assignmentId, { present: true })
+    setLastResult({
+      ok: true,
+      name: pending.fullName,
+      score: pending.score,
+      text: `تم تعليم ${pending.fullName} حاضر. متنساش تحفظ الحضور.`,
+    })
+    toast.success(`تم تسجيل حضور ${pending.fullName}`)
+    setPending(null)
+  }
+
+  const handleRegisterFromPhotos = async () => {
+    setBusy(true)
+    try {
+      const res = await FaceAPI.registerFromPhotos(classId)
+      setStatus(res.rows || [])
+      const parts = [`تم تسجيل ${res.registered} وجه`]
+      if (res.noPhoto) parts.push(`${res.noPhoto} بدون صور`)
+      if (res.failed) parts.push(`${res.failed} فشل استخراج الوجه`)
+      toast.success(parts.join(' · '))
+    } catch (err) {
       toast.error(err.message)
     } finally {
       setBusy(false)
@@ -221,8 +281,8 @@ export function FaceSheetModal({ open, onClose, classId, sheet }) {
       {tab === 'attendance' && (
         <div className="face-panel">
           <p className="face-note">
-            وجّه الكاميرا ناحية الولد واضغط «التقاط الصورة». لو الوجه متطابق مع ولد مسجل،
-            هيتعلّم حاضر في كشف اليوم — وبعدها اضغط «حفظ الحضور» كالمعتاد.
+            وجّه الكاميرا ناحية الولد واضغط «التقاط الصورة». لو الوجه متطابق هتظهر بطاقة
+            الولد — اضغط «OK» يتسجل حضوره ثم التقط الولد اللي بعده.
           </p>
           <CameraBox
             active={open && tab === 'attendance'}
@@ -230,6 +290,26 @@ export function FaceSheetModal({ open, onClose, classId, sheet }) {
             onFile={handleAttendanceFile}
             label="كاميرا تسجيل الحضور"
           />
+          {pending && (
+            <div className="face-confirm">
+              <div className="face-confirm__check">
+                <Icon name="check" size={18} />
+              </div>
+              <div className="face-confirm__body">
+                <div className="face-confirm__name">{pending.fullName}</div>
+                <div className="face-confirm__meta">
+                  <span>آخر جمعة: {pending.absentLast ? 'غايب' : 'حاضر'}</span>
+                  <span>
+                    نسبة الحضور من أول السنة:{' '}
+                    {pending.percent != null ? `${pending.percent}%` : '—'}
+                  </span>
+                </div>
+              </div>
+              <Button variant="primary" size="sm" onClick={confirmPending}>
+                OK
+              </Button>
+            </div>
+          )}
           {lastResult && (
             <div className={`face-result${lastResult.ok ? ' is-ok' : ' is-bad'}`}>
               <Icon name={lastResult.ok ? 'check' : 'alert'} size={16} />
@@ -242,6 +322,31 @@ export function FaceSheetModal({ open, onClose, classId, sheet }) {
               <span>مفيش أي وجه مسجل في الفصل. سجّل الوجوه أول من تبويب «تسجيل وجوه الأولاد».</span>
             </div>
           )}
+          {boys.length > 0 && (
+            <div className="face-roster">
+              {boys.map((boy) => {
+                const present = Boolean(sheet.getMark(boy.assignmentId).present)
+                const percent = percentFor(boy.assignmentId)
+                return (
+                  <div
+                    key={boy.assignmentId}
+                    className={`face-roster__row${present ? ' is-present' : ''}`}
+                  >
+                    <span className="face-roster__check">
+                      {present ? <Icon name="check" size={14} /> : <span className="face-roster__dot" />}
+                    </span>
+                    <span className="face-roster__name">{boy.fullName}</span>
+                    {sheet.previousAbsent?.has(boy.assignmentId) && (
+                      <span className="face-roster__absent">غايب آخر جمعة</span>
+                    )}
+                    <span className="face-roster__pct">
+                      {percent != null ? `${percent}%` : '—'}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -251,6 +356,22 @@ export function FaceSheetModal({ open, onClose, classId, sheet }) {
             <div className="face-result is-bad">
               <Icon name="alert" size={16} />
               <span>{loadError}</span>
+            </div>
+          )}
+          {!captureFor && (
+            <div className="face-register-batch">
+              <Button
+                variant="primary"
+                disabled={busy || loading}
+                loading={busy}
+                icon={<Icon name="upload" size={15} />}
+                onClick={handleRegisterFromPhotos}
+              >
+                تسجيل الوجوه من صور الأولاد
+              </Button>
+              <span className="face-note">
+                بياخد صور كل ولد المرفوعة ويستخرج بصمة الوجه ويحفظها.
+              </span>
             </div>
           )}
           {captureFor && (
