@@ -78,8 +78,17 @@ function useReveal() {
       },
       { threshold: 0.12 },
     )
-    node.querySelectorAll('.lp-reveal').forEach((el) => observer.observe(el))
-    return () => observer.disconnect()
+    const observeAll = () =>
+      node.querySelectorAll('.lp-reveal:not(.is-in)').forEach((el) => observer.observe(el))
+    observeAll()
+    // Plan cards are built after the API answers, so they are new nodes:
+    // without this watch they keep opacity 0 and the plans section looks empty.
+    const watcher = new MutationObserver(observeAll)
+    watcher.observe(node, { childList: true, subtree: true })
+    return () => {
+      watcher.disconnect()
+      observer.disconnect()
+    }
   }, [])
   return ref
 }
