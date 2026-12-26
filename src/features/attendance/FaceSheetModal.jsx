@@ -191,16 +191,23 @@ export function FaceSheetModal({ open, onClose, classId, sheet }) {
     }
   }
 
-  const confirmPending = () => {
+  const confirmPending = (withLiturgy) => {
     if (!pending) return
-    sheet.setMark(pending.assignmentId, { present: true })
+    const liturgy = Boolean(withLiturgy)
+    sheet.setMark(pending.assignmentId, { present: true, liturgy })
     setLastResult({
       ok: true,
       name: pending.fullName,
       score: pending.score,
-      text: `تم تعليم ${pending.fullName} حاضر. متنساش تحفظ الحضور.`,
+      text: liturgy
+        ? `تم تعليم ${pending.fullName} حاضر وحضر القداس. متنساش تحفظ الحضور.`
+        : `تم تعليم ${pending.fullName} حاضر بدون قداس. متنساش تحفظ الحضور.`,
     })
-    toast.success(`تم تسجيل حضور ${pending.fullName}`)
+    toast.success(
+      liturgy
+        ? `حضور ${pending.fullName} + القداس`
+        : `حضور ${pending.fullName} بدون قداس`,
+    )
     setPending(null)
   }
 
@@ -281,8 +288,9 @@ export function FaceSheetModal({ open, onClose, classId, sheet }) {
       {tab === 'attendance' && (
         <div className="face-panel">
           <p className="face-note">
-            وجّه الكاميرا ناحية الولد واضغط «التقاط الصورة». لو الوجه متطابق هتظهر بطاقة
-            الولد — اضغط «OK» يتسجل حضوره ثم التقط الولد اللي بعده.
+            وجّه الكاميرا ناحية الولد واضغط «التقاط الصورة». لو الوجه متطابق هتظهر علامة
+            الصح وبوكس «حضور القداس»: اضغط «حضر القداس» لو حضر القداس، أو «كمل» لو حضره
+            بدون قداس. بعدها التقط الولد اللي بعده.
           </p>
           <CameraBox
             active={open && tab === 'attendance'}
@@ -304,10 +312,16 @@ export function FaceSheetModal({ open, onClose, classId, sheet }) {
                     {pending.percent != null ? `${pending.percent}%` : '—'}
                   </span>
                 </div>
+                <div className="face-confirm__question">حضر القداس؟</div>
               </div>
-              <Button variant="primary" size="sm" onClick={confirmPending}>
-                OK
-              </Button>
+              <div className="face-confirm__actions">
+                <Button variant="primary" size="sm" onClick={() => confirmPending(true)}>
+                  حضر القداس
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => confirmPending(false)}>
+                  كمل
+                </Button>
+              </div>
             </div>
           )}
           {lastResult && (
