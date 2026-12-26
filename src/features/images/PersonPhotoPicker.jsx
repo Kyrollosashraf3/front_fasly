@@ -29,16 +29,17 @@ export function PersonPhotoPicker({ personId, url = '', name = '', onChanged }) 
   )
 
   const upload = async (files) => {
-    const file = files && files[0]
-    if (!file || !personId) return
-    // Show the chosen picture at once, before the upload finishes.
-    setPreview(URL.createObjectURL(file))
+    const list = Array.from(files || [])
+    if (!list.length || !personId) return
+    // Show the first chosen picture at once, before the upload finishes.
+    setPreview(URL.createObjectURL(list[0]))
     setBusy(true)
     try {
-      const saved = await ImageAPI.uploadForPerson(personId, [file])
+      // One request carries every selected photo; the newest is shown beside the name.
+      const saved = await ImageAPI.uploadForPerson(personId, list)
       const last = saved[saved.length - 1]
       if (last?.url) setCurrent(last.url)
-      toast.success('تم رفع الصورة.')
+      toast.success(list.length > 1 ? `تم رفع ${list.length} صور.` : 'تم رفع الصورة.')
       onChanged?.()
     } catch (err) {
       toast.error(err)
@@ -79,7 +80,7 @@ export function PersonPhotoPicker({ personId, url = '', name = '', onChanged }) 
             icon={<Icon name="upload" size={15} />}
             onClick={() => fileRef.current?.click()}
           >
-            رفع صورة
+            رفع صور
           </Button>
           <Button
             variant="secondary"
@@ -98,6 +99,7 @@ export function PersonPhotoPicker({ personId, url = '', name = '', onChanged }) 
         ref={fileRef}
         type="file"
         accept="image/*"
+        multiple
         className="images-upload__input"
         onChange={pick}
       />

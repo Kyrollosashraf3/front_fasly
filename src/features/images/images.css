@@ -69,6 +69,18 @@
   pointer-events: auto;
 }
 
+/* Touch screens have no hover: keep the actions (details / note / delete)
+   visible as a bottom strip so the class amin can delete a photo on a phone. */
+@media (hover: none) {
+  .images-card__overlay {
+    inset: auto 0 0 0;
+    height: 40px;
+    opacity: 1;
+    pointer-events: auto;
+    background: rgba(0, 0, 0, 0.55);
+  }
+}
+
 .images-card__thumb img {
   width: 100%;
   height: 100%;
