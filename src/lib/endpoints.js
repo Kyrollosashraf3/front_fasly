@@ -1779,6 +1779,9 @@ export const FaceAPI = {
     ((await api.get(`/face/class/${classId}`)) || []).map(faceStatusRow),
   register: async (personId, file) =>
     faceStatusRow(await api.upload(`/face/persons/${personId}`, file)),
+  /** يسجل أو يحدّث بصمة الوجه من آخر صورة مرفوعة للشخص (يمسح القديمة ويضيف من الأول). */
+  registerFromLatestPhoto: async (personId) =>
+    faceStatusRow(await api.post(`/face/persons/${personId}/register-from-latest-photo`, {})),
   registerFromPhotos: async (classId) => {
     const data = await api.post(`/face/class/${classId}/register-from-photos`, {})
     return {

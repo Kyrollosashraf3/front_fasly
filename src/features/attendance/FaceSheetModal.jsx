@@ -247,6 +247,23 @@ export function FaceSheetModal({ open, onClose, classId, sheet }) {
     }
   }
 
+  const handleRegisterFromLatest = async (row) => {
+    setBusy(true)
+    try {
+      await FaceAPI.registerFromLatestPhoto(row.personId)
+      toast.success(
+        row.hasFace
+          ? `تم تحديث بصمة وجه ${row.fullName} من آخر صورة.`
+          : `تم تسجيل بصمة وجه ${row.fullName} من آخر صورة.`,
+      )
+      await loadStatus()
+    } catch (err) {
+      toast.error(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const handleRegisterFile = async (personId, file) => {
     setBusy(true)
     try {
@@ -404,7 +421,8 @@ export function FaceSheetModal({ open, onClose, classId, sheet }) {
                 تسجيل الوجوه من صور الأولاد
               </Button>
               <span className="face-note">
-                بياخد صور كل ولد المرفوعة ويستخرج بصمة الوجه ويحفظها.
+                بياخد آخر صورة مرفوعة لكل ولد ويستخرج بصمة الوجه ويحفظها. أو سجّل
+                ولد واحد من زر «تسجيل من آخر صورة» في القائمة تحت.
               </span>
             </div>
           )}
@@ -427,16 +445,24 @@ export function FaceSheetModal({ open, onClose, classId, sheet }) {
               <div key={row.personId} className="face-row">
                 <span className="face-row__name">{row.fullName}</span>
                 <span className={`face-badge${row.hasFace ? ' is-on' : ''}`}>
-                  {row.hasFace ? 'الوجه مسجل' : 'بدون وجه'}
+                  {row.hasFace ? 'الوجه مسجل ✓' : 'لسه محتاج تسجيل'}
                 </span>
                 <div className="face-row__actions">
                   <Button
                     variant={row.hasFace ? 'secondary' : 'primary'}
                     size="sm"
                     disabled={busy}
+                    onClick={() => handleRegisterFromLatest(row)}
+                  >
+                    {row.hasFace ? 'تحديث من آخر صورة' : 'تسجيل من آخر صورة'}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={busy}
                     onClick={() => setCaptureFor(row)}
                   >
-                    {row.hasFace ? 'إعادة التسجيل' : 'تسجيل الوجه'}
+                    {row.hasFace ? 'تصوير جديد' : 'تصوير الوجه'}
                   </Button>
                   {row.hasFace && (
                     <Button
