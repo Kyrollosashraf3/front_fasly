@@ -11,6 +11,9 @@ function CameraBox({ active, onFile, busy, label }) {
   const videoRef = useRef(null)
   const [error, setError] = useState('')
   const [ready, setReady] = useState(false)
+  // الخلفية هي الأساس: الخادم هو اللي بيصوّر الولاد وهو واقف قصادهم.
+  const [facing, setFacing] = useState('environment')
+  const isFront = facing === 'user'
 
   useEffect(() => {
     if (!active) return undefined
@@ -24,7 +27,7 @@ function CameraBox({ active, onFile, busy, label }) {
     }
     navigator.mediaDevices
       .getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+        video: { facingMode: { ideal: facing }, width: { ideal: 640 }, height: { ideal: 480 } },
         audio: false,
       })
       .then((s) => {
@@ -49,7 +52,7 @@ function CameraBox({ active, onFile, busy, label }) {
       if (stream) stream.getTracks().forEach((t) => t.stop())
       if (videoRef.current) videoRef.current.srcObject = null
     }
-  }, [active])
+  }, [active, facing])
 
   const capture = () => {
     const video = videoRef.current
@@ -71,9 +74,26 @@ function CameraBox({ active, onFile, busy, label }) {
   return (
     <div className="face-camera">
       <div className="face-camera__frame">
-        <video ref={videoRef} className="face-camera__video" playsInline muted autoPlay />
+        <video
+          ref={videoRef}
+          className={`face-camera__video${isFront ? ' is-mirrored' : ''}`}
+          playsInline
+          muted
+          autoPlay
+        />
         {!ready && !error && <div className="face-camera__hint">جاري فتح الكاميرا...</div>}
         {error && <div className="face-camera__hint is-error">{error}</div>}
+        <button
+          type="button"
+          className="face-camera__switch"
+          disabled={busy}
+          onClick={() => setFacing((current) => (current === 'environment' ? 'user' : 'environment'))}
+          title="تبديل الكاميرا"
+          aria-label="تبديل الكاميرا"
+        >
+          <Icon name="refresh" size={14} />
+          {isFront ? 'الكاميرا الخلفية' : 'الكاميرا الأمامية'}
+        </button>
       </div>
       {label && <div className="face-camera__label">{label}</div>}
       <Button
