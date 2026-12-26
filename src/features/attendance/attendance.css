@@ -256,27 +256,12 @@
   transform: scaleX(-1);
 }
 
-.face-camera__switch {
-  position: absolute;
-  top: 8px;
-  inset-inline-start: 8px;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: var(--radius-pill, 999px);
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
-  font-size: var(--text-xs, 12px);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-}
-
-.face-camera__switch:disabled {
-  opacity: 0.5;
-  cursor: default;
+.face-camera__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
 }
 
 .face-camera__hint {

@@ -83,28 +83,31 @@ function CameraBox({ active, onFile, busy, label }) {
         />
         {!ready && !error && <div className="face-camera__hint">جاري فتح الكاميرا...</div>}
         {error && <div className="face-camera__hint is-error">{error}</div>}
-        <button
-          type="button"
-          className="face-camera__switch"
+      </div>
+      {label && (
+        <div className="face-camera__label">
+          {label} · الكاميرا {isFront ? 'الأمامية' : 'الخلفية'}
+        </div>
+      )}
+      <div className="face-camera__actions">
+        <Button
+          variant="accent"
+          disabled={!ready || busy || Boolean(error)}
+          loading={busy}
+          onClick={capture}
+          icon={<Icon name="check" size={16} />}
+        >
+          {busy ? 'جاري التحقق...' : 'التقاط الصورة'}
+        </Button>
+        <Button
+          variant="secondary"
           disabled={busy}
           onClick={() => setFacing((current) => (current === 'environment' ? 'user' : 'environment'))}
-          title="تبديل الكاميرا"
-          aria-label="تبديل الكاميرا"
+          icon={<Icon name="refresh" size={16} />}
         >
-          <Icon name="refresh" size={14} />
-          {isFront ? 'الكاميرا الخلفية' : 'الكاميرا الأمامية'}
-        </button>
+          {isFront ? 'تدوير الكاميرا للخلفية' : 'تدوير الكاميرا للأمامية'}
+        </Button>
       </div>
-      {label && <div className="face-camera__label">{label}</div>}
-      <Button
-        variant="accent"
-        disabled={!ready || busy || Boolean(error)}
-        loading={busy}
-        onClick={capture}
-        icon={<Icon name="check" size={16} />}
-      >
-        {busy ? 'جاري التحقق...' : 'التقاط الصورة'}
-      </Button>
     </div>
   )
 }
