@@ -8,7 +8,7 @@ import { ToolbarSearch } from '../../components/ui/Toolbar'
 import { Table } from '../../components/ui/Table'
 import { Badge } from '../../components/ui/Badge'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
-import { formatDate } from '../../lib/format'
+import { formatClock, formatDate } from '../../lib/format'
 import { FLAGS } from './constants'
 import { CheckToolbar } from './CheckToolbar'
 import { checkColumns } from './checksColumns'
@@ -133,11 +133,22 @@ export default function TeacherCheckPage() {
             </div>
             <div className="row" style={{ gap: 10 }}>
               {sheet.dirty && <Badge kind="gold" dot>تعديلات غير محفوظة</Badge>}
+              {sheet.autoSaveFailed || sheet.autoSavedAt ? (
+                <span
+                  className={`att-autosave${sheet.autoSaveFailed ? ' att-autosave--warn' : ''}`}
+                  role="status"
+                >
+                  <Icon name={sheet.autoSaveFailed ? 'alert' : 'check'} size={13} />
+                  {sheet.autoSaveFailed
+                    ? 'تعذّر الحفظ التلقائي — بنعيد المحاولة'
+                    : `اتحفظ تلقائياً ${formatClock(sheet.autoSavedAt)}`}
+                </span>
+              ) : null}
               <Button
                 variant="accent"
                 loading={sheet.saving}
                 disabled={!sheet.dirty}
-                onClick={sheet.save}
+                onClick={() => sheet.save()}
                 icon={<Icon name="check" size={16} />}
               >
                 حفظ المتابعة

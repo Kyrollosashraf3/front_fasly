@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useAuth } from '../../context/AuthContext'
 import { useModal } from '../../context/ModalContext'
 import { useToast } from '../../context/ToastContext'
 import { useUnsavedGuard } from '../../context/UnsavedChangesContext'
 import { useDebounced, useQuery } from '../../hooks'
+import { useAutoSave } from '../../hooks/useAutoSave'
+import { readDraft, writeDraft } from '../../lib/drafts'
 import { AttendAPI, BoyAPI } from '../../lib/endpoints'
 import { formatDate, lastFridayISO } from '../../lib/format'
 import { useRowEdit } from './useRowEdit'
@@ -29,6 +32,7 @@ import {
 export function useAttendanceSheet({ classId, canWrite, setPicked, teamIds = null }) {
   const toast = useToast()
   const modal = useModal()
+  const { user } = useAuth()
 
   const [date, setDate] = useState(lastFridayISO())
   const [search, setSearch] = useState('')
@@ -42,6 +46,11 @@ export function useAttendanceSheet({ classId, canWrite, setPicked, teamIds = nul
   // Assignment ids whose already-saved row is unlocked for a correction.
   const [editing, setEditing] = useState(() => new Set())
   const [addOpen, setAddOpen] = useState(false)
+
+  // Local draft key: one backup per user + class + Friday.
+  const draftKey =
+    classId && date ? `attendance:${user?.id ?? 'me'}:${classId}:${date}` : ''
+  const autoErrorRef = useRef(false)
 
   const debounced = useDebounced(search, 200)
 
@@ -57,9 +66,10 @@ export function useAttendanceSheet({ classId, canWrite, setPicked, teamIds = nul
       return {
         boys: teamSet ? boys.filter((boy) => teamSet.has(boy.assignmentId)) : boys,
         attends,
+        draftKey: canWrite ? draftKey : '',
       }
     },
-    [classId, date, teamIds],
+    [classId, date, teamIds, canWrite, draftKey],
     { enabled: Boolean(classId) },
   )
 
@@ -73,10 +83,35 @@ export function useAttendanceSheet({ classId, canWrite, setPicked, teamIds = nul
     { enabled: Boolean(classId) },
   )
 
-  // Seed the working copy whenever the source data changes.
+  // Seed the working copy whenever the source data changes. The first load
+  // of a date also restores any local draft that was never saved.
+  const restoredKeyRef = useRef('')
   useEffect(() => {
     if (!data) return
-    setMarks(seedMarks(data.attends))
+    const seeded = seedMarks(data.attends)
+    const dKey = data.draftKey
+    if (dKey && restoredKeyRef.current !== dKey) {
+      restoredKeyRef.current = dKey
+      const draft = readDraft(dKey)
+      if (draft?.marks) {
+        const known = new Set((data.boys || []).map((b) => String(b.assignmentId)))
+        const merged = { ...seeded }
+        for (const [id, mark] of Object.entries(draft.marks)) {
+          if (!known.has(String(id))) continue
+          merged[id] = { ...EMPTY_MARK, ...mark }
+        }
+        if (JSON.stringify(merged) !== JSON.stringify(seeded)) {
+          setMarks(merged)
+          setMakeup(
+            new Set((draft.makeup || []).map(String).filter((id) => known.has(id))),
+          )
+          toast.info('تم استرجاع حضور لسه متحفظش — هيتحفظ تلقائياً.')
+          return
+        }
+      }
+    }
+    setMarks(seeded)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data])
 
   const getMark = (assignmentId) => marks[assignmentId] || EMPTY_MARK
@@ -167,7 +202,7 @@ export function useAttendanceSheet({ classId, canWrite, setPicked, teamIds = nul
     })
   }
 
-  const save = async () => {
+  const save = async ({ silent = false } = {}) => {
     setSaving(true)
     try {
       // Only the ticked (present) boys are sent. A boy with no tick simply has
@@ -189,19 +224,48 @@ export function useAttendanceSheet({ classId, canWrite, setPicked, teamIds = nul
       for (const id of editing) if (rowChanged(id)) await persistRow(id)
       setEditing(new Set())
       setMakeup(new Set())
+      if (draftKey) writeDraft(draftKey, null)
+      autoErrorRef.current = false
 
-      toast.success(`تم حفظ حضور ${formatDate(date)}.`)
+      if (!silent) toast.success(`تم حفظ حضور ${formatDate(date)}.`)
       // The sheet and the history both move: the make-up rows belong to an
       // older Friday, so the flags are refreshed from the same source.
       await Promise.all([refetch(), refetchHistory()])
       return true
     } catch (err) {
-      toast.error(err.message)
+      // A failed auto-save toasts once; the save bar shows the retry notice.
+      if (!silent || !autoErrorRef.current) toast.error(err.message)
+      autoErrorRef.current = true
       return false
     } finally {
       setSaving(false)
     }
   }
+
+  // Mirror unsaved ticks into localStorage so a refresh, a closed tab or a
+  // failed request never loses them; cleared when the sheet is fully saved.
+  const wasDirtyRef = useRef(false)
+  useEffect(() => {
+    if (!canWrite || !data?.draftKey || data.draftKey !== draftKey) return undefined
+    if (!unsaved) {
+      if (wasDirtyRef.current) writeDraft(data.draftKey, null)
+      wasDirtyRef.current = false
+      return undefined
+    }
+    wasDirtyRef.current = true
+    const timer = setTimeout(() => {
+      writeDraft(data.draftKey, { marks, makeup: [...makeup] })
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [canWrite, data, draftKey, unsaved, marks, makeup])
+
+  // Auto-save every 10 seconds while the sheet still has unsaved changes.
+  const { autoSavedAt, autoSaveFailed } = useAutoSave({
+    enabled: canWrite && !addOpen,
+    dirty: unsaved,
+    saving,
+    save,
+  })
 
   // Warn before leaving with a Friday sheet that still has unsaved ticks.
   useUnsavedGuard(
@@ -240,6 +304,7 @@ export function useAttendanceSheet({ classId, canWrite, setPicked, teamIds = nul
         kind: 'danger',
       })
       if (!ok) return
+      if (draftKey) writeDraft(draftKey, null)
     }
     setDate(next)
   }
@@ -255,6 +320,7 @@ export function useAttendanceSheet({ classId, canWrite, setPicked, teamIds = nul
         kind: 'danger',
       })
       if (!ok) return
+      if (draftKey) writeDraft(draftKey, null)
     }
     setPicked(next)
   }
@@ -274,6 +340,8 @@ export function useAttendanceSheet({ classId, canWrite, setPicked, teamIds = nul
     error,
     refetch,
     saving,
+    autoSavedAt,
+    autoSaveFailed,
     editing,
     setEditing,
     rowSaving,

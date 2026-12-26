@@ -40,6 +40,21 @@
   box-shadow: var(--shadow-md);
 }
 
+/* Auto-save status on the save bar (attendance + servant checks). */
+.att-autosave {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--text-sm);
+  color: rgba(255, 255, 255, 0.78);
+  white-space: nowrap;
+}
+
+.att-autosave--warn {
+  color: #fde68a;
+  font-weight: var(--weight-semibold);
+}
+
 /* On the phone the save bar pins to the bottom of the screen (clear of the
    bottom tab bar) instead of scrolling away with the sheet. */
 .att-savebar-space {

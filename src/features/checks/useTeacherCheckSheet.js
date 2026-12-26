@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useAuth } from '../../context/AuthContext'
 import { useModal } from '../../context/ModalContext'
 import { useToast } from '../../context/ToastContext'
 import { useUnsavedGuard } from '../../context/UnsavedChangesContext'
 import { useDebounced, useQuery } from '../../hooks'
+import { useAutoSave } from '../../hooks/useAutoSave'
+import { readDraft, writeDraft } from '../../lib/drafts'
 import { CheckAPI, TeacherAPI } from '../../lib/endpoints'
 import { normalizeSearch } from '../../lib/search'
 import { formatDate, lastFridayISO } from '../../lib/format'
@@ -12,11 +15,16 @@ import { EMPTY_MARK, FLAGS } from './constants'
 export function useTeacherCheckSheet({ classId, setPicked, canWrite }) {
   const toast = useToast()
   const modal = useModal()
+  const { user } = useAuth()
 
   const [date, setDate] = useState(lastFridayISO())
   const [search, setSearch] = useState('')
   const [marks, setMarks] = useState({})
   const [saving, setSaving] = useState(false)
+
+  // Local draft key: one backup per user + class + Friday.
+  const draftKey = classId && date ? `checks:${user?.id ?? 'me'}:${classId}:${date}` : ''
+  const autoErrorRef = useRef(false)
 
   const debounced = useDebounced(search, 200)
 
@@ -26,17 +34,20 @@ export function useTeacherCheckSheet({ classId, setPicked, canWrite }) {
         TeacherAPI.list({ class_id: classId }),
         CheckAPI.list({ class_id: classId, action_date: date }),
       ])
-      return { teachers, checks }
+      return { teachers, checks, draftKey: canWrite ? draftKey : '' }
     },
-    [classId, date],
+    [classId, date, canWrite, draftKey],
     { enabled: Boolean(classId) },
   )
 
+  // Seed the working copy; the first load of a date also restores any local
+  // draft that was never saved.
+  const restoredKeyRef = useRef('')
   useEffect(() => {
     if (!data) return
-    const next = {}
+    const seeded = {}
     for (const c of data.checks || []) {
-      next[c.teacherAssignmentId] = {
+      seeded[c.teacherAssignmentId] = {
         attend: c.attend,
         prepare: c.prepare,
         liturgy: c.liturgy,
@@ -45,7 +56,26 @@ export function useTeacherCheckSheet({ classId, setPicked, canWrite }) {
         note: c.note || '',
       }
     }
-    setMarks(next)
+    const dKey = data.draftKey
+    if (dKey && restoredKeyRef.current !== dKey) {
+      restoredKeyRef.current = dKey
+      const draft = readDraft(dKey)
+      if (draft?.marks) {
+        const known = new Set((data.teachers || []).map((t) => String(t.assignmentId)))
+        const merged = { ...seeded }
+        for (const [id, mark] of Object.entries(draft.marks)) {
+          if (!known.has(String(id))) continue
+          merged[id] = { ...EMPTY_MARK, ...mark }
+        }
+        if (JSON.stringify(merged) !== JSON.stringify(seeded)) {
+          setMarks(merged)
+          toast.info('تم استرجاع متابعة لسه متحفظتش — هتتحفظ تلقائياً.')
+          return
+        }
+      }
+    }
+    setMarks(seeded)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data])
 
   const getMark = (id) => marks[id] || EMPTY_MARK
@@ -95,7 +125,7 @@ export function useTeacherCheckSheet({ classId, setPicked, canWrite }) {
     if (note !== null) setMarks((m) => ({ ...m, [teacher.assignmentId]: { ...getMark(teacher.assignmentId), note } }))
   }
 
-  const save = async () => {
+  const save = async ({ silent = false } = {}) => {
     setSaving(true)
     try {
       // Every servant is sent so clearing his last tick removes his row; the
@@ -107,16 +137,43 @@ export function useTeacherCheckSheet({ classId, setPicked, canWrite }) {
         note: getMark(t.assignmentId).note || null,
       }))
       if (items.length) await CheckAPI.saveBulk({ date, items })
-      toast.success(`تم حفظ متابعة ${formatDate(date)}.`)
+      if (draftKey) writeDraft(draftKey, null)
+      autoErrorRef.current = false
+      if (!silent) toast.success(`تم حفظ متابعة ${formatDate(date)}.`)
       await refetch()
       return true
     } catch (err) {
-      toast.error(err.message)
+      // A failed auto-save toasts once; the save bar shows the retry notice.
+      if (!silent || !autoErrorRef.current) toast.error(err.message)
+      autoErrorRef.current = true
       return false
     } finally {
       setSaving(false)
     }
   }
+
+  // Mirror unsaved ticks into localStorage so a refresh, a closed tab or a
+  // failed request never loses them; cleared when the sheet is fully saved.
+  const wasDirtyRef = useRef(false)
+  useEffect(() => {
+    if (!canWrite || !data?.draftKey || data.draftKey !== draftKey) return undefined
+    if (!dirty) {
+      if (wasDirtyRef.current) writeDraft(data.draftKey, null)
+      wasDirtyRef.current = false
+      return undefined
+    }
+    wasDirtyRef.current = true
+    const timer = setTimeout(() => writeDraft(data.draftKey, { marks }), 300)
+    return () => clearTimeout(timer)
+  }, [canWrite, data, draftKey, dirty, marks])
+
+  // Auto-save every 10 seconds while the sheet still has unsaved changes.
+  const { autoSavedAt, autoSaveFailed } = useAutoSave({
+    enabled: canWrite,
+    dirty,
+    saving,
+    save,
+  })
 
   // Warn before leaving with a check sheet that still has unsaved ticks.
   useUnsavedGuard(canWrite && dirty, save, `فيه تعديلات متابعة لسه متحفظتش ليوم ${formatDate(date)}.`)
@@ -132,6 +189,7 @@ export function useTeacherCheckSheet({ classId, setPicked, canWrite }) {
         kind: 'danger',
       })
       if (!ok) return
+      if (draftKey) writeDraft(draftKey, null)
     }
     setDate(next)
   }
@@ -147,6 +205,7 @@ export function useTeacherCheckSheet({ classId, setPicked, canWrite }) {
         kind: 'danger',
       })
       if (!ok) return
+      if (draftKey) writeDraft(draftKey, null)
     }
     setPicked(next)
   }
@@ -157,6 +216,8 @@ export function useTeacherCheckSheet({ classId, setPicked, canWrite }) {
     setSearch,
     marks,
     saving,
+    autoSavedAt,
+    autoSaveFailed,
     data,
     loading,
     error,

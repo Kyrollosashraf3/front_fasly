@@ -71,6 +71,13 @@ export function calcAge(birthDate) {
   return age >= 0 ? age : null
 }
 
+/** Timestamp (ms) -> "10:32" — the clock of the last auto-save. */
+export function formatClock(timestamp) {
+  const d = new Date(timestamp)
+  if (Number.isNaN(d.getTime())) return '—'
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
 export const formatPercent = (value, digits = 0) =>
   value === null || value === undefined || Number.isNaN(Number(value))
     ? '—'

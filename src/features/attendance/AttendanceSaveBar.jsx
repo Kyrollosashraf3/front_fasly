@@ -1,9 +1,10 @@
 import { Icon } from '../../components/ui/Icon'
 import { Button } from '../../components/ui/Button'
+import { formatClock } from '../../lib/format'
 
 /** The floating save bar; reserves space on the phone for the fixed bar. */
 export function AttendanceSaveBar({ sheet, canWrite, canAdd, onAddBoy }) {
-  const { allDone, unsaved, saving, save, counts } = sheet
+  const { allDone, unsaved, saving, save, counts, autoSavedAt, autoSaveFailed } = sheet
   if (!canWrite && !canAdd) return null
 
   return (
@@ -13,6 +14,18 @@ export function AttendanceSaveBar({ sheet, canWrite, canAdd, onAddBoy }) {
           <div className="summary-bar__stats">
             <span className="badge badge--gold">خلصت — الكل اتعلّم</span>
           </div>
+        )}
+
+        {canWrite && (autoSaveFailed || autoSavedAt) && (
+          <span
+            className={`att-autosave${autoSaveFailed ? ' att-autosave--warn' : ''}`}
+            role="status"
+          >
+            <Icon name={autoSaveFailed ? 'alert' : 'check'} size={13} />
+            {autoSaveFailed
+              ? 'تعذّر الحفظ التلقائي — بنعيد المحاولة'
+              : `اتحفظ تلقائياً ${formatClock(autoSavedAt)}`}
+          </span>
         )}
 
         <div className="att-savebar__actions">
@@ -36,7 +49,7 @@ export function AttendanceSaveBar({ sheet, canWrite, canAdd, onAddBoy }) {
               className="att-fab att-fab--save"
               loading={saving}
               disabled={!unsaved}
-              onClick={save}
+              onClick={() => save()}
               icon={<Icon name="check" size={16} />}
               title="حفظ الحضور"
               aria-label="حفظ الحضور"
