@@ -63,6 +63,7 @@ export default function TokensPage() {
       setStandings(Array.isArray(standingRows) ? standingRows : [])
       setTeams(Array.isArray(teamRows) ? teamRows : [])
       setBoys(Array.isArray(boyRows) ? boyRows : [])
+      setWalletTick((t) => t + 1)
       setError(null)
     } catch (err) {
       setError(err)
@@ -115,6 +116,31 @@ export default function TokensPage() {
   const [boyNote, setBoyNote] = useState('')
   const [boyNoteOpen, setBoyNoteOpen] = useState(false)
   const [boyBusy, setBoyBusy] = useState(false)
+  const [boyBalance, setBoyBalance] = useState(null)
+  const [boyBalanceBusy, setBoyBalanceBusy] = useState(false)
+  const [walletTick, setWalletTick] = useState(0)
+
+  useEffect(() => {
+    if (activeMode !== 'boy' || !boyId) {
+      setBoyBalance(null)
+      return
+    }
+    let cancelled = false
+    setBoyBalanceBusy(true)
+    WalletAPI.boy(Number(boyId))
+      .then((wallet) => {
+        if (!cancelled) setBoyBalance(wallet?.balance ?? 0)
+      })
+      .catch(() => {
+        if (!cancelled) setBoyBalance(null)
+      })
+      .finally(() => {
+        if (!cancelled) setBoyBalanceBusy(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [activeMode, boyId, walletTick])
 
   const submitBoy = async (e) => {
     e.preventDefault()
@@ -147,6 +173,7 @@ export default function TokensPage() {
 
   // ----------------------------------------------------------- team form
   const [teamId, setTeamId] = useState('')
+  const selectedTeamStanding = standings.find((s) => String(s.teamId) === String(teamId)) || null
   const [teamAction, setTeamAction] = useState('charge')
   const [teamAmount, setTeamAmount] = useState('')
   const [teamNote, setTeamNote] = useState('')
@@ -293,6 +320,13 @@ export default function TokensPage() {
                     ))}
                   </Select>
                 </Field>
+                {boyId && (
+                  <p className="small muted" style={{ margin: 0 }}>
+                    {boyBalanceBusy
+                      ? 'جارٍ جلب الرصيد...'
+                      : `رصيد الولد: ${num(boyBalance ?? 0)} طايو`}
+                  </p>
+                )}
                 <div className="tokens__toggle">
                   {[
                     { value: 'charge', label: 'شحن' },
@@ -362,6 +396,11 @@ export default function TokensPage() {
                     ))}
                   </Select>
                 </Field>
+                {teamId && selectedTeamStanding && (
+                  <p className="small muted" style={{ margin: 0 }}>
+                    رصيد الفريق: {num(selectedTeamStanding.balance)} طايو
+                  </p>
+                )}
                 <div className="tokens__toggle">
                   {[
                     { value: 'charge', label: 'شحن' },
