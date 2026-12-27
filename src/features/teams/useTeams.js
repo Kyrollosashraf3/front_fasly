@@ -75,17 +75,51 @@ export function useTeams() {
     ).length
 
   /**
-   * The class's boys and servants who are not in this team yet.
+   * Assignment ids already placed in *any* team of this class (including the
+   * current one). Used to separate "never teamed" boys/servants from those
+   * already sitting in another team.
+   */
+  const allTeamedIds = useMemo(() => {
+    const ids = new Set()
+    for (const team of data?.teams || []) {
+      for (const member of data?.byTeam?.[team.teamId] || []) {
+        ids.add(member.assignmentId)
+      }
+    }
+    return ids
+  }, [data])
+
+  /**
+   * The class's boys and servants who are not in *any* team yet.
    * `memberType` is 'boy' or 'teacher' (the detail view's tab).
    */
   const candidatesFor = (team, memberType = 'boy') => {
     if (!team) return []
-    const taken = new Set(team.members.map((member) => member.assignmentId))
     const wanted = memberType === 'teacher' ? ['teacher', 'admin'] : ['user']
     return (data?.directory || [])
       .filter((row) => String(row.classId) === String(effectiveClassId))
       .filter((row) => wanted.includes(row.roleName))
-      .filter((row) => !taken.has(row.assignmentId))
+      .filter((row) => !allTeamedIds.has(row.assignmentId))
+      .map((row) => ({
+        value: String(row.assignmentId),
+        label: row.fullName,
+        hint: row.roleName === 'user' ? 'ولد' : 'خادم',
+      }))
+  }
+
+  /**
+   * Boys/servants who are already in another team (not this one) — offered
+   * only on demand so one person can belong to several teams.
+   */
+  const otherTeamCandidates = (team, memberType = 'boy') => {
+    if (!team) return []
+    const inThisTeam = new Set(team.members.map((member) => member.assignmentId))
+    const wanted = memberType === 'teacher' ? ['teacher', 'admin'] : ['user']
+    return (data?.directory || [])
+      .filter((row) => String(row.classId) === String(effectiveClassId))
+      .filter((row) => wanted.includes(row.roleName))
+      .filter((row) => allTeamedIds.has(row.assignmentId))
+      .filter((row) => !inThisTeam.has(row.assignmentId))
       .map((row) => ({
         value: String(row.assignmentId),
         label: row.fullName,
@@ -168,6 +202,7 @@ export function useTeams() {
     refetch,
     busyId,
     candidatesFor,
+    otherTeamCandidates,
     createTeam,
     renameTeam,
     removeTeam,

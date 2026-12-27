@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { usePageTitle } from '../../context/TitleContext'
 import { Button } from '../../components/ui/Button'
 import { Badge } from '../../components/ui/Badge'
@@ -37,6 +37,7 @@ export default function TeamsPage() {
     refetch,
     busyId,
     candidatesFor,
+    otherTeamCandidates,
     createTeam,
     renameTeam,
     removeTeam,
@@ -50,6 +51,11 @@ export default function TeamsPage() {
   const [name, setName] = useState('')
   const [formClassId, setFormClassId] = useState('')
   const [memberQuery, setMemberQuery] = useState('')
+  const [showOther, setShowOther] = useState(false)
+
+  useEffect(() => {
+    setShowOther(false)
+  }, [selectedTeam, memberType])
 
   const openCreate = () => {
     setName('')
@@ -99,6 +105,7 @@ export default function TeamsPage() {
   if (selectedTeam) {
     const counts = countsFor(selectedTeam)
     const candidates = canWrite ? candidatesFor(selectedTeam, memberType) : []
+    const otherCandidates = canWrite ? otherTeamCandidates(selectedTeam, memberType) : []
     return (
       <>
         <div className="page-head teams__head">
@@ -260,9 +267,43 @@ export default function TeamsPage() {
               ) : (
                 <p className="teams__pool-hint">
                   {memberType === 'teacher'
-                    ? 'كل خدام الفصل في الفريق.'
-                    : 'كل أولاد الفصل في الفريق.'}
+                    ? 'كل خدام الفصل في فرق.'
+                    : 'كل أولاد الفصل في فرق.'}
                 </p>
+              )}
+
+              {otherCandidates.length > 0 && (
+                <div className="teams__other">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm teams__other-toggle"
+                    aria-expanded={showOther}
+                    onClick={() => setShowOther((v) => !v)}
+                  >
+                    <Icon name="chevronDown" size={14} style={showOther ? { transform: 'rotate(180deg)' } : undefined} />
+                    {showOther
+                      ? 'إخفاء الموجودين في فرق تانية'
+                      : `عرض الموجودين في فرق تانية (${otherCandidates.length})`}
+                  </button>
+                  {showOther && (
+                    <div className="teams__candidates">
+                      {otherCandidates.map((option) => (
+                        <button
+                          key={option.value}
+                          type="button"
+                          className="teams__candidate"
+                          aria-label={`إضافة ${option.label} للفريق`}
+                          title={`إضافة ${option.label} للفريق`}
+                          disabled={busyId != null}
+                          onClick={() => addMember(selectedTeam, option.value)}
+                        >
+                          <span className="teams__candidate-name">{option.label}</span>
+                          <Icon name="plus" size={13} />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               )}
             </section>
           )}
