@@ -9,7 +9,10 @@
  *   raw `detail` payload so forms can show field-level problems.
  */
 
-const RAW_BASE = import.meta.env.VITE_API_BASE ?? ''
+// In dev the browser must always stay same-origin so Vite's proxy sends the
+// request to the local backend (127.0.0.1:9001). VITE_API_BASE is only for
+// production builds.
+const RAW_BASE = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_BASE ?? '')
 export const API_BASE = RAW_BASE.replace(/\/$/, '')
 
 const TOKEN_KEY = 'fasly_token'
