@@ -377,7 +377,7 @@ export default function LandingPage() {
           <SectionHead
             kicker="شوف التطبيق"
             title="شاشات وأزرار من جوّه النظام"
-            text="صور حقيقية من جوه النظام — العنوان اللي تحت كل صورة هو اسم ملفها."
+            text="نماذج من شاشات وأزرار النظام — العنوان اللي تحت كل صورة هو اسم ملفها."
           />
           {SITE_SCREENS.length === 0 ? (
             <p className="lp-screens-empty">
