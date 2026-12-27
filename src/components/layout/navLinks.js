@@ -192,7 +192,6 @@ export function classModules({ can, user, hasFeature }) {
 export function globalModules({ can, user, allClassesLabel, hasFeature }) {
   return gateLinks([
     can.manageClasses(user) && { to: '/classes', icon: 'list', label: 'الفصول', desc: 'إدارة الفصول الدراسية' },
-    can.writeBoys(user) && { to: '/boys', icon: 'boys', label: 'بيانات الأولاد', desc: `كل الأولاد في ${allClassesLabel}` },
     can.writeAttendance(user) && { to: '/attendance', icon: 'calendar', label: 'الحضور', desc: 'حضور جمعة الأسبوع' },
     can.writeFollowUp(user) && { to: '/followup', icon: 'heart', label: 'الافتقاد', desc: 'متابعة الأولاد' },
     can.writeFollowUp(user) && { to: '/visit-map', icon: 'navigate', label: 'خريطة الافتقاد', desc: 'مسار زيارة البيوت' },
