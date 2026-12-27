@@ -6,21 +6,37 @@ import { useToast } from '../../context/ToastContext'
 import { useQuery } from '../../hooks'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
-import { Field, Input, Select } from '../../components/ui/Field'
+import { Field, Select } from '../../components/ui/Field'
 import { Icon } from '../../components/ui/Icon'
 import { EmptyState, ErrorState, Loading, SkeletonRows } from '../../components/ui/States'
 import { Table } from '../../components/ui/Table'
-import { PromotionAPI, ServiceYearAPI } from '../../lib/endpoints'
+import { ClassAPI, PromotionAPI, ServiceYearAPI } from '../../lib/endpoints'
 import './promotions.css'
 
 const ACTIONS = [
   { value: 'promote', label: 'ترقية' },
   { value: 'move', label: 'نقل لفصل' },
-  { value: 'stay', label: 'يفضل في فصله' },
   { value: 'close', label: 'إقفال التعيين' },
 ]
 
-/** الترقية السنوية: معاينة الأولاد ثم تنفيذ، وإقفال تعيينات الخدام. */
+/** Next academic year label: 1743 -> 1744, 2026/2027 -> 2027/2028. */
+function nextYearLabel(name) {
+  const text = String(name || '').trim()
+  const parts = text.match(/\d+/g)
+  if (!parts) return ''
+  if (parts.length >= 2) {
+    const start = Number(parts[0])
+    const end = Number(parts[1])
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return ''
+    return `${String(start + 1).padStart(parts[0].length, '0')}/${String(end + 1).padStart(parts[1].length, '0')}`
+  }
+  if (parts[0].length >= 4) {
+    return String(Number(parts[0]) + 1).padStart(parts[0].length, '0')
+  }
+  return ''
+}
+
+/** الترقية السنوية: معاينة فصل من سنة لسنة، تنفيذ، وإقفال تعيينات الخدام. */
 export default function PromotionsPage() {
   usePageTitle('الترقية السنوية')
   const { classes = [] } = useAuth()
@@ -28,51 +44,97 @@ export default function PromotionsPage() {
   const modal = useModal()
 
   const years = useQuery(() => ServiceYearAPI.list(), [])
-  const yearList = years.data || []
+  const classYears = useQuery(() => ClassAPI.years(), [])
+  const yearList = useMemo(() => years.data || [], [years.data])
 
-  const [fromYearId, setFromYearId] = useState('')
-  const [toYearId, setToYearId] = useState('')
+  const [fromClassId, setFromClassId] = useState('')
+  const [toClassId, setToClassId] = useState('')
   const [preview, setPreview] = useState(null)
   const [previewing, setPreviewing] = useState(false)
   const [decisions, setDecisions] = useState({})
+  const [removed, setRemoved] = useState(() => new Set())
   const [committing, setCommitting] = useState(false)
   const [closing, setClosing] = useState(false)
-  const [newYear, setNewYear] = useState({ name: '', starts_on: '', ends_on: '' })
-  const [addingYear, setAddingYear] = useState(false)
 
-  useEffect(() => {
-    if (!yearList.length) return
-    const current = yearList.find((y) => y.is_current) || yearList[0]
-    const previous =
-      yearList.find((y) => y.id !== current.id && y.starts_on < current.starts_on) ||
-      yearList.find((y) => y.id !== current.id) ||
-      current
-    setToYearId((v) => v || String(current.id))
-    setFromYearId((v) => v || String(previous.id))
-  }, [yearList])
+  // السنة الحالية = السنة المثبتة من السوبر أدمن أو سنة آخر حضور، والي بعدها +1.
+  const currentName = classYears.data?.current_year || ''
+  const fromYear = useMemo(() => {
+    if (!yearList.length) return null
+    return (
+      yearList.find((y) => y.name === currentName) ||
+      yearList.find((y) => y.is_current) ||
+      yearList[0]
+    )
+  }, [yearList, currentName])
+  const toYear = useMemo(() => {
+    if (!fromYear) return null
+    const nextName = nextYearLabel(fromYear.name)
+    return (
+      yearList.find((y) => y.name === nextName) ||
+      (nextName ? { id: null, name: nextName, pending: true } : null)
+    )
+  }, [yearList, fromYear])
+
+  const fromClasses = useMemo(
+    () =>
+      classes.filter(
+        (c) =>
+          c.academic_year === (fromYear?.name || '') &&
+          !c.is_terminal &&
+          c.next_class_id &&
+          c.next_class_id !== c.id,
+      ),
+    [classes, fromYear],
+  )
+  const toClasses = useMemo(
+    () => classes.filter((c) => c.academic_year === (toYear?.name || '')),
+    [classes, toYear],
+  )
 
   const batches = useQuery(() => PromotionAPI.batches(), [])
   const batchesList = batches.data || []
 
-  const classOptions = useMemo(() => classes || [], [classes])
-  const className = (id) => classOptions.find((c) => c.id === Number(id))?.name || '—'
+  // reset class picks when the active years change
+  useEffect(() => {
+    setFromClassId('')
+    setToClassId('')
+    setPreview(null)
+    setDecisions({})
+    setRemoved(new Set())
+  }, [fromYear?.id, toYear?.id])
+
+  const visibleItems = useMemo(
+    () => (preview?.items || []).filter((item) => !removed.has(item.assignment_id)),
+    [preview, removed],
+  )
 
   const runPreview = async () => {
+    if (!fromYear?.id || !toYear?.id) {
+      toast.error('السنة الجديدة لسه متجهزتش. حدّث الصفحة أو أعد المحاولة.')
+      return
+    }
+    if (!fromClassId) {
+      toast.error('اختار الفصل اللي عايز ترقيه الأول.')
+      return
+    }
     setPreviewing(true)
     try {
       const data = await PromotionAPI.preview({
-        from_year_id: fromYearId ? Number(fromYearId) : null,
-        to_year_id: toYearId ? Number(toYearId) : null,
+        from_year_id: Number(fromYear.id),
+        to_year_id: Number(toYear.id),
+        from_class_id: Number(fromClassId),
+        to_class_id: toClassId ? Number(toClassId) : null,
       })
       setPreview(data)
       const next = {}
       for (const item of data.items || []) {
         next[item.assignment_id] = {
-          action: item.action === 'promote' ? 'promote' : 'stay',
-          to_class_id: item.proposed_class_id ?? item.from_class_id ?? null,
+          action: 'promote',
+          to_class_id: item.proposed_class_id ?? null,
         }
       }
       setDecisions(next)
+      setRemoved(new Set())
     } catch (err) {
       toast.error(err)
     } finally {
@@ -86,13 +148,17 @@ export default function PromotionsPage() {
       [assignmentId]: { ...(current[assignmentId] || {}), ...patch },
     }))
 
+  const removeRow = (assignmentId) => {
+    setRemoved((current) => new Set(current).add(assignmentId))
+  }
+
   const commit = async () => {
     if (!preview) return
-    const items = (preview.items || []).map((item) => {
+    const items = visibleItems.map((item) => {
       const choice = decisions[item.assignment_id] || {}
       return {
         assignment_id: item.assignment_id,
-        action: choice.action || 'stay',
+        action: choice.action || 'promote',
         to_class_id:
           choice.action === 'close' || choice.action === 'year_closed'
             ? null
@@ -111,8 +177,8 @@ export default function PromotionsPage() {
     setCommitting(true)
     try {
       const result = await PromotionAPI.commit({
-        from_year_id: fromYearId ? Number(fromYearId) : null,
-        to_year_id: toYearId ? Number(toYearId) : null,
+        from_year_id: Number(fromYear.id),
+        to_year_id: Number(toYear.id),
         decisions: items,
       })
       toast.success(
@@ -121,8 +187,9 @@ export default function PromotionsPage() {
       )
       setPreview(null)
       setDecisions({})
-      years.refetch()
+      setRemoved(new Set())
       batches.refetch()
+      if (pastOpen) pastYears.refetch()
     } catch (err) {
       toast.error(err)
     } finally {
@@ -142,7 +209,7 @@ export default function PromotionsPage() {
     setClosing(true)
     try {
       const result = await PromotionAPI.closeServants({
-        to_year_id: toYearId ? Number(toYearId) : null,
+        to_year_id: toYear?.id ? Number(toYear.id) : null,
       })
       toast.success(`اتقفل ${result.closed} تعيين خادم.`)
       batches.refetch()
@@ -153,21 +220,41 @@ export default function PromotionsPage() {
     }
   }
 
-  const addYear = async () => {
-    if (!newYear.name.trim() || !newYear.starts_on || !newYear.ends_on) {
-      toast.error('اكتب اسم السنة وتاريخ البداية والنهاية.')
+  /* ------------------------------------------------------ past years report */
+  const [pastOpen, setPastOpen] = useState(false)
+  const [pastYears, setPastYears] = useState({ data: null, loading: false, error: null })
+  const [activeYearId, setActiveYearId] = useState(null)
+  const [pastDetail, setPastDetail] = useState({ data: null, loading: false, error: null })
+
+  const loadPastYears = async () => {
+    setPastYears((s) => ({ ...s, loading: true, error: null }))
+    try {
+      const rows = await PromotionAPI.pastYears()
+      setPastYears({ data: rows, loading: false, error: null })
+    } catch (err) {
+      setPastYears({ data: [], loading: false, error: err })
+    }
+  }
+
+  const togglePast = () => {
+    const next = !pastOpen
+    setPastOpen(next)
+    if (next && !pastYears.data) loadPastYears()
+  }
+
+  const openPastYear = async (yearId) => {
+    if (activeYearId === yearId && pastDetail.data) {
+      setActiveYearId(null)
+      setPastDetail({ data: null, loading: false, error: null })
       return
     }
-    setAddingYear(true)
+    setActiveYearId(yearId)
+    setPastDetail({ data: null, loading: true, error: null })
     try {
-      await ServiceYearAPI.create({ ...newYear, is_current: true })
-      toast.success('اتضافت السنة الخدمية.')
-      setNewYear({ name: '', starts_on: '', ends_on: '' })
-      years.refetch()
+      const data = await PromotionAPI.pastYear(yearId)
+      setPastDetail({ data, loading: false, error: null })
     } catch (err) {
-      toast.error(err)
-    } finally {
-      setAddingYear(false)
+      setPastDetail({ data: null, loading: false, error: err })
     }
   }
 
@@ -189,10 +276,8 @@ export default function PromotionsPage() {
         const choice = decisions[row.assignment_id] || {}
         return (
           <Select
-            value={choice.action || 'stay'}
-            onChange={(e) =>
-              setRow(row.assignment_id, { action: e.target.value })
-            }
+            value={choice.action || 'promote'}
+            onChange={(e) => setRow(row.assignment_id, { action: e.target.value })}
             style={{ minWidth: 130 }}
           >
             {ACTIONS.map((a) => (
@@ -221,7 +306,7 @@ export default function PromotionsPage() {
             style={{ minWidth: 150 }}
           >
             <option value="">— اختار فصل —</option>
-            {classOptions.map((c) => (
+            {toClasses.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
@@ -234,22 +319,70 @@ export default function PromotionsPage() {
       key: 'status',
       label: 'المقترح',
       render: (row) => (
-        <Badge
-          kind={
-            row.action === 'promote'
-              ? 'green'
-              : row.action === 'stay'
-                ? 'gold'
-                : 'neutral'
-          }
-        >
-          {row.action === 'promote'
-            ? `→ ${row.proposed_class_name || ''}`
-            : row.action === 'review'
-              ? 'يحتاج قرار'
-              : row.proposed_class_name || 'يفضل'}
+        <Badge kind="green">
+          {row.from_class_name || '—'} → {row.proposed_class_name || '—'}
         </Badge>
       ),
+    },
+    {
+      key: 'drop',
+      label: '',
+      render: (row) => (
+        <Button
+          variant="ghost"
+          size="sm"
+          title="شيل الولد من الترقية"
+          aria-label={`شيل ${row.full_name} من الترقية`}
+          onClick={() => removeRow(row.assignment_id)}
+          icon={<Icon name="trash" size={15} />}
+        />
+      ),
+    },
+  ]
+
+  const pastColumns = [
+    {
+      key: 'fullName',
+      label: 'الولد',
+      render: (row) => <span className="promo-name">{row.full_name}</span>,
+    },
+    { key: 'class', label: 'الفصل', render: (row) => row.class_name || '—' },
+    {
+      key: 'attendance',
+      label: 'نسبة حضور الخدمة',
+      render: (row) => `${row.attendance_percent}% (${row.present}/${row.sessions})`,
+    },
+    {
+      key: 'liturgy',
+      label: 'نسبة القداس',
+      render: (row) => `${row.liturgy_percent}% (${row.liturgy}/${row.sessions})`,
+    },
+    {
+      key: 'followups',
+      label: 'عدد الافتقادات',
+      render: (row) => row.follow_ups_count ?? 0,
+    },
+    {
+      key: 'tokens',
+      label: 'الطايو المستلم',
+      render: (row) => row.tokens_received ?? 0,
+    },
+    {
+      key: 'notes',
+      label: 'ملحوظات الافتقاد',
+      render: (row) =>
+        (row.notes || []).length === 0 ? (
+          <span className="muted small">—</span>
+        ) : (
+          <ul className="promo-notes">
+            {row.notes.map((note, index) => (
+              <li key={`${row.assignment_id}-${index}`}>
+                {note.date ? <span className="promo-note-date">{note.date}</span> : null}
+                {note.note}
+              </li>
+            ))}
+          </ul>
+        ),
     },
   ]
 
@@ -270,6 +403,8 @@ export default function PromotionsPage() {
     { key: 'skipped', label: 'اتخطى', render: (row) => row.skipped_count },
   ]
 
+  const yearsLoading = years.loading && !years.data
+
   return (
     <>
       <div className="page-head">
@@ -283,76 +418,25 @@ export default function PromotionsPage() {
 
       <section className="promo-card">
         <h2 className="promo-title">السنة الخدمية</h2>
-        {years.loading && !years.data ? (
+        {yearsLoading ? (
           <Loading label="جارٍ تحميل السنوات..." />
         ) : years.error ? (
           <ErrorState error={years.error} onRetry={years.refetch} />
+        ) : !fromYear || !toYear ? (
+          <p className="muted small">مفيش سنوات خدمية جاهزة للترقية.</p>
         ) : (
-          <>
-            <div className="promo-row">
-              <Field label="من سنة" htmlFor="promo-from">
-                <Select
-                  id="promo-from"
-                  value={fromYearId}
-                  onChange={(e) => setFromYearId(e.target.value)}
-                >
-                  <option value="">— كل التعيينات النشطة —</option>
-                  {yearList.map((y) => (
-                    <option key={y.id} value={y.id}>
-                      {y.name} {y.is_current ? '(الحالية)' : ''}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="إلى سنة" htmlFor="promo-to">
-                <Select
-                  id="promo-to"
-                  value={toYearId}
-                  onChange={(e) => setToYearId(e.target.value)}
-                >
-                  {yearList.map((y) => (
-                    <option key={y.id} value={y.id}>
-                      {y.name} {y.is_current ? '(الحالية)' : ''}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Button
-                variant="primary"
-                loading={previewing}
-                onClick={runPreview}
-                icon={<Icon name="refresh" size={16} />}
-              >
-                معاينة ترقية الأولاد
-              </Button>
-            </div>
-
-            <div className="promo-addyear">
-              <span className="muted small">إضافة سنة خدمية جديدة:</span>
-              <Input
-                placeholder="2027/2028"
-                value={newYear.name}
-                onChange={(e) => setNewYear((v) => ({ ...v, name: e.target.value }))}
-              />
-              <Input
-                type="date"
-                value={newYear.starts_on}
-                onChange={(e) =>
-                  setNewYear((v) => ({ ...v, starts_on: e.target.value }))
-                }
-              />
-              <Input
-                type="date"
-                value={newYear.ends_on}
-                onChange={(e) =>
-                  setNewYear((v) => ({ ...v, ends_on: e.target.value }))
-                }
-              />
-              <Button variant="secondary" loading={addingYear} onClick={addYear}>
-                إضافة وتحديدها حالية
-              </Button>
-            </div>
-          </>
+          <div className="promo-row">
+            <Field label="من سنة" htmlFor="promo-from">
+              <Select id="promo-from" value={fromYear.name} disabled>
+                <option value={fromYear.name}>{fromYear.name}</option>
+              </Select>
+            </Field>
+            <Field label="إلى سنة" htmlFor="promo-to">
+              <Select id="promo-to" value={toYear.name} disabled>
+                <option value={toYear.name}>{toYear.name}</option>
+              </Select>
+            </Field>
+          </div>
         )}
       </section>
 
@@ -360,22 +444,66 @@ export default function PromotionsPage() {
         <div className="promo-head">
           <div>
             <h2 className="promo-title">ترقية الأولاد</h2>
-            <p className="muted small">
-              الترقية تلقائية للفصل التالي. «شباب» والفصول بدون فصل تالي تحتاج قرار
-              يدوي. راجع كل صف قبل التنفيذ.
-            </p>
           </div>
-          {preview && (
+          {preview && visibleItems.length > 0 && (
             <Button
               variant="accent"
               loading={committing}
               onClick={commit}
               icon={<Icon name="check" size={16} />}
             >
-              تنفيذ الترقية ({preview.items?.length || 0})
+              تنفيذ الترقية ({visibleItems.length})
             </Button>
           )}
         </div>
+
+        <div className="promo-row">
+          <Field label="من فصل" htmlFor="promo-from-class">
+            <Select
+              id="promo-from-class"
+              value={fromClassId}
+              onChange={(e) => setFromClassId(e.target.value)}
+              searchable
+            >
+              <option value="">— اختار الفصل —</option>
+              {fromClasses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="إلى فصل (اختياري)" htmlFor="promo-to-class">
+            <Select
+              id="promo-to-class"
+              value={toClassId}
+              onChange={(e) => setToClassId(e.target.value)}
+              searchable
+            >
+              <option value="">— حسب الفصل التالي —</option>
+              {toClasses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Button
+            variant="primary"
+            loading={previewing}
+            onClick={runPreview}
+            icon={<Icon name="refresh" size={16} />}
+          >
+            معاينة الترقية
+          </Button>
+        </div>
+
+        {fromClasses.length === 0 && fromYear ? (
+          <p className="muted small">
+            مفيش فصول في سنة {fromYear.name} ليها فصل تالي متسجل. حدّد الفصل التالي
+            للفصول الأول من صفحة الفصول.
+          </p>
+        ) : null}
 
         {previewing && !preview ? (
           <SkeletonRows rows={5} cols={5} />
@@ -383,21 +511,19 @@ export default function PromotionsPage() {
           <EmptyState
             icon="refresh"
             title="ابدأ بالمعاينة"
-            message="اختار السنة القديمة والجديدة واضغط «معاينة ترقية الأولاد»."
+            message="اختار الفصل واضغط «معاينة الترقية»."
           />
-        ) : (preview.items || []).length === 0 ? (
-          <p className="muted small">مفيش أولاد نشطين في النطاق ده.</p>
+        ) : visibleItems.length === 0 ? (
+          <p className="muted small">مفيش أولاد في الفصل ده محتاجين ترقية.</p>
         ) : (
           <>
             <div className="promo-summary">
-              <Badge kind="navy">الكل {preview.summary?.total || 0}</Badge>
-              <Badge kind="green">ترقية تلقائية {preview.summary?.promote || 0}</Badge>
-              <Badge kind="gold">يفضل {preview.summary?.stay || 0}</Badge>
-              <Badge kind="neutral">يحتاج قرار {preview.summary?.review || 0}</Badge>
+              <Badge kind="navy">الكل {visibleItems.length}</Badge>
+              <Badge kind="green">ترقية {visibleItems.length}</Badge>
             </div>
             <Table
               columns={columns}
-              rows={preview.items || []}
+              rows={visibleItems}
               rowKey={(row) => row.assignment_id}
               stackOnMobile
             />
@@ -440,6 +566,69 @@ export default function PromotionsPage() {
             compact
             stackOnMobile
           />
+        )}
+      </section>
+
+      <section className="promo-card">
+        <div className="promo-head">
+          <h2 className="promo-title">كشف أعمال السنوات السابقة</h2>
+          <Button
+            variant="secondary"
+            onClick={togglePast}
+            icon={<Icon name={pastOpen ? 'chevron' : 'eye'} size={16} />}
+          >
+            السنوات الماضية
+          </Button>
+        </div>
+
+        {pastOpen && (
+          <>
+            {pastYears.loading ? (
+              <Loading label="جارٍ تحميل السنوات الماضية..." />
+            ) : pastYears.error ? (
+              <ErrorState error={pastYears.error} onRetry={loadPastYears} />
+            ) : (pastYears.data || []).length === 0 ? (
+              <p className="muted small">مفيش سنوات ماضية فيها بيانات أولاد.</p>
+            ) : (
+              <div className="promo-years">
+                {pastYears.data.map((y) => (
+                  <button
+                    key={y.id}
+                    type="button"
+                    className={`promo-year-chip${activeYearId === y.id ? ' is-on' : ''}`}
+                    onClick={() => openPastYear(y.id)}
+                  >
+                    <span>{y.name}</span>
+                    <span className="promo-year-count">{y.boys_count} ولد</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {activeYearId != null && (
+              <div className="promo-past-detail">
+                {pastDetail.loading ? (
+                  <Loading label="جارٍ تحميل بيانات السنة..." />
+                ) : pastDetail.error ? (
+                  <ErrorState
+                    error={pastDetail.error}
+                    onRetry={() => openPastYear(activeYearId)}
+                  />
+                ) : pastDetail.data ? (
+                  (pastDetail.data.rows || []).length === 0 ? (
+                    <p className="muted small">مفيش أولاد مسجلين في السنة دي.</p>
+                  ) : (
+                    <Table
+                      columns={pastColumns}
+                      rows={pastDetail.data.rows}
+                      rowKey={(row) => row.assignment_id}
+                      stackOnMobile
+                    />
+                  )
+                ) : null}
+              </div>
+            )}
+          </>
         )}
       </section>
     </>

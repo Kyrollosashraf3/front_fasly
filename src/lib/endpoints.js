@@ -349,6 +349,9 @@ export const PromotionAPI = {
     asList(
       await api.get('/promotions/batches', churchId ? { church_id: churchId } : undefined),
     ),
+  /** السنوات الماضية اللي فيها سجلات أولاد. */
+  pastYears: async () => asList(await api.get('/promotions/past-years')),
+  pastYear: (yearId) => api.get(`/promotions/past-years/${yearId}`),
 }
 
 /* ------------------------------------------------- shared create / update */

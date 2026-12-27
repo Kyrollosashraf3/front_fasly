@@ -55,3 +55,62 @@
   font-weight: var(--weight-bold);
   color: var(--navy);
 }
+
+.promo-years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.promo-year-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-pill, 999px);
+  background: var(--surface);
+  color: var(--navy);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+  transition: all var(--dur) var(--ease);
+}
+
+.promo-year-chip:hover {
+  border-color: var(--gold-border);
+}
+
+.promo-year-chip.is-on {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.promo-year-count {
+  font-size: var(--text-xs, 12px);
+  font-weight: var(--weight-semibold);
+  opacity: 0.85;
+}
+
+.promo-past-detail {
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--surface-border);
+}
+
+.promo-notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 320px;
+  font-size: var(--text-sm);
+}
+
+.promo-note-date {
+  display: inline-block;
+  margin-inline-end: 6px;
+  color: var(--text-muted);
+  font-size: var(--text-xs, 12px);
+}
