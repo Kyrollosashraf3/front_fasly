@@ -140,3 +140,71 @@ button.friday-cell {
 .profile__timeline .btn-icon {
   margin-inline-start: auto;
 }
+
+/* ------------------------------------------------ past years (reveal file) */
+.past-years {
+  margin-top: var(--sp-3);
+}
+
+.past-years__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.past-year {
+  padding: 8px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease);
+}
+
+.past-year:hover,
+.past-year.is-on {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: #fff;
+}
+
+.past-year__detail {
+  margin-top: var(--sp-4);
+}
+
+.past-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--sp-2);
+}
+
+.past-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--gold-soft);
+}
+
+.past-stat__label {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.past-stat__value {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  color: var(--navy);
+}
+
+.past-notes__h {
+  margin: var(--sp-4) 0 var(--sp-2);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}

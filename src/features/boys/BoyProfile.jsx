@@ -10,8 +10,8 @@ import { ContactActions } from '../../components/ui/ContactActions'
 import { DetailRow, ScorePill } from '../../components/ui/Bits'
 import { ErrorState, Loading } from '../../components/ui/States'
 import { Icon } from '../../components/ui/Icon'
-import { AttendAPI, DashboardAPI, FollowUpAPI } from '../../lib/endpoints'
-import { calcAge, formatDate } from '../../lib/format'
+import { AttendAPI, DashboardAPI, FollowUpAPI, PromotionAPI } from '../../lib/endpoints'
+import { calcAge, copticYearLabel, formatDate } from '../../lib/format'
 import { BoyNameEdit } from './BoyName'
 import { ImagesSection } from '../images/ImagesSection'
 import { BoyPhoto } from '../images/BoyPhoto'
@@ -119,6 +119,150 @@ function SeasonGrid({ fridays = [], editable = false, busyDate = null, onPick })
         )
       })}
     </div>
+  )
+}
+
+/**
+ * Past service years for one boy: every year with records, and — once a year
+ * is picked — his attendance, liturgy, follow-up notes and tokens for it.
+ */
+function PastYearsSection({ personId }) {
+  const [open, setOpen] = useState(false)
+  const [years, setYears] = useState({ data: null, loading: false, error: null })
+  const [activeYearId, setActiveYearId] = useState(null)
+  const [detail, setDetail] = useState({ data: null, loading: false, error: null })
+
+  const loadYears = async () => {
+    setYears({ data: null, loading: true, error: null })
+    try {
+      setYears({ data: await PromotionAPI.pastYears(), loading: false, error: null })
+    } catch (err) {
+      setYears({ data: [], loading: false, error: err })
+    }
+  }
+
+  const toggle = () => {
+    const next = !open
+    setOpen(next)
+    if (next && !years.data) loadYears()
+  }
+
+  const openYear = async (yearId) => {
+    if (activeYearId === yearId) {
+      setActiveYearId(null)
+      setDetail({ data: null, loading: false, error: null })
+      return
+    }
+    setActiveYearId(yearId)
+    setDetail({ data: null, loading: true, error: null })
+    try {
+      setDetail({ data: await PromotionAPI.pastYear(yearId), loading: false, error: null })
+    } catch (err) {
+      setDetail({ data: null, loading: false, error: err })
+    }
+  }
+
+  const row = detail.data?.rows?.find(
+    (item) => Number(item.person_id) === Number(personId),
+  )
+
+  return (
+    <section>
+      <h4 className="profile__h">السنوات الماضية</h4>
+      <Button
+        variant="secondary"
+        onClick={toggle}
+        icon={<Icon name={open ? 'chevron' : 'eye'} size={16} />}
+      >
+        السنوات الماضية
+      </Button>
+
+      {open && (
+        <div className="past-years">
+          {years.loading ? (
+            <Loading label="جارٍ تحميل السنوات الماضية..." />
+          ) : years.error ? (
+            <ErrorState error={years.error} onRetry={loadYears} inline />
+          ) : (years.data || []).length === 0 ? (
+            <p className="small muted">مفيش سنوات ماضية فيها بيانات.</p>
+          ) : (
+            <>
+              <div className="past-years__chips">
+                {years.data.map((year) => (
+                  <button
+                    key={year.id}
+                    type="button"
+                    className={`past-year${activeYearId === year.id ? ' is-on' : ''}`}
+                    onClick={() => openYear(year.id)}
+                  >
+                    {copticYearLabel(year.name)}
+                  </button>
+                ))}
+              </div>
+
+              {activeYearId != null && (
+                <div className="past-year__detail">
+                  {detail.loading ? (
+                    <Loading label="جارٍ تحميل بيانات السنة..." />
+                  ) : detail.error ? (
+                    <ErrorState
+                      error={detail.error}
+                      onRetry={() => openYear(activeYearId)}
+                      inline
+                    />
+                  ) : !row ? (
+                    <p className="small muted">مفيش بيانات للولد في السنة دي.</p>
+                  ) : (
+                    <>
+                      <div className="past-stats">
+                        <div className="past-stat">
+                          <span className="past-stat__label">نسبة حضور الخدمة</span>
+                          <span className="past-stat__value">{row.attendance_percent}%</span>
+                          <span className="small muted">
+                            {row.present} من {row.sessions} يوم اتاخد فيهم غياب
+                          </span>
+                        </div>
+                        <div className="past-stat">
+                          <span className="past-stat__label">نسبة القداس</span>
+                          <span className="past-stat__value">{row.liturgy_percent}%</span>
+                          <span className="small muted">
+                            {row.liturgy} من {row.sessions}
+                          </span>
+                        </div>
+                        <div className="past-stat">
+                          <span className="past-stat__label">عدد الافتقادات المسجلة</span>
+                          <span className="past-stat__value">{row.follow_ups_count}</span>
+                        </div>
+                        <div className="past-stat">
+                          <span className="past-stat__label">الطايو المستلم</span>
+                          <span className="past-stat__value">{row.tokens_received}</span>
+                        </div>
+                      </div>
+
+                      <h5 className="past-notes__h">ملاحظات الافتقاد</h5>
+                      {row.notes?.length ? (
+                        <ul className="profile__timeline">
+                          {row.notes.map((note, i) => (
+                            <li key={i}>
+                              <span className="profile__dot" />
+                              <span className="bold">{formatDate(note.date)}</span>
+                              <Badge kind="blue">{followLabel(note.status)}</Badge>
+                              {note.note && <span className="small muted">{note.note}</span>}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="small muted">مفيش ملاحظات افتقاد مكتوبة.</p>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -368,6 +512,10 @@ export function BoyProfileModal({ open, boy, onClose, onChanged }) {
                     ))}
                   </ul>
                 </section>
+              )}
+
+              {personId && can.runPromotions(user) && (
+                <PastYearsSection key={personId} personId={personId} />
               )}
 
             </>
