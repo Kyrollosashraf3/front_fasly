@@ -18,38 +18,44 @@ import { BoyPhoto } from '../images/BoyPhoto'
 import './boy-profile.css'
 
 /** Read-only key/value block — reused by the list, groups and dashboards. */
+const hasValue = (value) =>
+  value !== null && value !== undefined && String(value).trim() !== '' &&
+  String(value).trim() !== '—' && String(value).trim() !== 'string'
+
 export function BoyDetails({ boy, classLabel, showServant = true, servantName }) {
+  const age = calcAge(boy.birthDate)
+  const servant = servantName || boy.teacherName
   return (
     <div className="details">
-      <DetailRow label="الاسم">{boy.fullName}</DetailRow>
-      <DetailRow label="النوع">{boy.gender === 'f' ? 'بنت' : 'ولد'}</DetailRow>
-      <DetailRow label="السن">
-        {calcAge(boy.birthDate) !== null
-          ? `${calcAge(boy.birthDate)} سنة`
-          : boy.birthDate
-            ? formatDate(boy.birthDate, { withDay: false })
-            : '—'}
-      </DetailRow>
-      <DetailRow label="الفصل">{classLabel ? classLabel(boy.classId) : boy.classId}</DetailRow>
+      {hasValue(boy.fullName) && <DetailRow label="الاسم">{boy.fullName}</DetailRow>}
+      {hasValue(boy.gender) && (
+        <DetailRow label="النوع">{boy.gender === 'f' ? 'بنت' : 'ولد'}</DetailRow>
+      )}
+      {boy.birthDate && (
+        <DetailRow label="السن">
+          {age !== null ? `${age} سنة` : formatDate(boy.birthDate, { withDay: false })}
+        </DetailRow>
+      )}
+      {hasValue(boy.classId) && (
+        <DetailRow label="الفصل">{classLabel ? classLabel(boy.classId) : boy.classId}</DetailRow>
+      )}
       {/* The assignment is the amin's; showing it to a servant only invites
           him to wonder why his edit changed it. */}
-      {showServant && (
-        <DetailRow label="الخادم">{servantName || boy.teacherName || '—'}</DetailRow>
+      {showServant && hasValue(servant) && (
+        <DetailRow label="الخادم">{servant}</DetailRow>
       )}
-      <DetailRow label="التليفون">
-        {boy.phone ? (
+      {hasValue(boy.phone) && (
+        <DetailRow label="التليفون">
           <a className="row ltr" style={{ gap: 6, justifyContent: 'flex-end' }} href={`tel:${boy.phone}`}>
             <Icon name="phone" size={14} />
             {boy.phone}
           </a>
-        ) : (
-          '—'
-        )}
-      </DetailRow>
-      {boy.phone2 && <DetailRow label="تليفون تاني">{boy.phone2}</DetailRow>}
-      <DetailRow label="المنطقة">{boy.zone}</DetailRow>
-      <DetailRow label="العنوان">{boy.address}</DetailRow>
-      <DetailRow label="ملاحظات">{boy.note || '—'}</DetailRow>
+        </DetailRow>
+      )}
+      {hasValue(boy.phone2) && <DetailRow label="تليفون تاني">{boy.phone2}</DetailRow>}
+      {hasValue(boy.zone) && <DetailRow label="المنطقة">{boy.zone}</DetailRow>}
+      {hasValue(boy.address) && <DetailRow label="العنوان">{boy.address}</DetailRow>}
+      {hasValue(boy.note) && <DetailRow label="ملاحظات">{boy.note}</DetailRow>}
       <DetailRow label="حالة">
         {boy.issueFlag ? (
           <Badge kind="red" dot>
@@ -76,9 +82,17 @@ export function BoyDetails({ boy, classLabel, showServant = true, servantName })
 function SeasonGrid({ fridays = [], editable = false, busyDate = null, onPick }) {
   if (!fridays.length) return <p className="small muted">لسه مفيش حضور مسجّل.</p>
 
+  // Hide the leading weeks that were never taken for this assignment — they
+  // belong to the old class/season and only add noise (dashes) to the grid.
+  const firstTaken = fridays.findIndex(
+    (f) => f.present !== null && f.present !== undefined,
+  )
+  const visible = firstTaken > 0 ? fridays.slice(firstTaken) : fridays
+  if (!visible.length) return <p className="small muted">لسه مفيش حضور مسجّل.</p>
+
   return (
     <div className="friday-grid">
-      {fridays.map((f) => {
+      {visible.map((f) => {
         const pending = f.present === null || f.present === undefined
         const state = pending ? 'is-pending' : f.present ? 'is-present' : 'is-absent'
         const label = pending ? 'لسه ماتاخدش' : f.present ? 'حاضر' : 'غائب'
@@ -476,9 +490,9 @@ export function BoyProfileModal({ open, boy, onClose, onChanged }) {
                 </section>
               )}
 
-              <section>
-                <h4 className="profile__h">سجل الافتقاد</h4>
-                {profile.followups?.length ? (
+              {profile.followups?.length > 0 && (
+                <section>
+                  <h4 className="profile__h">سجل الافتقاد</h4>
                   <ul className="profile__timeline">
                     {profile.followups.map((f, i) => (
                       <li key={i}>
@@ -500,16 +514,12 @@ export function BoyProfileModal({ open, boy, onClose, onChanged }) {
                       </li>
                     ))}
                   </ul>
-                ) : (
-                  <p className="small muted">
-                    {isBoy ? 'مفيش افتقاد مسجّل.' : 'لسه مفيش افتقاد مسجّل.'}
-                  </p>
-                )}
-              </section>
+                </section>
+              )}
 
-              <section>
-                <h4 className="profile__h">المسابقات</h4>
-                {profile.tasks?.length ? (
+              {profile.tasks?.length > 0 && (
+                <section>
+                  <h4 className="profile__h">المسابقات</h4>
                   <ul className="profile__timeline">
                     {profile.tasks.map((t) => (
                       <li key={t.id}>
@@ -523,14 +533,12 @@ export function BoyProfileModal({ open, boy, onClose, onChanged }) {
                       </li>
                     ))}
                   </ul>
-                ) : (
-                  <p className="small muted">لسه مفيش مسابقات مسجّلة.</p>
-                )}
-              </section>
+                </section>
+              )}
 
-              <section>
-                <h4 className="profile__h">الرحلات</h4>
-                {profile.trips?.length ? (
+              {profile.trips?.length > 0 && (
+                <section>
+                  <h4 className="profile__h">الرحلات</h4>
                   <ul className="profile__timeline">
                     {profile.trips.map((t) => (
                       <li key={t.id}>
@@ -543,10 +551,8 @@ export function BoyProfileModal({ open, boy, onClose, onChanged }) {
                       </li>
                     ))}
                   </ul>
-                ) : (
-                  <p className="small muted">لسه مفيش رحلات حضرها.</p>
-                )}
-              </section>
+                </section>
+              )}
 
               {profile.notes?.length > 0 && (
                 <section>
