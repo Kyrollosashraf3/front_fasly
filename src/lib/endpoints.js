@@ -1065,7 +1065,7 @@ export const TeamAPI = {
 
 export const TeamMemberAPI = {
   list: async ({ teamId } = {}) =>
-    ((await api.get('/team-members', { team_id: teamId })) || []).map(teamMemberRow),
+    ((await api.get('/team-members', { team_id: teamId }, { skipAssignment: true })) || []).map(teamMemberRow),
   add: async (teamId, assignmentId) =>
     teamMemberRow(await api.post('/team-members', { team_id: teamId, assignment_id: assignmentId })),
   addMany: (teamId, assignmentIds) =>

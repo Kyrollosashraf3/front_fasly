@@ -85,7 +85,7 @@ async function parseBody(res) {
 
 async function request(
   path,
-  { method = 'GET', body, formData, signal, raw = false, skipChurch = false } = {},
+  { method = 'GET', body, formData, signal, raw = false, skipChurch = false, skipAssignment = false } = {},
 ) {
   const mutating = !['GET', 'HEAD', 'OPTIONS'].includes(String(method).toUpperCase())
   if (mutating && !skipChurch && churchGuard) {
@@ -120,7 +120,7 @@ async function request(
     const sep = path.includes('?') ? '&' : '?'
     let qs = ''
     if (churchId && churchId !== '') qs += `church_id=${churchId}`
-    if (assignmentId && assignmentId !== '') qs += (qs ? '&' : '') + `assignment_id=${assignmentId}`
+    if (!skipAssignment && assignmentId && assignmentId !== '') qs += (qs ? '&' : '') + `assignment_id=${assignmentId}`
     if (qs) finalPath = `${path}${sep}${qs}`
   }
 
