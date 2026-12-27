@@ -51,6 +51,7 @@ export default function TasksPage() {
   const [editingTask, setEditingTask] = useState(null)
 
   const viewingInactive = status === 'inactive'
+  const classesKey = classes.map((c) => c.id).join(',')
 
   const refetch = useCallback(async () => {
     setLoading(true)
@@ -58,21 +59,28 @@ export default function TasksPage() {
       const params = { status }
       if (classId) params.class_id = classId
       const ids = stageKey ? stageKey.split(',').map(Number) : []
+      let rows
       if (ids.length) {
         const lists = await Promise.all(
           ids.map((id) => TaskAPI.list({ ...params, class_id: id })),
         )
-        setTasks(lists.flat())
+        rows = lists.flat()
       } else {
-        setTasks(await TaskAPI.list(params))
+        rows = await TaskAPI.list(params)
       }
+      // With no class picked, only the current academic year's classes count.
+      if (!classId && !stageKey) {
+        const current = new Set(classes.map((c) => String(c.id)))
+        rows = rows.filter((task) => current.has(String(task.class_id ?? task.classId)))
+      }
+      setTasks(rows)
       setError(null)
     } catch (err) {
       setError(err)
     } finally {
       setLoading(false)
     }
-  }, [status, classId, stageKey])
+  }, [status, classId, stageKey, classesKey])
 
   useEffect(() => {
     refetch()

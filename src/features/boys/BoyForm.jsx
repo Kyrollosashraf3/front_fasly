@@ -102,7 +102,7 @@ function NameClashNote({ clash, busy, onConfirm, onGoTo }) {
  *   <BoyForm open onClose={fn} boy={row|null} defaultClassId={n} onSaved={fn} />
  */
 export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
-  const { classes, isServant: servantLogin, activeAssignment, can, user } = useAuth()
+  const { classes, isServant: servantLogin, activeAssignment, can, user, currentYear } = useAuth()
   const { churches, selectedChurchId, isSuperAdmin } = useChurch()
   const toast = useToast()
   const modal = useModal()
@@ -116,10 +116,13 @@ export function BoyForm({ open, onClose, boy, defaultClassId, onSaved }) {
   // الفصل مش محصور في فصل الخادم: `classes` جاية من الـscope (فصل واحد لو خادم)،
   // ودي بتقرا كتالوج الكنيسة كله عشان يضيف الولد في أي فصل.
   const { data: allClasses } = useQuery(() => ClassAPI.list(), [open])
-  const classChoices = useMemo(
-    () => (allClasses?.length ? allClasses : classes),
-    [allClasses, classes],
-  )
+  const classChoices = useMemo(() => {
+    const list = allClasses?.length ? allClasses : classes
+    const inYear = currentYear
+      ? list.filter((c) => String(c.academic_year || '').trim() === String(currentYear))
+      : list
+    return inYear.length ? inYear : classes
+  }, [allClasses, classes, currentYear])
 
   const [form, setForm] = useState(EMPTY)
   const [errors, setErrors] = useState({})

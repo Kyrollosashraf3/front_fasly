@@ -5,7 +5,7 @@ import { Modal } from '../../components/ui/Modal'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { ROLE_IDS } from '../../lib/adapters'
-import { AssignmentAPI, AuthAPI, ClassAPI } from '../../lib/endpoints'
+import { AssignmentAPI, AuthAPI } from '../../lib/endpoints'
 import { ROLES } from '../../lib/roles'
 import {
   assignableRolesFor,
@@ -33,13 +33,12 @@ export function AssignmentDialog({
   onSaved,
 }) {
   const toast = useToast()
-  const { currentRole, user } = useAuth()
+  const { currentRole, user, classes = [] } = useAuth()
   const isSuperAdmin = currentRole === ROLES.SUPER_ADMIN
 
   const [role, setRole] = useState(lockRole || 'user')
   const [classId, setClassId] = useState('')
   const [classIds, setClassIds] = useState([])
-  const [classes, setClasses] = useState([])
   const [accounts, setAccounts] = useState([])
   const [abonaAccountId, setAbonaAccountId] = useState('')
   const [busy, setBusy] = useState(false)
@@ -50,18 +49,6 @@ export function AssignmentDialog({
   const multiClass = roleIsMultiClass(role)
   const isAbona = role === 'abona'
   const churchId = targets[0]?.churchId ?? user?.church_id ?? null
-
-  useEffect(() => {
-    let alive = true
-    ClassAPI.list()
-      .then((rows) => {
-        if (alive) setClasses(Array.isArray(rows) ? rows : [])
-      })
-      .catch(() => {})
-    return () => {
-      alive = false
-    }
-  }, [])
 
   // حسابات أبونا في نفس الكنيسة: التعيين بيتم لصاحب الحساب المختار.
   useEffect(() => {

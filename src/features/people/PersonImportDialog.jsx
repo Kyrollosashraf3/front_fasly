@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Field, Select } from '../../components/ui/Field'
 import { Icon } from '../../components/ui/Icon'
 import { Modal } from '../../components/ui/Modal'
+import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
-import { ClassAPI, PersonImportAPI } from '../../lib/endpoints'
+import { PersonImportAPI } from '../../lib/endpoints'
 import { ASSIGNABLE_ROLES } from './constants'
 
 const STATUS = {
@@ -26,24 +27,14 @@ const STATUS = {
  */
 export function PersonImportDialog({ onClose, onSaved }) {
   const toast = useToast()
+  const { classes = [] } = useAuth()
   const [file, setFile] = useState(null)
   const [defaultRole, setDefaultRole] = useState('')
   const [defaultClassId, setDefaultClassId] = useState('')
-  const [classes, setClasses] = useState([])
   const [preview, setPreview] = useState(null)
   const [decisions, setDecisions] = useState({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-
-  useEffect(() => {
-    let alive = true
-    ClassAPI.list()
-      .then((rows) => alive && setClasses(Array.isArray(rows) ? rows : []))
-      .catch(() => {})
-    return () => {
-      alive = false
-    }
-  }, [])
 
   const runPreview = async (picked) => {
     if (!picked) return

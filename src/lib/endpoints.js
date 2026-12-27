@@ -109,11 +109,42 @@ export async function roleIdFor(name) {
 let directoryPromise = null
 let directoryAt = 0
 const DIRECTORY_TTL = 1500
+// The effective current academic year (set by AuthContext from /classes/years).
+// Directory lists show only assignments whose class belongs to this year;
+// church-wide roles (no class) always stay.
+let directoryAcademicYear = ''
+let directoryClassIds = null
+let directoryScopeKey = ''
 
 /** Drop the short-lived directory cache after any write. */
 export function invalidateDirectory() {
   directoryPromise = null
   directoryAt = 0
+}
+
+/** Called when the effective current class year / visible classes change. */
+export function setDirectoryAcademicYear(year, classIds = null) {
+  const next = String(year || '').trim()
+  const ids = Array.isArray(classIds) && classIds.length
+    ? [...new Set(classIds.map(Number).filter(Number.isFinite))].sort((a, b) => a - b)
+    : null
+  const key = `${next}|${ids ? ids.join(',') : ''}`
+  if (key === directoryScopeKey) return
+  directoryScopeKey = key
+  directoryAcademicYear = next
+  directoryClassIds = ids ? new Set(ids) : null
+  invalidateDirectory()
+}
+
+/** Does this assignment belong to the current academic year's classes? */
+export function isCurrentYearRow(row, classById) {
+  if (row?.classId == null) return true
+  if (directoryClassIds && directoryClassIds.size) {
+    return directoryClassIds.has(Number(row.classId))
+  }
+  if (!directoryAcademicYear) return true
+  const klass = classById?.get?.(Number(row.classId))
+  return String(klass?.academic_year || '').trim() === directoryAcademicYear
 }
 
 async function fetchDirectoryRaw() {
@@ -149,10 +180,12 @@ const byName = (a, b) =>
   String(a.fullName || '').localeCompare(String(b.fullName || ''), 'ar')
 
 export const DirectoryAPI = {
-  /** Every active row the login may see. */
+  /** Every active row of the current academic year the login may see. */
   all: async () => {
     const dir = await loadDirectory()
-    return dir.rows.filter((row) => row.isActive).sort(byName)
+    return dir.rows
+      .filter((row) => row.isActive && isCurrentYearRow(row, dir.classById))
+      .sort(byName)
   },
 
   /** Active BOY assignments. */
@@ -467,7 +500,10 @@ export async function findPersonMatches({ fullName, phone, nationalId, roleName 
     }
     if (score) {
       const roleRow = (directory.byPerson.get(person.personId) || []).find(
-        (row) => row.roleName === roleName && row.isActive,
+        (row) =>
+          row.roleName === roleName &&
+          row.isActive &&
+          isCurrentYearRow(row, directory.classById),
       )
       matches.push({
         personId: person.personId,

@@ -12,7 +12,11 @@ import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States
 import { useAuth } from '../../context/AuthContext'
 import { usePageTitle } from '../../context/TitleContext'
 import { useQuery } from '../../hooks'
-import { loadDirectory, PersonImportAPI } from '../../lib/endpoints'
+import {
+  isCurrentYearRow,
+  loadDirectory,
+  PersonImportAPI,
+} from '../../lib/endpoints'
 import { ROLES, ROLE_BADGE_KIND, ROLE_LABELS } from '../../lib/roles'
 import { normalizeSearch } from '../../lib/search'
 import { classesForStage, stageLabel } from '../../lib/stages'
@@ -74,7 +78,7 @@ function inFilter(person, filter) {
  *   - servant: his class's boys only.
  */
 export default function PeoplePage() {
-  const { can, user, classes = [], currentRole } = useAuth()
+  const { can, user, classes = [], currentRole, currentYear } = useAuth()
   const navigate = useNavigate()
 
   const churchWide =
@@ -110,19 +114,22 @@ export default function PeoplePage() {
     for (const [personId, assignments] of data.byPerson.entries()) {
       const person = data.personById.get(personId)
       if (!person) continue
-      const active = assignments.filter((row) => row.isActive)
-      if (!active.length) continue
+      // Only roles tied to a class of the current academic year count this year;
+      // an old-year assignment is shown as «بدون دور» for the new year.
+      const active = assignments.filter(
+        (row) => row.isActive && isCurrentYearRow(row, data.classById),
+      )
       seen.add(personId)
       rows.push({ ...person, assignments: active })
     }
-    // A person the directory knows but nobody assigned yet (import, or an
-    // assignment step that was abandoned) still belongs in the list.
+    // A person the directory knows but has no role in the current year still
+    // belongs in the list as «بدون دور».
     for (const [personId, person] of data.personById.entries()) {
       if (seen.has(personId)) continue
       rows.push({ ...person, assignments: [] })
     }
     return rows.sort((a, b) => String(a.fullName).localeCompare(String(b.fullName), 'ar'))
-  }, [data])
+  }, [data, currentYear])
 
   // A servant's whole screen is his class's boys; an amin picks boys/servants.
   const effectiveFilter = servant ? 'boys' : filter

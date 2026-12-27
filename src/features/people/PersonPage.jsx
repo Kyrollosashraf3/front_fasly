@@ -54,7 +54,7 @@ export default function PersonPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const modal = useModal()
-  const { can, user, currentRole, isSuperAdmin } = useAuth()
+  const { can, user, currentRole, isSuperAdmin, classes: currentClasses = [] } = useAuth()
   const { selectedChurchId } = useChurch()
   const isNew = !personId || personId === 'new'
   const manager = can.writeDirectory(user)
@@ -89,7 +89,7 @@ export default function PersonPage() {
           ),
     [personId],
   )
-  const classes = useQuery(() => ClassAPI.list(), [])
+  const classesQuery = useQuery(() => ClassAPI.list(), [])
 
   usePageTitle(isNew ? 'إضافة شخص' : person.data?.fullName || 'شخص')
 
@@ -127,15 +127,14 @@ export default function PersonPage() {
   // One class only? Preselect it so the assignment is one click away.
   useEffect(() => {
     if (!isNew || draftClassId) return
-    const list = classes.data || []
-    if (list.length === 1) setDraftClassId(String(list[0].id))
-  }, [isNew, draftClassId, classes.data])
+    if (currentClasses.length === 1) setDraftClassId(String(currentClasses[0].id))
+  }, [isNew, draftClassId, currentClasses])
 
   const classNames = useMemo(() => {
     const map = new Map()
-    for (const row of classes.data || []) map.set(row.id, row.name)
+    for (const row of classesQuery.data || []) map.set(row.id, row.name)
     return map
-  }, [classes.data])
+  }, [classesQuery.data])
 
   const roles = useMemo(
     () => new Set((assignments.data || []).map((row) => row.roleName)),
@@ -630,7 +629,7 @@ export default function PersonPage() {
                 <option value="">
                   {roleNeedsClass(draftRole) ? '— اختر الفصل —' : '— بدون فصل —'}
                 </option>
-                {(classes.data || []).map((row) => (
+                {currentClasses.map((row) => (
                   <option key={row.id} value={row.id}>
                     {row.name}
                   </option>

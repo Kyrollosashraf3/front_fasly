@@ -7,7 +7,7 @@ import {
   setToken,
   setUnauthorizedHandler,
 } from '../lib/api'
-import { AuthAPI, ClassAPI } from '../lib/endpoints'
+import { AuthAPI, ClassAPI, setDirectoryAcademicYear } from '../lib/endpoints'
 import { listenForResubscribe, syncPush } from '../lib/push'
 import {
   can,
@@ -113,12 +113,14 @@ export function AuthProvider({ children }) {
           ? scoped.filter((c) => String(c.academic_year || '').trim() === activeYear)
           : scoped
         const visible = activeYear && inYear.length ? inYear : scoped
+        setDirectoryAcademicYear(activeYear, visible.map((c) => c.id))
         setClasses(visible)
         return visible
       } catch {
         setClasses([])
         setAllClasses([])
         setCurrentYear('')
+        setDirectoryAcademicYear('')
         return []
       } finally {
         setClassReady(true)
@@ -199,6 +201,7 @@ export function AuthProvider({ children }) {
       setClasses([])
       setAllClasses([])
       setCurrentYear('')
+      setDirectoryAcademicYear('')
       setClassReady(false)
       setSubscription(null)
     })
@@ -229,6 +232,7 @@ export function AuthProvider({ children }) {
     setClasses([])
     setAllClasses([])
     setCurrentYear('')
+    setDirectoryAcademicYear('')
     setClassReady(false)
     setSubscription(null)
   }, [])
