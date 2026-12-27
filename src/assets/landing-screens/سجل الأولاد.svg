@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" font-family="Cairo, Tahoma, Arial, sans-serif">
+<defs>
+  <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#1e2a4a"/>
+    <stop offset="1" stop-color="#141d33"/>
+  </linearGradient>
+  <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+    <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000" flood-opacity="0.18"/>
+  </filter>
+  <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+    <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#000" flood-opacity="0.1"/>
+  </filter>
+</defs>
+<rect width="1200" height="720" fill="#f5f6fa"/>
+
+<g filter="url(#shadow)">
+  <rect x="60" y="60" width="1080" height="600" rx="16" fill="#ffffff"/>
+  <rect x="60" y="60" width="1080" height="44" rx="16" fill="#1e2a4a"/>
+  <rect x="60" y="90" width="1080" height="14" fill="#1e2a4a"/>
+  <circle cx="80" cy="82" r="6" fill="#f4c430"/>
+  <text x="1120" y="88" text-anchor="end" fill="#ffffff" font-size="16" font-weight="700">سجل الأولاد</text>
+</g>
+
+<text x="1090" y="120" font-size="15" font-weight="700" fill="#1e2a4a" text-anchor="end">٤٨ ولد — أولي إعدادي</text><rect x="90" y="145" width="335" height="95" rx="12" fill="#ffffff" stroke="#e2e8f3" filter="url(#soft)"/><circle cx="390" cy="175" r="22" fill="#fff9e6"/><text x="390" y="182" font-size="16" font-weight="800" fill="#d9a900" text-anchor="middle">ب</text><text x="355" y="173" font-size="14" font-weight="700" fill="#171717" text-anchor="end">بيشوي مجدي</text><text x="355" y="193" font-size="12" font-weight="600" fill="#d9a900" text-anchor="end">٤٥ طايو</text><rect x="105" y="165" width="70" height="22" rx="11" fill="#16a34a" opacity="0.15"/><text x="140" y="181" font-size="11" font-weight="700" fill="#16a34a" text-anchor="middle">مواظب</text><text x="355" y="217" font-size="11" font-weight="500" fill="#6b7280" text-anchor="end">👁 ملف   📱 واتساب   ☎ اتصال</text><rect x="445" y="145" width="335" height="95" rx="12" fill="#ffffff" stroke="#e2e8f3" filter="url(#soft)"/><circle cx="745" cy="175" r="22" fill="#fff9e6"/><text x="745" y="182" font-size="16" font-weight="800" fill="#d9a900" text-anchor="middle">م</text><text x="710" y="173" font-size="14" font-weight="700" fill="#171717" text-anchor="end">مينا رأفت</text><text x="710" y="193" font-size="12" font-weight="600" fill="#d9a900" text-anchor="end">٣٠ طايو</text><rect x="460" y="165" width="70" height="22" rx="11" fill="#dc2626" opacity="0.15"/><text x="495" y="181" font-size="11" font-weight="700" fill="#dc2626" text-anchor="middle">غياب</text><text x="710" y="217" font-size="11" font-weight="500" fill="#6b7280" text-anchor="end">👁 ملف   📱 واتساب   ☎ اتصال</text><rect x="800" y="145" width="335" height="95" rx="12" fill="#ffffff" stroke="#e2e8f3" filter="url(#soft)"/><circle cx="1100" cy="175" r="22" fill="#fff9e6"/><text x="1100" y="182" font-size="16" font-weight="800" fill="#d9a900" text-anchor="middle">ك</text><text x="1065" y="173" font-size="14" font-weight="700" fill="#171717" text-anchor="end">كيرلس سامح</text><text x="1065" y="193" font-size="12" font-weight="600" fill="#d9a900" text-anchor="end">٥٢ طايو</text><rect x="815" y="165" width="70" height="22" rx="11" fill="#16a34a" opacity="0.15"/><text x="850" y="181" font-size="11" font-weight="700" fill="#16a34a" text-anchor="middle">مواظب</text><text x="1065" y="217" font-size="11" font-weight="500" fill="#6b7280" text-anchor="end">👁 ملف   📱 واتساب   ☎ اتصال</text><rect x="90" y="255" width="335" height="95" rx="12" fill="#ffffff" stroke="#e2e8f3" filter="url(#soft)"/><circle cx="390" cy="285" r="22" fill="#fff9e6"/><text x="390" y="292" font-size="16" font-weight="800" fill="#d9a900" text-anchor="middle">ي</text><text x="355" y="283" font-size="14" font-weight="700" fill="#171717" text-anchor="end">يوسف عماد</text><text x="355" y="303" font-size="12" font-weight="600" fill="#d9a900" text-anchor="end">٢٨ طايو</text><rect x="105" y="275" width="70" height="22" rx="11" fill="#16a34a" opacity="0.15"/><text x="140" y="291" font-size="11" font-weight="700" fill="#16a34a" text-anchor="middle">مواظب</text><text x="355" y="327" font-size="11" font-weight="500" fill="#6b7280" text-anchor="end">👁 ملف   📱 واتساب   ☎ اتصال</text><rect x="445" y="255" width="335" height="95" rx="12" fill="#ffffff" stroke="#e2e8f3" filter="url(#soft)"/><circle cx="745" cy="285" r="22" fill="#fff9e6"/><text x="745" y="292" font-size="16" font-weight="800" fill="#d9a900" text-anchor="middle">د</text><text x="710" y="283" font-size="14" font-weight="700" fill="#171717" text-anchor="end">دانيال نوئيل</text><text x="710" y="303" font-size="12" font-weight="600" fill="#d9a900" text-anchor="end">٤٠ طايو</text><rect x="460" y="275" width="70" height="22" rx="11" fill="#16a34a" opacity="0.15"/><text x="495" y="291" font-size="11" font-weight="700" fill="#16a34a" text-anchor="middle">مواظب</text><text x="710" y="327" font-size="11" font-weight="500" fill="#6b7280" text-anchor="end">👁 ملف   📱 واتساب   ☎ اتصال</text><rect x="800" y="255" width="335" height="95" rx="12" fill="#ffffff" stroke="#e2e8f3" filter="url(#soft)"/><circle cx="1100" cy="285" r="22" fill="#fff9e6"/><text x="1100" y="292" font-size="16" font-weight="800" fill="#d9a900" text-anchor="middle">ب</text><text x="1065" y="283" font-size="14" font-weight="700" fill="#171717" text-anchor="end">بيتر حنا</text><text x="1065" y="303" font-size="12" font-weight="600" fill="#d9a900" text-anchor="end">١٨ طايو</text><rect x="815" y="275" width="70" height="22" rx="11" fill="#dc2626" opacity="0.15"/><text x="850" y="291" font-size="11" font-weight="700" fill="#dc2626" text-anchor="middle">غياب</text><text x="1065" y="327" font-size="11" font-weight="500" fill="#6b7280" text-anchor="end">👁 ملف   📱 واتساب   ☎ اتصال</text>
+<rect x="90" y="570" width="220" height="40" rx="10" fill="#f4c430"/>
+<text x="200.0" y="595.0" text-anchor="middle" font-size="14" font-weight="700" fill="#1e2a4a">إضافة ولد</text>
+
+<rect x="330" y="570" width="220" height="40" rx="10" fill="#1e2a4a"/>
+<text x="440.0" y="595.0" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">استيراد إكسل</text>
+</svg>
