@@ -268,7 +268,11 @@ export function ClassDialog({ class: klass, onSaved, trigger = 'button' }) {
                 .filter((c) => c.id !== klass?.id || form.is_terminal)
                 .map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name} {c.academic_year ? `(${copticYearLabel(c.academic_year)})` : ''}
+                    {c.name}{' '}
+                    {c.academic_year &&
+                    !String(c.name || '').includes(copticYearLabel(c.academic_year))
+                      ? `(${copticYearLabel(c.academic_year)})`
+                      : ''}
                   </option>
                 ))}
             </Select>

@@ -105,7 +105,12 @@ export default function PromotionsPage() {
     () => classes.filter((c) => sameYear(c.academic_year, toYear?.name)),
     [classes, toYear],
   )
-  const classOptionLabel = (c) => `${c.name} — ${copticYearLabel(c.academic_year)}`
+  const classOptionLabel = (c) => {
+    const name = String(c.name || '').trim()
+    const year = copticYearLabel(c.academic_year)
+    if (!year || name.includes(year)) return name
+    return `${name} — ${year}`
+  }
   const yearBoys = useMemo(() => {
     const rows = directoryBoys.data || []
     return rows
