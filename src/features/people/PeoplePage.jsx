@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { ClassFilter } from '../../components/ui/ClassFilter'
-import { SearchInput } from '../../components/ui/Field'
+import { SearchInput, Select } from '../../components/ui/Field'
 import { Icon } from '../../components/ui/Icon'
 import { StageSelect } from '../../components/ui/StageSelect'
 import { TeamFilter } from '../../components/ui/TeamFilter'
@@ -340,22 +340,18 @@ export default function PeoplePage() {
         )}
         <TeamFilter filter={teamFilter} />
         {chips.length > 0 && (
-          <div className="people__filters" role="tablist" aria-label="نوع الشخص">
+          <Select
+            value={effectiveFilter}
+            onChange={(event) => setFilter(event.target.value)}
+            aria-label="نوع الشخص"
+            className="people__role-filter"
+          >
             {chips.map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                role="tab"
-                aria-selected={effectiveFilter === item.value}
-                className={`people__filter${
-                  effectiveFilter === item.value ? ' is-active' : ''
-                }`}
-                onClick={() => setFilter(item.value)}
-              >
+              <option key={item.value} value={item.value}>
                 {item.label}
-              </button>
+              </option>
             ))}
-          </div>
+          </Select>
         )}
         <SearchInput
           value={search}

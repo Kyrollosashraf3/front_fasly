@@ -1,5 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { useAuth } from './AuthContext'
+import { Button } from '../components/ui/Button'
+import { Field, Select } from '../components/ui/Field'
+import { Modal } from '../components/ui/Modal'
+import { setChurchGuard } from '../lib/api'
 import { ChurchAPI } from '../lib/endpoints'
 
 const ChurchContext = createContext(null)
@@ -37,12 +41,15 @@ function writeStoredChurch(id) {
  * and the catalogue itself changes with the selected church.
  */
 export function ChurchProvider({ children }) {
-  const { user, ready, isSuperAdmin } = useAuth()
+  const { user, ready, isSuperAdmin, refreshClasses } = useAuth()
   const [churches, setChurches] = useState([])
   const [selectedChurchId, setSelectedChurchId] = useState(readStoredChurch)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [version, setVersion] = useState(0)
+  // طلب «اختر الكنيسة» قبل أي إضافة/تعديل من السوبر أدمن من غير كنيسة.
+  const [churchPrompt, setChurchPrompt] = useState(null)
+  const [promptPick, setPromptPick] = useState('')
 
   const userId = user?.id ?? null
   // Church picker is platform-owner only (super_admin / role_id 6).
@@ -131,6 +138,50 @@ export function ChurchProvider({ children }) {
     window.location.reload()
   }, [])
 
+  // Every write from the platform owner without a chosen church asks first.
+  useEffect(() => {
+    if (!isSuperAdmin) {
+      setChurchGuard(null)
+      return undefined
+    }
+    setChurchGuard((path) => {
+      if (selectedChurchId) return Promise.resolve()
+      const clean = String(path || '')
+      if (
+        clean.startsWith('/auth/') ||
+        clean.startsWith('/churches') ||
+        clean.startsWith('/saas/')
+      ) {
+        return Promise.resolve()
+      }
+      return new Promise((resolve, reject) => {
+        setPromptPick((current) =>
+          current || (churches[0]?.id ? String(churches[0].id) : ''),
+        )
+        setChurchPrompt({ resolve, reject })
+      })
+    })
+    return () => setChurchGuard(null)
+  }, [isSuperAdmin, selectedChurchId, churches])
+
+  const confirmPromptChurch = () => {
+    const id = Number(promptPick)
+    if (!id) return
+    writeStoredChurch(id)
+    setSelectedChurchId(id)
+    setChurchPrompt(null)
+    const pending = churchPrompt
+    setChurchPrompt(null)
+    refreshClasses().catch(() => {})
+    pending?.resolve?.()
+  }
+
+  const cancelPromptChurch = () => {
+    const pending = churchPrompt
+    setChurchPrompt(null)
+    pending?.reject?.(new Error('اختر الكنيسة الأول عشان تكمل.'))
+  }
+
   const value = {
     churches,
     selectedChurchId,
@@ -143,7 +194,49 @@ export function ChurchProvider({ children }) {
     error,
   }
 
-  return <ChurchContext.Provider value={value}>{children}</ChurchContext.Provider>
+  return (
+    <ChurchContext.Provider value={value}>
+      {children}
+      {churchPrompt && (
+        <Modal
+          open
+          title="اختر الكنيسة"
+          sub="اختار الكنيسة الأول قبل الإضافة أو التعديل."
+          onClose={cancelPromptChurch}
+          footer={
+            <>
+              <Button variant="secondary" onClick={cancelPromptChurch}>
+                إلغاء
+              </Button>
+              <Button
+                variant="primary"
+                disabled={!promptPick}
+                onClick={confirmPromptChurch}
+              >
+                تأكيد
+              </Button>
+            </>
+          }
+        >
+          <Field label="الكنيسة" required htmlFor="church-required">
+            <Select
+              id="church-required"
+              value={promptPick}
+              onChange={(event) => setPromptPick(event.target.value)}
+              searchable
+            >
+              <option value="">— اختار الكنيسة —</option>
+              {churches.map((church) => (
+                <option key={church.id} value={church.id}>
+                  {church.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </Modal>
+      )}
+    </ChurchContext.Provider>
+  )
 }
 
 export function useChurch() {

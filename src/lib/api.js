@@ -64,6 +64,16 @@ export function setUnauthorizedHandler(fn) {
   onUnauthorized = fn
 }
 
+/**
+ * Asked before every write. The church layer uses it to make the platform
+ * owner pick a church before creating/editing anything; it resolves once the
+ * church is picked (the next request carries the new X-Church-Id header).
+ */
+let churchGuard = null
+export function setChurchGuard(fn) {
+  churchGuard = fn
+}
+
 async function parseBody(res) {
   if (res.status === 204) return null
   const type = res.headers.get('content-type') || ''
@@ -77,6 +87,11 @@ async function request(
   path,
   { method = 'GET', body, formData, signal, raw = false, skipChurch = false } = {},
 ) {
+  const mutating = !['GET', 'HEAD', 'OPTIONS'].includes(String(method).toUpperCase())
+  if (mutating && !skipChurch && churchGuard) {
+    await churchGuard(path)
+  }
+
   const headers = {}
   const token = getToken()
   if (token) headers.Authorization = `Bearer ${token}`
