@@ -13,7 +13,11 @@ export function useBoysDashboard() {
   const [classId, setClassId] = useState('')
   const [stage, setStage] = useState('')
   const [dateMode, setDateMode] = useState('last_friday')
+  const [myGroup, setMyGroup] = useState(false)
+  const [gender, setGender] = useState('')
   const [streakN, setStreakN] = useState(4)
+  // Either a trailing count of Fridays («عدد جمع») or an explicit from/to range.
+  const [streakMode, setStreakModeState] = useState('count')
   const [streakFrom, setStreakFromState] = useState('')
   const [streakTo, setStreakToState] = useState('')
   const [absentN, setAbsentN] = useState(4)
@@ -33,7 +37,7 @@ export function useBoysDashboard() {
     setStreakFromState(!value || value < streakFrom ? value : streakFrom || value)
   }
 
-  const hasRange = Boolean(streakFrom && streakTo)
+  const hasRange = streakMode === 'range' && Boolean(streakFrom && streakTo)
 
   // The stage lines (حضانة … اخري) narrow the class menu itself and, with no
   // specific class picked, scope the whole page to that stage's classes.
@@ -53,9 +57,40 @@ export function useBoysDashboard() {
         absent_n: absentN,
         trend_n: trendN,
         ...(hasRange ? { streak_from: streakFrom, streak_to: streakTo } : {}),
+        ...(myGroup ? { my_group: true } : {}),
+        ...(gender ? { gender } : {}),
       }),
-    [classId, stageIds, dateMode, streakN, streakFrom, streakTo, absentN, trendN],
+    [
+      classId,
+      stageIds,
+      dateMode,
+      streakN,
+      streakFrom,
+      streakTo,
+      absentN,
+      trendN,
+      myGroup,
+      gender,
+      hasRange,
+    ],
   )
+
+  /** Switching to the range mode presets the latest `streakN` Fridays so the
+   *  list does not collapse back to the trailing count while the range is empty. */
+  const setStreakMode = (mode) => {
+    setStreakModeState(mode)
+    if (mode === 'count') {
+      setStreakFromState('')
+      setStreakToState('')
+      return
+    }
+    if (streakFrom && streakTo) return
+    const options = data?.streak_options || []
+    if (!options.length) return
+    const from = options[Math.min(Math.max(1, streakN), options.length) - 1]
+    setStreakFromState(from)
+    setStreakToState(options[0])
+  }
 
   const d = data
   const a = d?.attendance
@@ -80,8 +115,14 @@ export function useBoysDashboard() {
     visibleClasses,
     dateMode,
     setDateMode,
+    myGroup,
+    setMyGroup,
+    gender,
+    setGender,
     streakN,
     setStreakN,
+    streakMode,
+    setStreakMode,
     streakFrom,
     setStreakFrom,
     streakTo,

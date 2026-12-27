@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './Icon'
 
-const AR_MONTHS = ['?????','??????','????','?????','????','?????','?????','?????','??????','??????','??????','??????']
+const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر']
 const pad = (n) => String(n).padStart(2, '0')
 const daysInMonth = (y, m) => new Date(y, m, 0).getDate()
 const parse = (value) => {
@@ -69,7 +69,7 @@ function WheelColumn({ label, values, value, onChange, format = (v) => v }) {
 }
 
 /**
- * DateWheelField ? mobile-friendly date picker (year/month/day wheels).
+ * DateWheelField — mobile-friendly date picker (year/month/day wheels).
  * Value is ISO `YYYY-MM-DD` or ''.
  */
 export function DateWheelField({
@@ -79,7 +79,7 @@ export function DateWheelField({
   error,
   minYear = 1950,
   maxYear = new Date().getFullYear(),
-  placeholder = '????? ???????',
+  placeholder = 'تاريخ الميلاد',
 }) {
   const [open, setOpen] = useState(false)
   const parsed = parse(value)
@@ -137,7 +137,7 @@ export function DateWheelField({
               className="date-wheel__clear"
               role="button"
               tabIndex={0}
-              aria-label="??? ???????"
+              aria-label="مسح التاريخ"
               onClick={(e) => {
                 e.stopPropagation()
                 onChange?.({ target: { value: '' } })
@@ -155,13 +155,13 @@ export function DateWheelField({
       {open && (
         <div className="date-wheel__panel">
           <div className="date-wheel__cols">
-            <WheelColumn label="?????" values={days} value={Math.min(draft.day, days[days.length - 1])} onChange={(v) => setPart('day', v)} />
-            <WheelColumn label="?????" values={months} value={draft.month} onChange={(v) => setPart('month', v)} format={(m) => AR_MONTHS[m - 1]} />
-            <WheelColumn label="?????" values={years} value={draft.year} onChange={(v) => setPart('year', v)} />
+            <WheelColumn label="يوم" values={days} value={Math.min(draft.day, days[days.length - 1])} onChange={(v) => setPart('day', v)} />
+            <WheelColumn label="شهر" values={months} value={draft.month} onChange={(v) => setPart('month', v)} format={(m) => AR_MONTHS[m - 1]} />
+            <WheelColumn label="سنة" values={years} value={draft.year} onChange={(v) => setPart('year', v)} />
           </div>
           <div className="date-wheel__footer">
-            <button type="button" className="btn btn--sm btn--primary" onClick={commit}>??</button>
-            <button type="button" className="btn btn--sm btn--ghost" onClick={() => setOpen(false)}>?????</button>
+            <button type="button" className="btn btn--sm btn--primary" onClick={commit}>تم</button>
+            <button type="button" className="btn btn--sm btn--ghost" onClick={() => setOpen(false)}>إلغاء</button>
           </div>
         </div>
       )}

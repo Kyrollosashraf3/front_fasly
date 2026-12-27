@@ -25,3 +25,44 @@
   align-items: center;
   gap: var(--sp-2);
 }
+
+.streak-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.seg-toggle {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-pill);
+}
+
+.seg-toggle button {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
+.seg-toggle button.is-active {
+  background: var(--navy);
+  color: #fff;
+}
+
+@media (max-width: 640px) {
+  .streak-controls {
+    justify-content: flex-start;
+  }
+
+  .streak-controls .streak-range {
+    flex-wrap: wrap;
+  }
+}

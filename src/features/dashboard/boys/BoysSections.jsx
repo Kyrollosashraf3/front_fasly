@@ -1,14 +1,18 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useToast } from '../../../context/ToastContext'
 import { Badge } from '../../../components/ui/Badge'
+import { Button } from '../../../components/ui/Button'
 import { Tabs } from '../../../components/ui/Toolbar'
+import { DashboardAPI } from '../../../lib/endpoints'
 import { formatShort } from '../../../lib/format'
 import {
-  AbsentNowBadge,
   ClassGroups,
+  CompetitionDialog,
   DashSection,
   FollowedBadge,
   LateBadge,
   NField,
-  StreakBadge,
   StreakRangeField,
   TodoBadge,
   TrendChart,
@@ -29,6 +33,8 @@ export function BoysSections({
   setTrendN,
   streakN,
   setStreakN,
+  streakMode,
+  setStreakMode,
   streakFrom,
   setStreakFrom,
   streakTo,
@@ -38,13 +44,68 @@ export function BoysSections({
   setAbsentN,
   openBoy,
   classLabel,
+  canManageTasks = false,
 }) {
+  const navigate = useNavigate()
+  const toast = useToast()
+  const [competition, setCompetition] = useState(null)
+
   const streakWindow = data.streak_window || {}
   const counted = Object.entries(streakWindow.by_class || {}).filter(([, n]) => n > 0)
   const fridays =
     counted.length === 1
       ? `${counted[0][1]} جمعة`
       : counted.map(([c, n]) => `${classLabel(Number(c))}: ${n}`).join(' · ')
+
+  const singleClassId = data.scope.classes?.length === 1 ? data.scope.classes[0] : null
+  const streakRows = singleClassId ? data.streaks?.[singleClassId] || [] : []
+  const canCreateStreak =
+    canManageTasks && singleClassId && streakRows.length > 0
+
+  const openStreakCompetition = () => {
+    if (!canCreateStreak) return
+    const cid = Number(singleClassId)
+    const rows = data.streaks?.[cid] || []
+    const options = data.streak_options || []
+    let from = ''
+    let to = ''
+    if (hasRange) {
+      from = streakFrom
+      to = streakTo
+    } else {
+      const n = Math.max(1, Number(streakWindow.by_class?.[cid] ?? streakN))
+      to = options[0] || data.last_friday?.date || ''
+      from = options[Math.min(n, options.length) - 1] || to
+    }
+    const className = data.scope.class_labels?.[cid] ?? classLabel(cid)
+    const dates = from && to ? ` من ${shortDate(from)} الي ${shortDate(to)}` : ''
+    setCompetition({
+      classId: cid,
+      boyIds: rows.map((r) => r.boy_id ?? r.assignmentId).filter(Boolean),
+      name: `مواظبة ${className}${dates}`,
+      actionDate: to || null,
+      note: from && to ? `الفترة: من ${shortDate(from)} إلى ${shortDate(to)}` : '',
+    })
+  }
+
+  const createCompetition = async (name, value) => {
+    if (!competition) return
+    try {
+      const res = await DashboardAPI.createCompetition({
+        kind: 'streak',
+        class_id: competition.classId,
+        task_name: name,
+        value,
+        boy_ids: competition.boyIds,
+        ...(competition.actionDate ? { action_date: competition.actionDate } : {}),
+      })
+      toast.success(`تمت إضافة المسابقة وتسجيل ${res.registered} ولد.`)
+      setCompetition(null)
+      navigate(`/tasks/${res.task_id}`)
+    } catch (err) {
+      toast.error(err?.message || err)
+    }
+  }
 
   return (
     <>
@@ -121,6 +182,7 @@ export function BoysSections({
               coverTab === 'done' ? <FollowedBadge count={b.count} /> : <TodoBadge />
             }
             onBoy={openBoy}
+            showContact
           />
         </DashSection>
       )}
@@ -156,23 +218,42 @@ export function BoysSections({
               : `حاضرون ${streakN} جمعات متواصلة حتى آخر جمعة مسجلة (${data.last_friday.date || '—'}).`
           }
           control={
-            <StreakRangeField
-              options={data.streak_options || []}
-              from={streakFrom}
-              to={streakTo}
-              onFrom={setStreakFrom}
-              onTo={setStreakTo}
-            >
-              {!hasRange && (
-                <NField
-                  label="عدد الجمع المتواصلة"
-                  value={streakN}
-                  onChange={setStreakN}
-                  from={1}
-                  to={12}
+            <div className="streak-controls">
+              <div className="seg-toggle" role="group" aria-label="طريقة اختيار المواظبين">
+                <button
+                  type="button"
+                  className={streakMode === 'count' ? 'is-active' : ''}
+                  aria-pressed={streakMode === 'count'}
+                  onClick={() => setStreakMode('count')}
+                >
+                  عدد جمع
+                </button>
+                <button
+                  type="button"
+                  className={streakMode === 'range' ? 'is-active' : ''}
+                  aria-pressed={streakMode === 'range'}
+                  onClick={() => setStreakMode('range')}
+                >
+                  فترة
+                </button>
+              </div>
+              {streakMode === 'range' ? (
+                <StreakRangeField
+                  options={data.streak_options || []}
+                  from={streakFrom}
+                  to={streakTo}
+                  onFrom={setStreakFrom}
+                  onTo={setStreakTo}
                 />
+              ) : (
+                <NField label="اختر عدد" value={streakN} onChange={setStreakN} from={1} to={12} />
               )}
-            </StreakRangeField>
+              {canCreateStreak && (
+                <Button variant="primary" size="sm" onClick={openStreakCompetition}>
+                  إنشاء مسابقة
+                </Button>
+              )}
+            </div>
           }
         >
           <ClassGroups
@@ -184,7 +265,6 @@ export function BoysSections({
                 ? 'لم يحضر أي ولد كل الجمع في الفترة المختارة. جرّب فترة أقصر.'
                 : `لا أحد وصل ${streakN} جمعات متواصلة. جرّب رقمًا أصغر أو اختر فترة.`
             }
-            badge={(b) => <StreakBadge streak={b.streak} />}
             onBoy={openBoy}
           />
         </DashSection>
@@ -205,8 +285,8 @@ export function BoysSections({
               singleClass={data.scope.single_class}
               emptyTitle="لا يوجد غياب"
               emptyMsg="الكل كان حاضرًا في آخر جمعة مسجلة."
-              badge={() => <AbsentNowBadge />}
               onBoy={openBoy}
+              showContact
             />
           ) : (
             <p className="muted small">لا يوجد تسجيل بعد.</p>
@@ -235,9 +315,19 @@ export function BoysSections({
             emptyMsg={`لا أحد غاب أكثر من ${absentN} جمعات.`}
             badge={(b) => <Badge kind="red">غياب {b.absent_count}</Badge>}
             onBoy={openBoy}
+            showContact
           />
         </DashSection>
       )}
+
+      <CompetitionDialog
+        open={Boolean(competition)}
+        initialName={competition?.name || ''}
+        count={competition?.boyIds?.length || 0}
+        note={competition?.note}
+        onClose={() => setCompetition(null)}
+        onConfirm={createCompetition}
+      />
     </>
   )
 }

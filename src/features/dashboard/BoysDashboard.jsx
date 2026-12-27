@@ -26,7 +26,7 @@ const ALL_CLASSES = 'all'
 
 export default function BoysDashboard() {
   usePageTitle('أداء الأولاد')
-  const { classLabel, allClassesLabel, isSuperAdmin } = useAuth()
+  const { classLabel, allClassesLabel, isSuperAdmin, isServant, can, user } = useAuth()
   const navigate = useNavigate()
 
   const dash = useBoysDashboard()
@@ -41,12 +41,18 @@ export default function BoysDashboard() {
     visibleClasses,
     dateMode,
     setDateMode,
+    myGroup,
+    setMyGroup,
+    gender,
+    setGender,
     coverTab,
     setCoverTab,
     trendN,
     setTrendN,
     streakN,
     setStreakN,
+    streakMode,
+    setStreakMode,
     streakFrom,
     setStreakFrom,
     streakTo,
@@ -84,30 +90,55 @@ export default function BoysDashboard() {
       {/* First thing on the screen: one class + period choice, and it drives
           every section below without having to be repeated. */}
       <Toolbar className="toolbar--dash">
-        {classes.length > 1 && (
-          <div className="dash-filters">
-            <Select
-              value={classId === '' ? ALL_CLASSES : classId}
-              onChange={(e) => setClassId(e.target.value === ALL_CLASSES ? '' : e.target.value)}
-              className="select--plain"
-              aria-label="اختيار الفصل"
-              searchable
-              searchPlaceholder="ابحث باسم الفصل..."
+        <div className="dash-filters">
+          {classes.length > 1 && (
+            <>
+              <Select
+                value={classId === '' ? ALL_CLASSES : classId}
+                onChange={(e) => setClassId(e.target.value === ALL_CLASSES ? '' : e.target.value)}
+                className="select--plain"
+                aria-label="اختيار الفصل"
+                searchable
+                searchPlaceholder="ابحث باسم الفصل..."
+              >
+                {showAll && (
+                  <option value={ALL_CLASSES}>
+                    {stage ? `كل ${stageLabel(stage)}` : allClassesLabel}
+                  </option>
+                )}
+                {visibleClasses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </Select>
+              {isSuperAdmin && <StageField value={stage} onChange={pickStage} />}
+            </>
+          )}
+          {isServant && (
+            <button
+              type="button"
+              className={`dash-toggle${myGroup ? ' is-active' : ''}`}
+              aria-pressed={myGroup}
+              onClick={() => setMyGroup((v) => !v)}
             >
-              {showAll && (
-                <option value={ALL_CLASSES}>
-                  {stage ? `كل ${stageLabel(stage)}` : allClassesLabel}
-                </option>
-              )}
-              {visibleClasses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
+              مجموعتي
+            </button>
+          )}
+          <label className="n-field dash-gender-field">
+            النوع
+            <Select
+              value={gender}
+              onChange={(e) => setGender(e.target.value)}
+              style={{ width: 88 }}
+              aria-label="النوع"
+            >
+              <option value="">الكل</option>
+              <option value="m">ولد</option>
+              <option value="f">بنت</option>
             </Select>
-            {isSuperAdmin && <StageField value={stage} onChange={pickStage} />}
-          </div>
-        )}
+          </label>
+        </div>
         <DateModeField value={dateMode} onChange={setDateMode} />
         <ToolbarSpacer />
         <span className="small muted">آخر جمعة مسجلة: {d?.last_friday?.date || '—'}</span>
@@ -221,6 +252,8 @@ export default function BoysDashboard() {
               setTrendN={setTrendN}
               streakN={streakN}
               setStreakN={setStreakN}
+              streakMode={streakMode}
+              setStreakMode={setStreakMode}
               streakFrom={streakFrom}
               setStreakFrom={setStreakFrom}
               streakTo={streakTo}
@@ -230,6 +263,7 @@ export default function BoysDashboard() {
               setAbsentN={setAbsentN}
               openBoy={openBoy}
               classLabel={classLabel}
+              canManageTasks={can.manageTasks(user)}
             />
           ) : null}
         </div>

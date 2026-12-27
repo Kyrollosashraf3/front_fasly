@@ -18,7 +18,7 @@ import { BoyPhoto } from '../images/BoyPhoto'
 import './boy-profile.css'
 
 /** Read-only key/value block — reused by the list, groups and dashboards. */
-export function BoyDetails({ boy, classLabel, showServant = true }) {
+export function BoyDetails({ boy, classLabel, showServant = true, servantName }) {
   return (
     <div className="details">
       <DetailRow label="الاسم">{boy.fullName}</DetailRow>
@@ -33,7 +33,9 @@ export function BoyDetails({ boy, classLabel, showServant = true }) {
       <DetailRow label="الفصل">{classLabel ? classLabel(boy.classId) : boy.classId}</DetailRow>
       {/* The assignment is the amin's; showing it to a servant only invites
           him to wonder why his edit changed it. */}
-      {showServant && <DetailRow label="الخادم">{boy.teacherName || '—'}</DetailRow>}
+      {showServant && (
+        <DetailRow label="الخادم">{servantName || boy.teacherName || '—'}</DetailRow>
+      )}
       <DetailRow label="التليفون">
         {boy.phone ? (
           <a className="row ltr" style={{ gap: 6, justifyContent: 'flex-end' }} href={`tel:${boy.phone}`}>
@@ -126,7 +128,7 @@ function SeasonGrid({ fridays = [], editable = false, busyDate = null, onPick })
  * Loads GET /dashboard/boys/{id} for the history.
  */
 export function BoyProfileModal({ open, boy, onClose, onChanged }) {
-  const { classLabel, isBoy, isServant, can, user } = useAuth()
+  const { classLabel, isBoy, can, user } = useAuth()
   const toast = useToast()
   const modal = useModal()
   const [busyDate, setBusyDate] = useState(null)
@@ -219,7 +221,10 @@ export function BoyProfileModal({ open, boy, onClose, onChanged }) {
               <ScorePill value={pct} />
             </span>
           )}
-          <ContactActions phone={boy.phone} phone2={boy.phone2} />
+          <ContactActions
+            phone={boy.phone || profile?.boy?.phone}
+            phone2={boy.phone2 || profile?.boy?.phone_2}
+          />
           <BoyNameEdit boy={boy} label={`تعديل بيانات ${boy.fullName}`} />
         </div>
       }
@@ -259,7 +264,11 @@ export function BoyProfileModal({ open, boy, onClose, onChanged }) {
 
               <section>
                 <h4 className="profile__h">البيانات</h4>
-                <BoyDetails boy={boy} classLabel={classLabel} showServant={!isServant} />
+                <BoyDetails
+                  boy={boy}
+                  classLabel={classLabel}
+                  servantName={profile?.servant_name ?? profile?.boy?.servant_name}
+                />
               </section>
 
               {personId && (

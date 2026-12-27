@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { usePageTitle } from '../../context/TitleContext'
+import { useToast } from '../../context/ToastContext'
 import { useQuery } from '../../hooks'
 import { DashboardAPI } from '../../lib/endpoints'
 import { classesForStage, stageLabel } from '../../lib/stages'
+import { Button } from '../../components/ui/Button'
 import { Select } from '../../components/ui/Field'
 import { StageSelect } from '../../components/ui/StageSelect'
 import { Toolbar, ToolbarSpacer, Tabs } from '../../components/ui/Toolbar'
@@ -14,6 +16,7 @@ import { Badge } from '../../components/ui/Badge'
 import { Icon } from '../../components/ui/Icon'
 import { ContactActions } from '../../components/ui/ContactActions'
 import { formatDate, formatPercent } from '../../lib/format'
+import { CompetitionDialog } from '../dashboard/parts/CompetitionDialog'
 import './birthdays.css'
 
 const KIND_OPTIONS = [
@@ -59,7 +62,10 @@ function countdown(days) {
  */
 export default function BirthdaysPage() {
   usePageTitle('أعياد الميلاد')
-  const { classes, canPickClass, isServant, isSuperAdmin, allClassesLabel } = useAuth()
+  const { classes, canPickClass, isServant, isSuperAdmin, allClassesLabel, classLabel, can, user } =
+    useAuth()
+  const toast = useToast()
+  const navigate = useNavigate()
 
   const [params] = useSearchParams()
   /** A birthday notification names his class: the page opens already filtered. */
@@ -70,6 +76,7 @@ export default function BirthdaysPage() {
   const [month, setMonth] = useState('')
   const [classId, setClassId] = useState(linkClassId)
   const [stage, setStage] = useState('')
+  const [competition, setCompetition] = useState(null)
 
   useEffect(() => {
     if (linkClassId) setClassId(linkClassId)
@@ -114,6 +121,46 @@ export default function BirthdaysPage() {
 
   const scopeLabel = month ? `شهر ${monthLabel(month)}` : window === 'month' ? 'هذا الشهر' : 'خلال أسبوعين'
 
+  const canManageCompetition = can.manageTasks(user)
+  const classBoys = classId
+    ? items.filter((it) => it.kind === 'boy' && String(it.class_id) === String(classId))
+    : []
+  const canCreateCompetition = Boolean(
+    canManageCompetition && kind === 'boys' && month && classId && classBoys.length,
+  )
+
+  const openCompetition = () => {
+    if (!canCreateCompetition) return
+    const className =
+      classes.find((c) => String(c.id) === String(classId))?.name ||
+      classBoys[0]?.class_name ||
+      classLabel(classId)
+    setCompetition({
+      classId: Number(classId),
+      boyIds: classBoys.map((it) => it.id),
+      name: `اعياد ميلاد فصل ${className} لشهر ${month}`,
+      note: `عدد الأولاد: ${classBoys.length}`,
+    })
+  }
+
+  const createCompetition = async (name, value) => {
+    if (!competition) return
+    try {
+      const res = await DashboardAPI.createCompetition({
+        kind: 'birthday',
+        class_id: competition.classId,
+        task_name: name,
+        value,
+        boy_ids: competition.boyIds,
+      })
+      toast.success(`تمت إضافة المسابقة وتسجيل ${res.registered} ولد.`)
+      setCompetition(null)
+      navigate(`/tasks/${res.task_id}`)
+    } catch (err) {
+      toast.error(err?.message || err)
+    }
+  }
+
   return (
     <>
       <div className="page-head">
@@ -149,6 +196,17 @@ export default function BirthdaysPage() {
           ))}
         </Select>
         <ToolbarSpacer />
+        {canManageCompetition && kind === 'boys' && classId && month && (
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={!canCreateCompetition}
+            title={canCreateCompetition ? '' : 'مفيش أولاد مواليد في الشهر ده'}
+            onClick={openCompetition}
+          >
+            إنشاء مسابقة
+          </Button>
+        )}
         {classes.length > 1 && (
           <div className="stage-filters">
             <Select
@@ -233,6 +291,15 @@ export default function BirthdaysPage() {
           })}
         </div>
       )}
+
+      <CompetitionDialog
+        open={Boolean(competition)}
+        initialName={competition?.name || ''}
+        count={competition?.boyIds?.length || 0}
+        note={competition?.note}
+        onClose={() => setCompetition(null)}
+        onConfirm={createCompetition}
+      />
     </>
   )
 }

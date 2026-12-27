@@ -1,5 +1,6 @@
 import { useAuth } from '../../../context/AuthContext'
 import { Button } from '../../../components/ui/Button'
+import { ContactActions } from '../../../components/ui/ContactActions'
 import { EmptyState } from '../../../components/ui/States'
 import { BoyName } from '../../boys/BoyName'
 import { formatShort } from '../../../lib/format'
@@ -27,7 +28,8 @@ export function ClassGroups({
   emptyMsg,
   badge,
   onBoy,
-  actionLabel = 'OO',
+  showContact = false,
+  actionLabel = 'ملف',
 }) {
   const { classLabel } = useAuth()
   const classes = Object.keys(groups).filter((c) => groups[c]?.length)
@@ -41,20 +43,34 @@ export function ClassGroups({
       {classes.map((c) => (
         <div className="class-group" key={c}>
           {showHead && <h3 className="class-group__title">{classLabel(Number(c))}</h3>}
-          <div className="name-list">
+          <div className="name-list name-list--boys">
             {groups[c].map(boyRow).map((b) => (
-              <div className="name-list__item" key={b.assignmentId ?? b.boy_id}>
-                <span className="name-list__main">
+              <div className="boy-card" key={b.assignmentId ?? b.boy_id}>
+                <div className="boy-card__main">
                   <BoyName
                     boy={b}
                     classId={Number(c)}
                     flag={false}
                     suffix={badge ? badge(b) : null}
                   />
-                </span>
-                <Button variant="secondary" size="sm" onClick={() => onBoy?.(b)}>
-                  {actionLabel}
-                </Button>
+                </div>
+                <div className="boy-card__actions">
+                  {showContact && (
+                    <ContactActions
+                      phone={b.phone}
+                      phone2={b.phone2 ?? b.phone_2}
+                      className="boy-card__contact"
+                    />
+                  )}
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="boy-card__open"
+                    onClick={() => onBoy?.(b)}
+                  >
+                    {actionLabel}
+                  </Button>
+                </div>
               </div>
             ))}
           </div>

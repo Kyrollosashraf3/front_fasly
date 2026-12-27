@@ -23,3 +23,4 @@ export {
   LateBadge,
 } from './badges'
 export { useBoyDrawer } from './useBoyDrawer'
+export { CompetitionDialog } from './CompetitionDialog'

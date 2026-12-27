@@ -6,6 +6,90 @@
   gap: var(--sp-4);
 }
 
+/* Boys are a compact card grid: 4 per row on desktop, 3 on a phone. */
+.name-list--boys {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.boy-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 8px;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+}
+
+.boy-card__main {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.boy-card .boy-name {
+  gap: 4px;
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+
+.boy-card .boy-name > .truncate {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.boy-card .boy-edit {
+  width: 20px;
+  height: 20px;
+}
+
+.boy-card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 24px;
+}
+
+.boy-card__contact {
+  gap: 4px;
+}
+
+.boy-card__contact .contact-actions__btn {
+  width: 24px;
+  height: 24px;
+}
+
+.boy-card__open {
+  margin-inline-start: auto;
+  min-height: 0;
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+@media (max-width: 640px) {
+  .name-list--boys {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .boy-card {
+    padding: 5px 6px;
+  }
+
+  .boy-card .boy-name {
+    font-size: 11.5px;
+  }
+
+  .boy-card__contact .contact-actions__btn {
+    width: 22px;
+    height: 22px;
+  }
+}
+
 .class-group__title {
   font-size: var(--text-base);
   font-weight: var(--weight-extrabold);

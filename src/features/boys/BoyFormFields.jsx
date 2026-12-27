@@ -83,7 +83,7 @@ export function BoyFormFields({
           </Field>
         )}
 
-        <Field label="????? ???????" htmlFor="boy-birth" error={errors.birthDate} hint={age !== null ? `????: ${age} ???` : '???????'}>
+        <Field label="تاريخ الميلاد" htmlFor="boy-birth" error={errors.birthDate} hint={age !== null ? `السن: ${age} سنة` : 'غير محدد'}>
           <DateWheelField
             id="boy-birth"
             value={form.birthDate}

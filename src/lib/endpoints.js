@@ -1059,6 +1059,8 @@ export const DashboardAPI = {
     }
   },
   birthdays: (params) => api.get('/dashboard/birthdays', params),
+  /** Create a competition from a dashboard list and register its boys. */
+  createCompetition: (body) => api.post('/dashboard/competitions', body),
   followUpPerformance: (params) => api.get('/dashboard/follow-up', params),
   /** The home screen's own numbers: last week and the season, already scoped
    *  to the login (a servant gets his group, an amin his class). */
