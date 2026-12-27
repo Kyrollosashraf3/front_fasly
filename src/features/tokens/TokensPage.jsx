@@ -5,6 +5,7 @@ import { usePageTitle } from '../../context/TitleContext'
 import { Button } from '../../components/ui/Button'
 import { Badge } from '../../components/ui/Badge'
 import { Field, Input, Select, Textarea } from '../../components/ui/Field'
+import { Icon } from '../../components/ui/Icon'
 import { EmptyState, ErrorState, Loading } from '../../components/ui/States'
 import { BoyAPI, TeamAPI, WalletAPI } from '../../lib/endpoints'
 import { formatDate, num } from '../../lib/format'
@@ -22,8 +23,8 @@ const KIND_LABELS = {
 /**
  * TokensPage — «الطايو»: محافظ الأولاد، طايو الفرق، وحد الفصل السنوي.
  *
- * أمين المرحلة يحدد حد الفصل، والخادم/الأمين يرسل منه للولد أو للفريق.
- * الفريق له رصيد منفصل وترتيب تنافسي، والولد له محفظة تكمل معاه.
+ * كارد واحد فيه 3 أوضاع: طايو ولد، طايو فريق، ورصيد الفصل (لأمين المرحلة/الأدمن).
+ * الشحن والخصم للولد أو الفريق بيأثر تلقائيًا على رصيد الفصل.
  */
 export default function TokensPage() {
   usePageTitle('الطايو')
@@ -39,6 +40,7 @@ export default function TokensPage() {
   const [boys, setBoys] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [mode, setMode] = useState('boy')
 
   useEffect(() => {
     if (!classReady || !classes.length) return
@@ -75,7 +77,7 @@ export default function TokensPage() {
 
   const budget = budgets.find((b) => String(b.classId) === String(classId)) || null
 
-  // رصيد الفصل: شحن بيزود الرصيد وخصم بينقصه، والاتنين على نفس الرصيد.
+  // ------------------------------------------------------------ class balance
   const [limit, setLimit] = useState('')
   const [budgetBusy, setBudgetBusy] = useState(false)
 
@@ -111,6 +113,7 @@ export default function TokensPage() {
   const [boyAction, setBoyAction] = useState('charge')
   const [boyAmount, setBoyAmount] = useState('')
   const [boyNote, setBoyNote] = useState('')
+  const [boyNoteOpen, setBoyNoteOpen] = useState(false)
   const [boyBusy, setBoyBusy] = useState(false)
 
   const submitBoy = async (e) => {
@@ -126,9 +129,14 @@ export default function TokensPage() {
         amount,
         note: boyNote,
       })
-      toast.success(boyAction === 'charge' ? 'اتشحن الطايو.' : 'اتخصم الطايو.')
+      toast.success(
+        boyAction === 'charge'
+          ? 'اتشحن الطايو واتخصم من رصيد الفصل.'
+          : 'اتخصم الطايو واتزود رصيد الفصل.',
+      )
       setBoyAmount('')
       setBoyNote('')
+      setBoyNoteOpen(false)
       await load()
     } catch (err) {
       toast.error(err.message)
@@ -142,6 +150,7 @@ export default function TokensPage() {
   const [teamAction, setTeamAction] = useState('charge')
   const [teamAmount, setTeamAmount] = useState('')
   const [teamNote, setTeamNote] = useState('')
+  const [teamNoteOpen, setTeamNoteOpen] = useState(false)
   const [teamBusy, setTeamBusy] = useState(false)
 
   useEffect(() => {
@@ -157,18 +166,21 @@ export default function TokensPage() {
     if (!Number.isFinite(amount) || amount <= 0) return toast.error('أدخل عدد طايو صحيح.')
     setTeamBusy(true)
     try {
-      const next = await WalletAPI.teamAdjust({
+      await WalletAPI.teamAdjust({
         teamId: Number(teamId),
         direction: teamAction,
         amount,
         note: teamNote,
       })
-      setStandings(Array.isArray(next) ? next : [])
       setTeamAmount('')
       setTeamNote('')
+      setTeamNoteOpen(false)
       toast.success(
-        teamAction === 'charge' ? 'اتشحن طايو للفريق.' : 'اتخصم طايو من الفريق.',
+        teamAction === 'charge'
+          ? 'اتشحن طايو للفريق واتخصم من رصيد الفصل.'
+          : 'اتخصم طايو من الفريق واتزود رصيد الفصل.',
       )
+      await load()
     } catch (err) {
       toast.error(err.message)
     } finally {
@@ -192,6 +204,13 @@ export default function TokensPage() {
       setLookupBusy(false)
     }
   }
+
+  const modes = [
+    canWrite && { value: 'boy', label: 'طايو ولد' },
+    canWrite && { value: 'team', label: 'طايو فريق' },
+    canBudget && { value: 'class', label: 'رصيد الفصل' },
+  ].filter(Boolean)
+  const activeMode = modes.some((item) => item.value === mode) ? mode : modes[0]?.value
 
   return (
     <>
@@ -229,61 +248,34 @@ export default function TokensPage() {
         <ErrorState error={error} onRetry={load} />
       ) : (
         <div className="tokens__grid">
-          {/* رصيد الفصل */}
-          <section className="tokens__card">
-            <h3 className="tokens__title">رصيد الفصل</h3>
-            {budget ? (
-              <div className="tokens__stats">
-                <div className="tokens__stat tokens__stat--gold">
-                  <span>رصيد الفصل</span>
-                  <strong>{num(budget.remaining)}</strong>
-                </div>
-                <div className="tokens__stat">
-                  <span>المستخدم</span>
-                  <strong>{num(budget.used)}</strong>
-                </div>
+          {/* كارد واحد: ولد / فريق / رصيد الفصل */}
+          <section className="tokens__card tokens__card--wide">
+            <div className="tokens__card-head">
+              <div>
+                <h3 className="tokens__title">الطايو</h3>
+                <p className="tokens__subtitle">
+                  {budget
+                    ? `رصيد الفصل الحالي: ${num(budget.remaining)} طايو (المستخدم ${num(budget.used)})`
+                    : 'لسه مفيش رصيد لهذا الفصل.'}
+                </p>
               </div>
-            ) : (
-              <p className="small muted">لسه مفيش رصيد لهذا الفصل.</p>
-            )}
-            {canBudget && (
-              <div className="tokens__form">
-                <Field label="عدد الطايو" htmlFor="token-limit">
-                  <Input
-                    id="token-limit"
-                    type="number"
-                    min="1"
-                    dir="ltr"
-                    value={limit}
-                    onChange={(e) => setLimit(e.target.value)}
-                  />
-                </Field>
-                <div className="tokens__toggle">
+              <div className="tokens__toggle" role="tablist" aria-label="نوع الطايو">
+                {modes.map((opt) => (
                   <button
+                    key={opt.value}
                     type="button"
-                    className="tokens__toggle-btn is-active"
-                    disabled={budgetBusy}
-                    onClick={() => adjustBalance('charge')}
+                    role="tab"
+                    aria-selected={activeMode === opt.value}
+                    className={`tokens__toggle-btn${activeMode === opt.value ? ' is-active' : ''}`}
+                    onClick={() => setMode(opt.value)}
                   >
-                    شحن
+                    {opt.label}
                   </button>
-                  <button
-                    type="button"
-                    className="tokens__toggle-btn is-active"
-                    disabled={budgetBusy}
-                    onClick={() => adjustBalance('deduct')}
-                  >
-                    خصم
-                  </button>
-                </div>
+                ))}
               </div>
-            )}
-          </section>
+            </div>
 
-          {/* إرسال/شحن/خصم لولد */}
-          {canWrite && (
-            <section className="tokens__card">
-              <h3 className="tokens__title">طايو ولد</h3>
+            {activeMode === 'boy' && canWrite && (
               <form className="tokens__form" onSubmit={submitBoy}>
                 <Field label="الولد" htmlFor="token-boy">
                   <Select
@@ -326,30 +318,41 @@ export default function TokensPage() {
                     onChange={(e) => setBoyAmount(e.target.value)}
                   />
                 </Field>
-                <Field label="ملاحظة (اختياري)" htmlFor="token-boy-note">
-                  <Input
-                    id="token-boy-note"
-                    value={boyNote}
-                    onChange={(e) => setBoyNote(e.target.value)}
-                  />
-                </Field>
+                <div className="tokens__note">
+                  <button
+                    type="button"
+                    className="tokens__note-toggle"
+                    aria-expanded={boyNoteOpen}
+                    onClick={() => setBoyNoteOpen((open) => !open)}
+                  >
+                    <Icon name={boyNoteOpen ? 'close' : 'plus'} size={14} />
+                    ملاحظة (اختياري)
+                  </button>
+                  {boyNoteOpen && (
+                    <Textarea
+                      id="token-boy-note"
+                      rows={2}
+                      placeholder="اكتب الملاحظة..."
+                      value={boyNote}
+                      onChange={(e) => setBoyNote(e.target.value)}
+                      autoFocus
+                    />
+                  )}
+                </div>
                 <Button variant="primary" type="submit" loading={boyBusy}>
                   تنفيذ
                 </Button>
               </form>
-            </section>
-          )}
+            )}
 
-          {/* طايو الفريق */}
-          <section className="tokens__card">
-            <h3 className="tokens__title">طايو الفريق</h3>
-            {canWrite && (
+            {activeMode === 'team' && canWrite && (
               <form className="tokens__form" onSubmit={submitTeam}>
                 <Field label="الفريق" htmlFor="token-team">
                   <Select
                     id="token-team"
                     value={teamId}
                     onChange={(e) => setTeamId(e.target.value)}
+                    searchable
                   >
                     <option value="">— اختر فريق —</option>
                     {teams.map((t) => (
@@ -384,20 +387,86 @@ export default function TokensPage() {
                     onChange={(e) => setTeamAmount(e.target.value)}
                   />
                 </Field>
-                <Field label="ملاحظة (اختياري)" htmlFor="token-team-note">
-                  <Textarea
-                    id="token-team-note"
-                    rows={2}
-                    value={teamNote}
-                    onChange={(e) => setTeamNote(e.target.value)}
-                  />
-                </Field>
+                <div className="tokens__note">
+                  <button
+                    type="button"
+                    className="tokens__note-toggle"
+                    aria-expanded={teamNoteOpen}
+                    onClick={() => setTeamNoteOpen((open) => !open)}
+                  >
+                    <Icon name={teamNoteOpen ? 'close' : 'plus'} size={14} />
+                    ملاحظة (اختياري)
+                  </button>
+                  {teamNoteOpen && (
+                    <Textarea
+                      id="token-team-note"
+                      rows={2}
+                      placeholder="اكتب الملاحظة..."
+                      value={teamNote}
+                      onChange={(e) => setTeamNote(e.target.value)}
+                      autoFocus
+                    />
+                  )}
+                </div>
                 <Button variant="primary" type="submit" loading={teamBusy}>
                   تنفيذ
                 </Button>
               </form>
             )}
 
+            {activeMode === 'class' && canBudget && (
+              <>
+                {budget ? (
+                  <div className="tokens__stats">
+                    <div className="tokens__stat tokens__stat--gold">
+                      <span>رصيد الفصل</span>
+                      <strong>{num(budget.remaining)}</strong>
+                    </div>
+                    <div className="tokens__stat">
+                      <span>المستخدم</span>
+                      <strong>{num(budget.used)}</strong>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="small muted">لسه مفيش رصيد لهذا الفصل.</p>
+                )}
+                <div className="tokens__form">
+                  <Field label="عدد الطايو" htmlFor="token-limit">
+                    <Input
+                      id="token-limit"
+                      type="number"
+                      min="1"
+                      dir="ltr"
+                      value={limit}
+                      onChange={(e) => setLimit(e.target.value)}
+                    />
+                  </Field>
+                  <div className="tokens__toggle">
+                    <button
+                      type="button"
+                      className={`tokens__toggle-btn${budgetBusy ? '' : ' is-active'}`}
+                      disabled={budgetBusy}
+                      onClick={() => adjustBalance('charge')}
+                    >
+                      شحن رصيد الفصل
+                    </button>
+                    <button
+                      type="button"
+                      className="tokens__toggle-btn"
+                      disabled={budgetBusy}
+                      onClick={() => adjustBalance('deduct')}
+                    >
+                      خصم من رصيد الفصل
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </section>
+
+          {/* ترتيب الفرق */}
+          <section className="tokens__card">
+            <h3 className="tokens__title">ترتيب الفرق</h3>
             <div className="tokens__standings">
               <h4 className="tokens__subtitle">ترتيب الفرق — مجموع الطايو</h4>
               {standings.length === 0 ? (

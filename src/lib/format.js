@@ -108,6 +108,14 @@ export function plural(n, { one, few, many }) {
 }
 
 /** Egyptian-colloquial counts used across empty states: "3 أولاد". */
+/** Coptic (martyr) year label: ``2026/2027`` -> ``1743``; ``1743`` stays ``1743``. */
+export function copticYearLabel(name) {
+  const text = String(name ?? '').trim()
+  const range = text.match(/^(\d{4})\s*\/\s*(\d{4})$/)
+  if (range) return String(Number(range[1]) - 283)
+  return text
+}
+
 export const boysWord = (n) => (n === 1 ? 'ولد' : 'أولاد')
 export const servantWord = (n) => (n === 1 ? 'خادم' : 'خدام')
 

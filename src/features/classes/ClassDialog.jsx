@@ -8,6 +8,7 @@ import { Modal } from '../../components/ui/Modal'
 import { Icon } from '../../components/ui/Icon'
 import { ClassAPI } from '../../lib/endpoints'
 import { ApiError } from '../../lib/api'
+import { copticYearLabel } from '../../lib/format'
 
 const EMPTY = {
   name: '',
@@ -25,7 +26,7 @@ const EMPTY = {
  *   <ClassDialog class={cls} trigger="icon" />       → edit pencil
  */
 export function ClassDialog({ class: klass, onSaved, trigger = 'button' }) {
-  const { isSuperAdmin, classes = [], refreshClasses } = useAuth()
+  const { isSuperAdmin, allClasses: classes = [], refreshClasses } = useAuth()
   const toast = useToast()
   const modal = useModal()
 
@@ -204,7 +205,7 @@ export function ClassDialog({ class: klass, onSaved, trigger = 'button' }) {
               <option value="">— اختار السنة —</option>
               {yearChoices.map((item) => (
                 <option key={item} value={item}>
-                  {item}
+                  {copticYearLabel(item)}
                 </option>
               ))}
             </Select>
@@ -240,7 +241,7 @@ export function ClassDialog({ class: klass, onSaved, trigger = 'button' }) {
               <option value="">— بدون (يفضل مكانه) —</option>
               {nextYears.map((item) => (
                 <option key={item} value={item}>
-                  {item}
+                  {copticYearLabel(item)}
                 </option>
               ))}
             </Select>
@@ -267,7 +268,7 @@ export function ClassDialog({ class: klass, onSaved, trigger = 'button' }) {
                 .filter((c) => c.id !== klass?.id || form.is_terminal)
                 .map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name} {c.academic_year ? `(${c.academic_year})` : ''}
+                    {c.name} {c.academic_year ? `(${copticYearLabel(c.academic_year)})` : ''}
                   </option>
                 ))}
             </Select>

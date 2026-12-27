@@ -64,6 +64,8 @@ export function AuthProvider({ children }) {
   const [assignments, setAssignments] = useState([])
   const [activeAssignmentId, setActiveAssignmentIdState] = useState(null)
   const [classes, setClasses] = useState([])
+  const [allClasses, setAllClasses] = useState([])
+  const [currentYear, setCurrentYear] = useState('')
   const [subscription, setSubscription] = useState(null)
   const [status, setStatus] = useState('loading') // loading | ready
   const [classReady, setClassReady] = useState(false)
@@ -88,21 +90,35 @@ export function AuthProvider({ children }) {
     async (me, assignment) => {
       setClassReady(false)
       try {
-        const all = await ClassAPI.list()
+        const [all, yearsInfo] = await Promise.all([
+          ClassAPI.list(),
+          ClassAPI.years().catch(() => null),
+        ])
+        let scoped = []
         if (!me || !assignment) {
-          setClasses(isSuperAdmin(me, null) ? all : [])
-          return isSuperAdmin(me, null) ? all : []
+          scoped = isSuperAdmin(me, null) ? all : []
+        } else if (isSuperAdmin(me, assignment) || isAbona(me, assignment)) {
+          scoped = all
+        } else {
+          const mine = resolveMyClasses(me, assignment) || []
+          scoped = all.filter((c) => mine.includes(c.id))
         }
-        if (isSuperAdmin(me, assignment) || isAbona(me, assignment)) {
-          setClasses(all)
-          return all
-        }
-        const mine = resolveMyClasses(me, assignment) || []
-        const scoped = all.filter((c) => mine.includes(c.id))
-        setClasses(scoped)
-        return scoped
+        // Class pickers on every page list the current year's classes only.
+        // The current year is the one the admin pinned, else the newest year
+        // with attendance, as returned by /classes/years.
+        const activeYear = String(yearsInfo?.current_year || '').trim()
+        setCurrentYear(activeYear)
+        setAllClasses(scoped)
+        const inYear = activeYear
+          ? scoped.filter((c) => String(c.academic_year || '').trim() === activeYear)
+          : scoped
+        const visible = activeYear && inYear.length ? inYear : scoped
+        setClasses(visible)
+        return visible
       } catch {
         setClasses([])
+        setAllClasses([])
+        setCurrentYear('')
         return []
       } finally {
         setClassReady(true)
@@ -181,6 +197,8 @@ export function AuthProvider({ children }) {
       setAssignments([])
       setActiveAssignmentIdState(null)
       setClasses([])
+      setAllClasses([])
+      setCurrentYear('')
       setClassReady(false)
       setSubscription(null)
     })
@@ -209,6 +227,8 @@ export function AuthProvider({ children }) {
     setAssignments([])
     setActiveAssignmentIdState(null)
     setClasses([])
+    setAllClasses([])
+    setCurrentYear('')
     setClassReady(false)
     setSubscription(null)
   }, [])
@@ -288,6 +308,10 @@ export function AuthProvider({ children }) {
       activeAssignment,
       setActiveAssignment,
       classes,
+      /** Every scoped class across all years (management pages only). */
+      allClasses,
+      /** The effective current class year (pinned, else latest attendance). */
+      currentYear,
       classReady,
       ready: status === 'ready',
       isAuthenticated: Boolean(user),
@@ -348,6 +372,8 @@ export function AuthProvider({ children }) {
     assignments,
     activeAssignment,
     classes,
+    allClasses,
+    currentYear,
     classReady,
     subscription,
     status,

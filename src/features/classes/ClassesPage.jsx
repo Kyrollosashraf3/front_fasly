@@ -6,6 +6,7 @@ import { Icon } from '../../components/ui/Icon'
 import { Select } from '../../components/ui/Field'
 import { EmptyState, Loading } from '../../components/ui/States'
 import { ClassAPI } from '../../lib/endpoints'
+import { copticYearLabel } from '../../lib/format'
 import { ClassDialog } from './ClassDialog'
 import '../home/home.css'
 import './class.css'
@@ -19,7 +20,7 @@ import './class.css'
  */
 export default function ClassesPage() {
   usePageTitle('الفصول')
-  const { classes, classReady, can, user, isSuperAdmin, refreshClasses } = useAuth()
+  const { allClasses: classes, classReady, can, user, isSuperAdmin, refreshClasses } = useAuth()
   const toast = useToast()
   const isMgr = can.manageClasses(user)
 
@@ -89,7 +90,7 @@ export default function ClassesPage() {
         <div>
           <div className="page-head__sub">
             {classReady ? `${shown.length} فصل` : ' '}
-            {year && year !== 'all' ? ` في ${year}` : ''}
+            {year && year !== 'all' ? ` في ${copticYearLabel(year)}` : ''}
           </div>
         </div>
         <div className="page-head__actions">
@@ -103,11 +104,11 @@ export default function ClassesPage() {
                 aria-label="السنة الحالية"
               >
                 {currentYear && !years.includes(currentYear) && (
-                  <option value={currentYear}>{currentYear}</option>
+                  <option value={currentYear}>{copticYearLabel(currentYear)}</option>
                 )}
                 {years.map((item) => (
                   <option key={item} value={item}>
-                    {item}
+                    {copticYearLabel(item)}
                   </option>
                 ))}
               </Select>
@@ -122,7 +123,7 @@ export default function ClassesPage() {
               <option value="all">كل السنوات الدراسية</option>
               {years.map((item) => (
                 <option key={item} value={item}>
-                  {item}
+                  {copticYearLabel(item)}
                 </option>
               ))}
             </Select>
@@ -153,7 +154,7 @@ export default function ClassesPage() {
               <span className="module-card__text">
                 <span className="module-card__label">{c.name}</span>
                 {c.academic_year && (
-                  <span className="module-card__desc">{c.academic_year}</span>
+                  <span className="module-card__desc">{copticYearLabel(c.academic_year)}</span>
                 )}
               </span>
               {isMgr && <ClassDialog class={c} onSaved={afterChange} trigger="icon" />}

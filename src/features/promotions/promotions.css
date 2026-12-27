@@ -97,6 +97,40 @@
   border-top: 1px solid var(--surface-border);
 }
 
+.promo-mappings,
+.promo-moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.promo-mappings li,
+.promo-moves li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.promo-mappings__remove {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--surface-border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.promo-mappings__remove:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
 .promo-notes {
   margin: 0;
   padding: 0;

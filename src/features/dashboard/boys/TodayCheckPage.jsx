@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usePageTitle } from '../../../context/TitleContext'
+import { useAuth } from '../../../context/AuthContext'
 import { useDebounced, useQuery } from '../../../hooks'
 import { ClassAPI, DashboardAPI } from '../../../lib/endpoints'
 import { formatDate } from '../../../lib/format'
@@ -68,6 +69,7 @@ const columns = [
 
 export default function TodayCheckPage() {
   usePageTitle('فحص اليوم')
+  const { classes, classReady } = useAuth()
   const [classId, setClassId] = useState('')
   const [taskId, setTaskId] = useState('')
   const [status, setStatus] = useState('all')
@@ -77,7 +79,6 @@ export default function TodayCheckPage() {
   const [search, setSearch] = useState('')
   const query = useDebounced(search, 200)
 
-  const classesQuery = useQuery(() => ClassAPI.list(), [])
   const tasksQuery = useQuery(
     () => DashboardAPI.todayCheckTasks({ class_id: classId }),
     [classId],
@@ -89,7 +90,6 @@ export default function TodayCheckPage() {
     { enabled: Boolean(classId && taskId) },
   )
 
-  const classes = classesQuery.data || []
   const tasks = classId && !tasksQuery.loading ? tasksQuery.data || [] : []
   const data = classId && taskId && !checkQuery.loading ? checkQuery.data : null
   const boys = data?.boys || []
@@ -113,10 +113,8 @@ export default function TodayCheckPage() {
   }
 
   let content
-  if (classesQuery.loading) {
+  if (!classReady) {
     content = <SkeletonRows rows={6} cols={5} />
-  } else if (classesQuery.error) {
-    content = <ErrorState error={classesQuery.error} onRetry={classesQuery.refetch} />
   } else if (!classId) {
     content = <EmptyState icon="groups" title="اختار المرحلة" message="اختار المرحلة الأول لعرض مسابقاتها وفحص أولادها." />
   } else if (tasksQuery.loading) {
@@ -178,7 +176,7 @@ export default function TodayCheckPage() {
             <Select
               value={classId}
               onChange={(event) => selectClass(event.target.value)}
-              disabled={classesQuery.loading}
+              disabled={!classReady}
               searchable
               searchPlaceholder="ابحث باسم المرحلة..."
               placeholder="اختار المرحلة"
