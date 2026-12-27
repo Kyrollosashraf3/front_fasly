@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useDebounced } from '../../hooks'
 import { Badge } from '../../components/ui/Badge'
+import { ClassFilter } from '../../components/ui/ClassFilter'
 import { Button } from '../../components/ui/Button'
 import { SearchInput } from '../../components/ui/Field'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
@@ -27,13 +28,26 @@ const KIND_TABS = [
 
 /** «الفقرات» — the church's lesson library. */
 export default function LessonLibrary() {
-  const { can } = useAuth()
+  const { can, classes } = useAuth()
   const writeLessons = can.writeLessons()
 
   const [kind, setKind] = useState('')
+  const [classId, setClassId] = useState('')
   const [search, setSearch] = useState('')
   const query = useDebounced(search)
-  const lessons = useLessons({ kind, q: query })
+  const lessons = useLessons({ kind, q: query, classId })
+  const currentClassIds = useMemo(
+    () => new Set((classes || []).map((row) => Number(row.id))),
+    [classes],
+  )
+  const rows = useMemo(() => {
+    const list = lessons.data || []
+    if (classId) return list
+    // No class chosen: keep only lessons assigned to a current-year class.
+    return list.filter((lesson) =>
+      (lesson.assignments || []).some((item) => currentClassIds.has(Number(item.classId))),
+    )
+  }, [lessons.data, classId, currentClassIds])
 
   const [details, setDetails] = useState(null)
   const [formOpen, setFormOpen] = useState(false)
@@ -42,6 +56,14 @@ export default function LessonLibrary() {
   return (
     <div className="lessons-stack">
       <Toolbar className="lessons-toolbar">
+        {classes.length > 0 && (
+          <ClassFilter
+            value={classId}
+            onChange={setClassId}
+            classes={classes}
+            allLabel="كل الفصول"
+          />
+        )}
         <SearchInput
           value={search}
           onChange={setSearch}
@@ -68,7 +90,7 @@ export default function LessonLibrary() {
         <SkeletonRows rows={6} cols={5} />
       ) : lessons.error ? (
         <ErrorState error={lessons.error} onRetry={lessons.refetch} />
-      ) : (lessons.data || []).length === 0 ? (
+      ) : rows.length === 0 ? (
         <EmptyState
           icon="inbox"
           title="مفيش فقرات"
@@ -95,7 +117,7 @@ export default function LessonLibrary() {
       ) : (
         <Table
           stackOnMobile
-          rows={lessons.data}
+          rows={rows}
           rowKey={(row) => row.id}
           columns={[
             {

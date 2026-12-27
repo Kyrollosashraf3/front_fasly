@@ -22,15 +22,16 @@ export function useLessonTypes() {
   return useQuery(() => LessonTypeAPI.list(), [])
 }
 
-export function useLessons({ kind = '', q = '', isActive = '' } = {}) {
+export function useLessons({ kind = '', q = '', isActive = '', classId = '' } = {}) {
   return useQuery(
     () =>
       LessonAPI.list({
         kind: kind || undefined,
         q: q || undefined,
         isActive: isActive === '' ? undefined : isActive,
+        classId: classId || undefined,
       }),
-    [kind, q, String(isActive)],
+    [kind, q, String(isActive), String(classId)],
   )
 }
 

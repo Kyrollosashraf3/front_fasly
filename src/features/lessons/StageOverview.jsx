@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
+import { ClassFilter } from '../../components/ui/ClassFilter'
 import { Input } from '../../components/ui/Field'
 import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/States'
 import { Table } from '../../components/ui/Table'
@@ -20,8 +21,20 @@ export default function StageOverview({
 }) {
   const { classes } = useAuth()
   const toast = useToast()
+  const [classId, setClassId] = useState('')
   const [importOpen, setImportOpen] = useState(false)
   const [downloading, setDownloading] = useState(false)
+
+  const currentClassIds = useMemo(
+    () => new Set((classes || []).map((row) => Number(row.id))),
+    [classes],
+  )
+  const rows = useMemo(() => {
+    const list = overview.data || []
+    if (classId) return list.filter((row) => Number(row.classId) === Number(classId))
+    // No class chosen: every current-year class only.
+    return list.filter((row) => currentClassIds.has(Number(row.classId)))
+  }, [overview.data, classId, currentClassIds])
 
   const downloadTemplate = async () => {
     setDownloading(true)
@@ -38,7 +51,12 @@ export default function StageOverview({
   return (
     <div className="lessons-stack">
       <Toolbar className="lessons-toolbar">
-        <span className="lessons-fixedclass">خطة كل الفصول</span>
+        <ClassFilter
+          value={classId}
+          onChange={setClassId}
+          classes={classes}
+          allLabel="كل الفصول"
+        />
         <ToolbarSpacer />
         <div className="lessons-weeknav">
           <Input
@@ -90,7 +108,7 @@ export default function StageOverview({
         <SkeletonRows rows={6} cols={3} />
       ) : overview.error ? (
         <ErrorState error={overview.error} onRetry={overview.refetch} />
-      ) : (overview.data || []).length === 0 ? (
+      ) : rows.length === 0 ? (
         <EmptyState
           icon="calendar"
           title="مفيش فصول"
@@ -99,7 +117,7 @@ export default function StageOverview({
       ) : (
         <Table
           stackOnMobile
-          rows={overview.data}
+          rows={rows}
           rowKey={(row) => row.classId}
           columns={[
             {

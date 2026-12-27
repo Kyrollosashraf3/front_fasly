@@ -6,6 +6,7 @@ import { useToast } from '../../context/ToastContext'
 import { useQuery } from '../../hooks'
 import { Badge } from '../../components/ui/Badge'
 import { Button, IconButton } from '../../components/ui/Button'
+import { ClassFilter } from '../../components/ui/ClassFilter'
 import { Field, Input } from '../../components/ui/Field'
 import { Icon } from '../../components/ui/Icon'
 import { Modal } from '../../components/ui/Modal'
@@ -34,6 +35,7 @@ export default function ReferencesPage() {
 
   const [selectedId, setSelectedId] = useState(null)
   const [dialog, setDialog] = useState(null)
+  const [classId, setClassId] = useState('')
   const [query, setQuery] = useState('')
   const [term, setTerm] = useState('')
 
@@ -48,18 +50,47 @@ export default function ReferencesPage() {
     [],
   )
   const folders = data || []
-  const selected = folders.find((row) => row.id === selectedId) || null
+  const currentClassIds = useMemo(
+    () => new Set((classes || []).map((row) => Number(row.id))),
+    [classes],
+  )
+  const visibleFolders = useMemo(() => {
+    return folders.filter((folder) => {
+      const ids = (folder.effectiveClassIds || []).map(Number)
+      if (!ids.length) return true
+      if (classId) return ids.includes(Number(classId))
+      // No class chosen: a folder counts if any current-year class sees it.
+      return ids.some((id) => currentClassIds.has(id))
+    })
+  }, [folders, classId, currentClassIds])
+  const selected = visibleFolders.find((row) => row.id === selectedId) || null
 
   const search = useQuery(() => ReferenceAPI.search(term), [term], {
     enabled: term.length > 0,
   })
+  const allowedFolderIds = useMemo(
+    () => new Set(visibleFolders.map((row) => row.id)),
+    [visibleFolders],
+  )
+  const searchData = useMemo(() => {
+    if (!search.data) return search.data
+    return {
+      folders: (search.data.folders || []).filter((row) => allowedFolderIds.has(row.id)),
+      files: (search.data.files || []).filter((row) =>
+        allowedFolderIds.has(row.folderId),
+      ),
+    }
+  }, [search.data, allowedFolderIds])
 
-  const byId = useMemo(() => new Map(folders.map((row) => [row.id, row])), [folders])
+  const byId = useMemo(
+    () => new Map(visibleFolders.map((row) => [row.id, row])),
+    [visibleFolders],
+  )
 
   const tree = useMemo(() => {
     const children = new Map()
     const roots = []
-    for (const folder of folders) {
+    for (const folder of visibleFolders) {
       const parentKey =
         folder.parentId != null && byId.has(folder.parentId) ? folder.parentId : null
       if (parentKey == null) {
@@ -74,7 +105,7 @@ export default function ReferencesPage() {
       children: (children.get(folder.id) || []).map(build),
     })
     return roots.map(build)
-  }, [folders, byId])
+  }, [visibleFolders, byId])
 
   const trail = useMemo(() => {
     const list = []
@@ -87,13 +118,19 @@ export default function ReferencesPage() {
   }, [selected, byId])
 
   const children = selected
-    ? folders.filter((row) => row.parentId === selected.id)
+    ? visibleFolders.filter((row) => row.parentId === selected.id)
     : []
 
   const scopeLabel = (folder) =>
     folder.effectiveClassNames?.length
       ? folder.effectiveClassNames.join(' · ')
       : 'كل الفصول'
+
+  const changeClass = (next) => {
+    setClassId(next)
+    setSelectedId(null)
+    setQuery('')
+  }
 
   const removeFolder = async (folder) => {
     const sure = await modal.confirm({
@@ -120,22 +157,30 @@ export default function ReferencesPage() {
             فولدرات وملفات «مراجع» — كل فولدر يظهر لمجموعة الفصول اللي تختارها.
           </div>
         </div>
-        {write && (
-          <Button
-            variant="primary"
-            icon={<Icon name="folder" size={16} />}
-            onClick={() => setDialog({ mode: 'create', parentId: null })}
-          >
-            فولدر جديد
-          </Button>
-        )}
+        <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <ClassFilter
+            value={classId}
+            onChange={changeClass}
+            classes={classes}
+            allLabel="كل الفصول"
+          />
+          {write && (
+            <Button
+              variant="primary"
+              icon={<Icon name="folder" size={16} />}
+              onClick={() => setDialog({ mode: 'create', parentId: null })}
+            >
+              فولدر جديد
+            </Button>
+          )}
+        </div>
       </div>
 
       {loading && !data ? (
         <SkeletonRows rows={6} cols={3} />
       ) : error ? (
         <ErrorState error={error} onRetry={refetch} />
-      ) : folders.length === 0 ? (
+      ) : visibleFolders.length === 0 ? (
         <EmptyState
           icon="folder"
           title="لسه مفيش فولدرات"
@@ -202,7 +247,7 @@ export default function ReferencesPage() {
                 term={term}
                 loading={search.loading}
                 error={search.error}
-                data={search.data}
+                data={searchData}
                 onRetry={search.refetch}
                 onOpenFolder={(id) => {
                   setSelectedId(id)
