@@ -103,7 +103,6 @@ export function useTeams() {
       .map((row) => ({
         value: String(row.assignmentId),
         label: row.fullName,
-        hint: row.roleName === 'user' ? 'ولد' : 'خادم',
       }))
   }
 
@@ -123,7 +122,6 @@ export function useTeams() {
       .map((row) => ({
         value: String(row.assignmentId),
         label: row.fullName,
-        hint: row.roleName === 'user' ? 'ولد' : 'خادم',
       }))
   }
 
