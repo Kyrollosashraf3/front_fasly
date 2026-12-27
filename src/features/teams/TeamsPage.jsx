@@ -212,9 +212,6 @@ export default function TeamsPage() {
                     {String(member.fullName || '').trim().charAt(0)}
                   </span>
                   <span className="teams__member-name">{member.fullName}</span>
-                  <Badge kind={member.memberType === 'teacher' ? 'blue' : 'green'}>
-                    {member.memberType === 'teacher' ? 'خادم' : 'ولد'}
-                  </Badge>
                   {canWrite && (
                     <button
                       type="button"
