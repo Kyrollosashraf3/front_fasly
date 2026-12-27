@@ -197,3 +197,129 @@
   color: var(--gold);
   font-weight: var(--weight-semibold);
 }
+
+/* ------------------------------------------------ searchable nav groups */
+.sidebar__search {
+  position: sticky;
+  top: calc(var(--sp-4) * -1);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: calc(var(--sp-4) * -1) 0 0;
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.24);
+  color: var(--text-on-dark-muted);
+}
+
+.sidebar__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: var(--text-sm);
+  outline: none;
+}
+
+.sidebar__search input::placeholder {
+  color: var(--text-on-dark-muted);
+}
+
+.sidebar__search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.sidebar__search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+}
+
+.sidebar__groups {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar__group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar__group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px var(--sp-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-on-dark-muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.6px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.sidebar__group-head:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+
+.sidebar__group-icon {
+  display: inline-flex;
+  opacity: 0.8;
+}
+
+.sidebar__group-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.sidebar__group-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 10px;
+  text-align: center;
+  letter-spacing: 0;
+}
+
+.sidebar__group-chevron {
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.sidebar__group-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.sidebar__group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: var(--sp-2);
+}
+
+.sidebar__empty {
+  margin: var(--sp-3) 0;
+  padding: 0 var(--sp-3);
+  color: var(--text-on-dark-muted);
+  font-size: var(--text-sm);
+}

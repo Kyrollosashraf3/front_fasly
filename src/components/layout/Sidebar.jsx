@@ -9,7 +9,7 @@ import { ROLE_LABELS } from '../../lib/roles'
 import { userLabel } from '../../lib/constants'
 import RecordVisitDialog from '../../features/visits/RecordVisitDialog'
 import { accountLinks, classIdFrom } from './navLinks'
-import { ClassesList, ClassNav, GlobalNav, NavItem, RootNav } from './SidebarNav'
+import { ClassesList, NavItem, SidebarGroups } from './SidebarNav'
 
 export function Sidebar({ onClose }) {
   const { user, logout, classes, classReady, canAccess, currentRole, can } = useAuth()
@@ -18,6 +18,7 @@ export function Sidebar({ onClose }) {
   const modal = useModal()
   // «تسجيل اعتراف» لأبونا: إجراء خارجي في الشريط، مش تبويب جوه صفحة المواعيد.
   const [recording, setRecording] = useState(false)
+  const [search, setSearch] = useState('')
   const recordVisit = can.recordVisits()
   // «افتقاد» لأبونا بيفتح نفس صفحة الخادم (/followup) بدل نافذة منفصلة.
   const followUp = can.writeFollowUp(user)
@@ -56,6 +57,27 @@ export function Sidebar({ onClose }) {
       </div>
 
       <div className="sidebar__body">
+        <div className="sidebar__search">
+          <Icon name="search" size={15} />
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="ابحث عن صفحة..."
+            aria-label="بحث في القائمة"
+          />
+          {search && (
+            <button
+              type="button"
+              className="sidebar__search-clear"
+              aria-label="مسح البحث"
+              onClick={() => setSearch('')}
+            >
+              <Icon name="close" size={13} />
+            </button>
+          )}
+        </div>
+
         {recordVisit && (
           <div className="sidebar__section sidebar__quick">
             <button
@@ -78,26 +100,15 @@ export function Sidebar({ onClose }) {
             )}
           </div>
         )}
-        <RootNav onNavigate={onClose} />
-        {multi ? (
-          <GlobalNav onNavigate={onClose} />
-        ) : (
-          <>
-            {classId ? (
-              <ClassNav classId={classId} onNavigate={onClose} />
-            ) : (
-              <ClassesList onNavigate={onClose} />
-            )}
-            {/* اختيار كنيسة واحدة بيحوّل السايد بار لنطاق الفصل، فزرار
-                «الفصول» لازم يفضل موجود لمدير الفصول. */}
-            {can.manageClasses(user) && (
-              <div className="sidebar__section">
-                <div className="sidebar__label">الإدارة</div>
-                <NavItem to="/classes" icon="list" label="الفصول" onClick={onClose} />
-              </div>
-            )}
-          </>
-        )}
+        <SidebarGroups
+          search={search}
+          classId={classId}
+          onNavigate={() => {
+            setSearch('')
+            onClose?.()
+          }}
+        />
+        {!multi && !classId && <ClassesList onNavigate={onClose} />}
       </div>
 
       <div className="sidebar__footer">
