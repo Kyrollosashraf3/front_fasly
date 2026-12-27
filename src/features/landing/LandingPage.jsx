@@ -15,13 +15,27 @@ const PHONE = '+201281875199'
 const waLink = (message) => `${WHATSAPP}?text=${encodeURIComponent(message)}`
 
 const CONTACTS = [
-  { icon: 'whatsapp', label: 'واتساب', value: '+20 128 187 5199', href: WHATSAPP, primary: true },
-  { icon: 'phone', label: 'تليفون', value: PHONE, href: `tel:${PHONE}` },
-  { icon: 'mail', label: 'الإيميل', value: EMAIL, href: `mailto:${EMAIL}` },
-  { icon: 'user', label: 'LinkedIn', value: 'kyrollos-ashraf', href: LINKEDIN },
-  { icon: 'grid', label: 'GitHub', value: 'Kyrollosashraf3', href: GITHUB },
-  { icon: 'star', label: 'البورتفوليو', value: 'kero.up.railway.app', href: PORTFOLIO },
+  { icon: 'whatsapp', label: 'واتساب', href: WHATSAPP, primary: true },
+  { icon: 'phone', label: 'تليفون', href: `tel:${PHONE}` },
+  { icon: 'mail', label: 'الإيميل', href: `mailto:${EMAIL}` },
+  { icon: 'user', label: 'LinkedIn', href: LINKEDIN },
+  { icon: 'grid', label: 'GitHub', href: GITHUB },
+  { icon: 'star', label: 'البورتفوليو', href: PORTFOLIO },
 ]
+
+// صور قسم «شاشات وأزرار من جوّه النظام» بتتحمّل تلقائيًا من الفولدر ده.
+// اسم الملف (من غير الامتداد) هو العنوان اللي يظهر تحت الصورة.
+const SCREEN_FILES = import.meta.glob(
+  '../../assets/landing-screens/*.{png,jpg,jpeg,webp,avif,gif,svg}',
+  { eager: true, query: '?url', import: 'default' },
+)
+const SITE_SCREENS = Object.entries(SCREEN_FILES)
+  .map(([path, url]) => {
+    const file = path.split('/').pop() || ''
+    const title = file.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim()
+    return { url, title }
+  })
+  .sort((a, b) => a.title.localeCompare(b.title, 'ar'))
 
 const STATS = [
   { value: '13', label: 'فصل دراسي' },
@@ -32,14 +46,18 @@ const STATS = [
 
 const FEATURES = [
   { icon: 'boys', title: 'سجل الشعب', text: 'بيانات كاملة لكل ولد وخادم: رقم قومي، مهارات، اعتراف، وملاحظات المتابعة.' },
-  { icon: 'calendar', title: 'حضور الجمعة والقداس', text: 'شيت واحد للأسبوع، بيعمل حساب المواظبة والغياب المتكرر لوحده.' },
+  { icon: 'camera', title: 'صور الأولاد', text: 'ارفع صور متعددة لكل ولد، وصورته تظهر في القوائم وملف الشخص.' },
+  { icon: 'calendar', title: 'حضور يدوي وبصمة الوجه', text: 'حضور الجمعة والقداس يدوي أو ببصمة الوجه، مع حساب المواظبة والغياب المتكرر.' },
+  { icon: 'church', title: 'حجز الاعترافات', text: 'الولد أو الخادم يحجز ميعاد اعتراف، وأبونا يتابع الطلبات والمواعيد.' },
   { icon: 'heart', title: 'افتقاد وخط زيارات', text: 'تسجيل الافتقاد الأسبوعي وخريطة طريق لأقرب البيوت للزيارة.' },
+  { icon: 'gift', title: 'الطايو', text: 'محافظ للأولاد والفرق، وحد سنوي للفصل، ومكافآت المسابقات والتسميع.' },
+  { icon: 'clipboard', title: 'تقييم الخادم', text: 'حضور الخادم، الافتقاد، التحضير، والالتزام الأسبوعي في تقرير واحد.' },
   { icon: 'chart', title: 'تحليلات الأداء', text: 'لوحات للأولاد والخدام والافتقاد، بأرقام واضحة لكل أسبوع.' },
   { icon: 'trophy', title: 'مسابقات وتسميع', text: 'تسجيل التسميع والطايو المستحق لكل ولد ولكل فريق.' },
-  { icon: 'clipboard', title: 'فقرات وخطط', text: 'مكتبة فقرات وتوزيعها على الفصول مع خطة كل مرحلة.' },
+  { icon: 'note', title: 'فقرات وخطط', text: 'مكتبة فقرات وتوزيعها على الفصول مع خطة كل مرحلة.' },
   { icon: 'grid', title: 'وسائل إيضاح', text: 'مخزن كامل للوسائل: أرصدة، طلبات، تسليمات، واسترجاعات.' },
-  { icon: 'shield', title: 'صلاحيات دقيقة', text: 'كل دور بيشوف شغله بس: خادم، أمين فصل، أمين مرحلة، أبونا.' },
   { icon: 'bell', title: 'إشعارات فورية', text: 'رسالة على موبايل الخدام أول ما يفتح الافتقاد أو الغياب.' },
+  { icon: 'shield', title: 'صلاحيات دقيقة', text: 'كل دور بيشوف شغله بس: خادم، أمين فصل، أمين مرحلة، أبونا.' },
 ]
 
 const STEPS = [
@@ -257,6 +275,30 @@ export default function LandingPage() {
               الشعب، الحضور، الافتقاد، الفقرات، الرحلات والمسابقات — نظام واحد
               بيلغي الورق والشيتات، ويدّي كل خادم شغله من موبايله في ثواني.
             </p>
+            <div className="lp-audience">
+              <span className="lp-audience__title">تطبيق لكل الشعب</span>
+              <div className="lp-audience__roles">
+                {[
+                  'الولد',
+                  'الخادم',
+                  'أمين الفصل',
+                  'أمين المرحلة',
+                  'السكرتارية',
+                  'وسائل الإيضاح',
+                  'أبونا',
+                ].map((role) => (
+                  <span className="lp-audience__pill" key={role}>
+                    {role}
+                  </span>
+                ))}
+              </div>
+              <ul className="lp-audience__list">
+                <li>مناسب لإدارة كل الخدمات من ابتدائي لجامعيين لاجتماع الخدام والشعب.</li>
+                <li>كل أمين بيشوف فصله.</li>
+                <li>كل أمين مرحلة بيشوف خدامه.</li>
+                <li>وأبونا شايف كل الخدمات.</li>
+              </ul>
+            </div>
             <div className="lp-hero__cta">
               <a className="lp-btn lp-btn--gold lp-btn--lg" href={waLink('مرحبا، عايز أعرف أكتر عن فصلي')}>
                 <Icon name="whatsapp" size={18} /> ابدأ من واتساب
@@ -284,23 +326,34 @@ export default function LandingPage() {
                     <b>أهلاً يا مينا</b>
                     <small>أمين فصل — أولى إعدادي</small>
                   </div>
+                  <span className="lp-phone__bell" aria-label="عندك إشعار جديد">
+                    <Icon name="bell" size={16} />
+                    <i />
+                  </span>
                 </div>
-                <div className="lp-phone__card">
-                  <small>حضور الجمعة</small>
-                  <b>٤٢ / ٤٨</b>
-                  <div className="lp-phone__bar"><span /></div>
+                <div className="lp-phone__notif">
+                  <span className="lp-phone__notif-icon">
+                    <Icon name="bell" size={14} />
+                  </span>
+                  <span>ابونا بيفكرك بكرا ميعاد اعترافك الساعة 5</span>
                 </div>
                 <div className="lp-phone__tiles">
                   {[
-                    ['boys', 'الشعب'],
-                    ['calendar', 'الحضور'],
-                    ['heart', 'الافتقاد'],
-                    ['chart', 'التحليل'],
-                    ['trophy', 'المسابقات'],
-                    ['gift', 'الطايو'],
+                    ['camera', 'حضور بالبصمة'],
+                    ['gift', 'ابعت طايو'],
+                    ['heart', 'سجل افتقاد'],
+                    ['pin', 'لوكيشن ولد'],
+                    ['chart', 'أداء خدامي'],
+                    ['navigate', 'اشتراك رحلة'],
+                    ['trophy', 'مسابقة جديدة'],
+                    ['grid', 'اطلب وسيلة إيضاح'],
+                    ['calendar', 'مواظبة'],
+                    ['phone', 'محتاج افتقاد'],
+                    ['star', 'أعياد ميلاد'],
+                    ['clipboard', 'توزيع فقرات'],
                   ].map(([icon, label]) => (
                     <div className="lp-tile" key={label}>
-                      <Icon name={icon} size={18} />
+                      <Icon name={icon} size={17} />
                       <span>{label}</span>
                     </div>
                   ))}
@@ -339,22 +392,23 @@ export default function LandingPage() {
           <SectionHead
             kicker="شوف التطبيق"
             title="شاشات وأزرار من جوّه النظام"
-            text="لوحات الأداء، شيت الحضور، وأزرار الشاشة — بنفس الشكل اللي الخدام بيشوفوه."
+            text="صور حقيقية من جوه النظام — العنوان اللي تحت كل صورة هو اسم ملفها."
           />
-          <div className="lp-screens">
-            <figure className="lp-screen lp-reveal">
-              <ScreenMock kind="dashboard" />
-              <figcaption>لوحة أداء الأولاد: حضور، غياب متكرر، افتقاد.</figcaption>
-            </figure>
-            <figure className="lp-screen lp-reveal">
-              <ScreenMock kind="sheet" />
-              <figcaption>شيت حضور الجمعة — تيك واحد والحفظ مرة واحدة.</figcaption>
-            </figure>
-            <figure className="lp-screen lp-reveal">
-              <ScreenMock kind="buttons" />
-              <figcaption>أزرار الشاشة: إضافة، اعتراف، حفظ، تصدير.</figcaption>
-            </figure>
-          </div>
+          {SITE_SCREENS.length === 0 ? (
+            <p className="lp-screens-empty">
+              لسه مفيش صور للشاشات. حط الصور في فولدر
+              src/assets/landing-screens وستظهر هنا تلقائيًا.
+            </p>
+          ) : (
+            <div className="lp-screens">
+              {SITE_SCREENS.map((screen) => (
+                <figure className="lp-screen lp-reveal" key={screen.url}>
+                  <img src={screen.url} alt={screen.title} loading="lazy" />
+                  <figcaption>{screen.title}</figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* ----------------------------------------------------------- steps */}
@@ -444,8 +498,8 @@ export default function LandingPage() {
               <span className="lp-kicker">تواصل</span>
               <h2>خلّينا نشغّل خدمتك</h2>
               <p>
-                ابعت رسالة على واتساب أو كلّمني على التليفون. هجاوبك بنفسي وأوريك
-                النظام شغال.
+                فيه شخص من التيم هيتواصل معاك بسرعة ويجاوبك على كل التفاصيل،
+                وتقدر تطلب ميتنج مجانًا نناقش فيه كل احتياجاتك.
               </p>
               <div className="lp-contact__person">
                 <span className="lp-contact__avatar">KA</span>
@@ -455,9 +509,6 @@ export default function LandingPage() {
                   <small>Cairo, Egypt</small>
                 </div>
               </div>
-              <a className="lp-btn lp-btn--gold lp-btn--lg" href={WHATSAPP}>
-                <Icon name="whatsapp" size={18} /> افتح واتساب
-              </a>
             </div>
             <div className="lp-contact__links">
               {CONTACTS.map((item) => (
@@ -467,13 +518,12 @@ export default function LandingPage() {
                   href={item.href}
                   target={item.href.startsWith('http') ? '_blank' : undefined}
                   rel="noreferrer"
+                  aria-label={item.label}
+                  title={item.label}
                 >
-                  <span className="lp-contact__icon"><Icon name={item.icon} size={18} /></span>
-                  <span className="lp-contact__text">
-                    <small>{item.label}</small>
-                    <b dir="ltr">{item.value}</b>
+                  <span className="lp-contact__icon">
+                    <Icon name={item.icon} size={22} />
                   </span>
-                  <Icon name="chevronEnd" size={14} />
                 </a>
               ))}
             </div>

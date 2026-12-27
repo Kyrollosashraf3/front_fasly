@@ -242,10 +242,58 @@
 }
 .lp-hero p {
   max-width: 520px;
-  margin: 0 0 28px;
+  margin: 0 0 18px;
   color: var(--text-secondary);
   font-size: var(--text-md);
   line-height: 1.85;
+}
+
+.lp-audience {
+  max-width: 560px;
+  margin: 0 0 24px;
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--surface-border);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+.lp-audience__title {
+  display: block;
+  margin-bottom: 10px;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  color: var(--navy);
+}
+.lp-audience__roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.lp-audience__pill {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--navy-soft);
+  color: var(--navy);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+.lp-audience__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
+.lp-audience__list li::before {
+  content: '✓';
+  margin-inline-end: 6px;
+  color: var(--gold-hover);
+  font-weight: 800;
 }
 .lp-hero__cta {
   display: flex;
@@ -280,7 +328,7 @@
 }
 .lp-phone {
   position: relative;
-  width: 300px;
+  width: 330px;
   padding: 10px;
   border-radius: 40px;
   background: linear-gradient(160deg, var(--navy-deep), var(--navy));
@@ -332,6 +380,52 @@
   color: var(--text-secondary);
   font-size: 11px;
 }
+.lp-phone__bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-inline-start: auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  color: var(--navy);
+  flex: none;
+}
+.lp-phone__bell i {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #dc2626;
+  border: 2px solid var(--surface);
+}
+.lp-phone__notif {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: var(--radius-md);
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-border);
+  color: var(--navy-dark);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.lp-phone__notif-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--navy-dark);
+}
 .lp-phone__card {
   padding: 14px;
   border-radius: var(--radius-lg);
@@ -366,20 +460,22 @@
 .lp-phone__tiles {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 6px;
 }
 .lp-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 12px 4px;
+  gap: 4px;
+  padding: 9px 3px;
   border-radius: var(--radius-md);
   border: 1px solid var(--surface-border);
   background: var(--surface);
   color: var(--navy);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
   transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
 .lp-tile:hover {
@@ -549,11 +645,31 @@
   transform: translateY(-6px);
   box-shadow: var(--shadow-lg);
 }
+.lp-screen img {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--surface-border);
+  background: var(--bg);
+}
 .lp-screen figcaption {
   padding: 12px 6px 4px;
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
+  color: var(--navy);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-align: center;
   line-height: 1.6;
+}
+.lp-screens-empty {
+  margin: 0;
+  padding: var(--sp-5);
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--surface-border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  text-align: center;
+  direction: rtl;
 }
 .lp-mock {
   border-radius: var(--radius-lg);
@@ -899,7 +1015,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 22px;
+  margin-bottom: 0;
   padding: 14px;
   border-radius: var(--radius-lg);
   background: var(--bg);
@@ -928,26 +1044,30 @@
   font-size: var(--text-xs);
 }
 .lp-contact__links {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  align-content: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
 }
 .lp-contact__link {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px;
-  border-radius: var(--radius-md);
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border-radius: 50%;
   border: 1px solid var(--surface-border);
-  background: var(--surface);
+  background: var(--bg);
   color: var(--navy);
   transition: transform var(--dur-fast) var(--ease), border-color var(--dur) var(--ease),
-    box-shadow var(--dur) var(--ease);
+    box-shadow var(--dur) var(--ease), background var(--dur) var(--ease);
 }
 .lp-contact__link:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   border-color: var(--gold-border);
+  background: var(--gold-soft);
   box-shadow: var(--shadow-sm);
 }
 .lp-contact__link.is-primary {
@@ -957,10 +1077,6 @@
 .lp-contact__icon {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--navy-soft);
   color: var(--navy);
   flex: none;
 }
