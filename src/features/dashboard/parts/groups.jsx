@@ -1,6 +1,7 @@
 import { useAuth } from '../../../context/AuthContext'
-import { Button } from '../../../components/ui/Button'
+import { IconButton } from '../../../components/ui/Button'
 import { ContactActions } from '../../../components/ui/ContactActions'
+import { Icon } from '../../../components/ui/Icon'
 import { EmptyState } from '../../../components/ui/States'
 import { BoyName } from '../../boys/BoyName'
 import { formatShort } from '../../../lib/format'
@@ -53,8 +54,6 @@ export function ClassGroups({
                     flag={false}
                     suffix={badge ? badge(b) : null}
                   />
-                </div>
-                <div className="boy-card__actions">
                   {showContact && (
                     <ContactActions
                       phone={b.phone}
@@ -62,14 +61,14 @@ export function ClassGroups({
                       className="boy-card__contact"
                     />
                   )}
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="boy-card__open"
-                    onClick={() => onBoy?.(b)}
-                  >
-                    {actionLabel}
-                  </Button>
+                  {onBoy && (
+                    <IconButton
+                      icon={<Icon name="eye" size={14} />}
+                      className="boy-card__open"
+                      label={actionLabel || 'ملف'}
+                      onClick={() => onBoy?.(b)}
+                    />
+                  )}
                 </div>
               </div>
             ))}

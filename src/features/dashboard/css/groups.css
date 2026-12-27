@@ -6,10 +6,10 @@
   gap: var(--sp-4);
 }
 
-/* Boys are a compact card grid: 4 per row on desktop, 3 on a phone. */
+/* Boys are a compact card grid: 3 per row. */
 .name-list--boys {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -27,7 +27,18 @@
 .boy-card__main {
   display: flex;
   align-items: center;
+  gap: 4px;
   min-width: 0;
+}
+
+.boy-card__main .boy-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.boy-card__main .contact-actions,
+.boy-card__main .btn-icon {
+  flex: none;
 }
 
 .boy-card .boy-name {
