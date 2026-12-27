@@ -5,7 +5,7 @@ import { defineConfig } from 'vite'
 // START_Fasly.bat). In dev we proxy the handful of route prefixes it exposes
 // so the browser stays same-origin and CORS never enters the picture.
 // Anything else (VITE_API_BASE) is for prod.
-const API_TARGET = process.env.VITE_API_TARGET || 'http://127.0.0.1:9001'
+const API_TARGET = 'http://127.0.0.1:9001'
 
 // Person + assignment architecture: the backend exposes /persons and
 // /user-assignments; /boys and /teachers no longer exist.
