@@ -309,6 +309,47 @@ export function BoyProfileModal({ open, boy, onClose, onChanged }) {
                 )}
               </section>
 
+              <section>
+                <h4 className="profile__h">المسابقات</h4>
+                {profile.tasks?.length ? (
+                  <ul className="profile__timeline">
+                    {profile.tasks.map((t) => (
+                      <li key={t.id}>
+                        <span className="profile__dot" />
+                        <span className="bold">{t.task_name || '—'}</span>
+                        {t.date && (
+                          <Badge kind="blue">{formatDate(t.date, { withDay: false })}</Badge>
+                        )}
+                        <span className="xsmall muted">{t.value ?? 0} طايو</span>
+                        {t.received && <Badge kind="green">استلم الطايو</Badge>}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="small muted">لسه مفيش مسابقات مسجّلة.</p>
+                )}
+              </section>
+
+              <section>
+                <h4 className="profile__h">الرحلات</h4>
+                {profile.trips?.length ? (
+                  <ul className="profile__timeline">
+                    {profile.trips.map((t) => (
+                      <li key={t.id}>
+                        <span className="profile__dot" />
+                        <span className="bold">{t.trip_name || '—'}</span>
+                        {t.date && (
+                          <Badge kind="blue">{formatDate(t.date, { withDay: false })}</Badge>
+                        )}
+                        <Badge kind="green">حضر</Badge>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="small muted">لسه مفيش رحلات حضرها.</p>
+                )}
+              </section>
+
               {profile.notes?.length > 0 && (
                 <section>
                   <h4 className="profile__h">الملاحظات</h4>

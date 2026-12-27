@@ -55,9 +55,7 @@ export function FollowUpList({
                     </span>
                   )}
                 </button>
-              ) : (
-                <span className="xsmall muted">لسه ماتسجلش افتقاد</span>
-              )}
+              ) : null}
             </div>
 
             <div className="fu-row__actions">

@@ -16,6 +16,7 @@ export function useQuery(fetcher, deps = [], { enabled = true, initial = null } 
   const [state, setState] = useState({ data: initial, loading: enabled, error: null })
   const [nonce, setNonce] = useState(0)
   const fetcherRef = useRef(fetcher)
+  const keyRef = useRef(null)
 
   // The fetcher is usually an inline closure, so it is refreshed here rather
   // than being a dependency of the effect below (which would loop).
@@ -30,7 +31,11 @@ export function useQuery(fetcher, deps = [], { enabled = true, initial = null } 
     const ctrl = new AbortController()
     let alive = true
 
-    setState((s) => ({ ...s, loading: true, error: null }))
+    // A same-key refetch (after save, etc.) must not flip loading on when we
+    // already have data: that made the sheet unmount to a skeleton and jump.
+    const keyChanged = keyRef.current !== key
+    keyRef.current = key
+    setState((s) => ({ ...s, loading: keyChanged || s.data == null, error: null }))
 
     Promise.resolve(fetcherRef.current(ctrl.signal))
       .then((data) => {

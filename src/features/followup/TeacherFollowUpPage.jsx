@@ -272,9 +272,7 @@ export default function TeacherFollowUpPage({ onTypeChange }) {
                         <Badge kind={KIND[entry.status] || 'neutral'}>{statusLabel(entry.status)}</Badge>
                         <span className="xsmall muted">{formatDate(entry.action_date, { withDay: false })}</span>
                       </button>
-                    ) : (
-                      <span className="xsmall muted">لسه ماتسجلش افتقاد</span>
-                    )}
+                    ) : null}
                   </div>
                   <div className="fu-row__actions">
                     <Button

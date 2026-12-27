@@ -37,13 +37,6 @@ const SITE_SCREENS = Object.entries(SCREEN_FILES)
   })
   .sort((a, b) => a.title.localeCompare(b.title, 'ar'))
 
-const STATS = [
-  { value: '13', label: 'فصل دراسي' },
-  { value: '17', label: 'وحدة جاهزة' },
-  { value: '8', label: 'أدوار صلاحيات' },
-  { value: '100%', label: 'شغل من الموبايل' },
-]
-
 const FEATURES = [
   { icon: 'boys', title: 'سجل الشعب', text: 'بيانات كاملة لكل ولد وخادم: رقم قومي، مهارات، اعتراف، وملاحظات المتابعة.' },
   { icon: 'camera', title: 'صور الأولاد', text: 'ارفع صور متعددة لكل ولد، وصورته تظهر في القوائم وملف الشخص.' },
@@ -306,14 +299,6 @@ export default function LandingPage() {
               <a className="lp-btn lp-btn--ghost lp-btn--lg" href={PORTFOLIO} target="_blank" rel="noreferrer">
                 بورتفوليو المطوّر <Icon name="chevronEnd" size={14} />
               </a>
-            </div>
-            <div className="lp-stats">
-              {STATS.map((stat) => (
-                <div className="lp-stat" key={stat.label}>
-                  <b>{stat.value}</b>
-                  <span>{stat.label}</span>
-                </div>
-              ))}
             </div>
           </div>
           <div className="lp-hero__visual lp-reveal">
