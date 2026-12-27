@@ -120,28 +120,6 @@ export default function TokensPage() {
   const [boyBalanceBusy, setBoyBalanceBusy] = useState(false)
   const [walletTick, setWalletTick] = useState(0)
 
-  useEffect(() => {
-    if (activeMode !== 'boy' || !boyId) {
-      setBoyBalance(null)
-      return
-    }
-    let cancelled = false
-    setBoyBalanceBusy(true)
-    WalletAPI.boy(Number(boyId))
-      .then((wallet) => {
-        if (!cancelled) setBoyBalance(wallet?.balance ?? 0)
-      })
-      .catch(() => {
-        if (!cancelled) setBoyBalance(null)
-      })
-      .finally(() => {
-        if (!cancelled) setBoyBalanceBusy(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [activeMode, boyId, walletTick])
-
   const submitBoy = async (e) => {
     e.preventDefault()
     if (!boyId) return toast.error('اختر الولد.')
@@ -238,6 +216,28 @@ export default function TokensPage() {
     canBudget && { value: 'class', label: 'رصيد الفصل' },
   ].filter(Boolean)
   const activeMode = modes.some((item) => item.value === mode) ? mode : modes[0]?.value
+
+  useEffect(() => {
+    if (activeMode !== 'boy' || !boyId) {
+      setBoyBalance(null)
+      return
+    }
+    let cancelled = false
+    setBoyBalanceBusy(true)
+    WalletAPI.boy(Number(boyId))
+      .then((wallet) => {
+        if (!cancelled) setBoyBalance(wallet?.balance ?? 0)
+      })
+      .catch(() => {
+        if (!cancelled) setBoyBalance(null)
+      })
+      .finally(() => {
+        if (!cancelled) setBoyBalanceBusy(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [activeMode, boyId, walletTick])
 
   return (
     <>
