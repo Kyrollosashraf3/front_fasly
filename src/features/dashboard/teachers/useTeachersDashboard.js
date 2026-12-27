@@ -116,28 +116,53 @@ export function useTeachersDashboard() {
   const late = d?.confession?.servants
 
   const teacherById = useMemo(
-    () => new Map((absentQuery.data?.teachers || []).map((t) => [t.id, t])),
+    () =>
+      new Map(
+        (absentQuery.data?.teachers || []).map((t) => [
+          t.assignmentId ?? t.id,
+          t,
+        ]),
+      ),
     [absentQuery.data],
   )
 
-  /** Servants marked absent (attend = false) on the chosen day. */
+  /**
+   * Servants absent on the chosen day.
+   *
+   * A check row holds TRUE or NULL only: a servant who was absent keeps no row,
+   * or a row with attend = null when another tick was recorded. So absence is
+   * every servant of a class whose sheet was taken that day without attend=true.
+   */
   const absentServants = useMemo(() => {
-    return (absentQuery.data?.checks || [])
-      .filter((c) => c.attend === false)
-      .map((c) => {
-        const t = teacherById.get(c.teacher_id)
+    const checks = absentQuery.data?.checks || []
+    const teachers = absentQuery.data?.teachers || []
+    const sessionClasses = new Set(checks.map((c) => c.class_id))
+    const presentIds = new Set(
+      checks
+        .filter((c) => c.attend === true)
+        .map((c) => c.teacherAssignmentId ?? c.teacher_id)
+        .filter((id) => id != null),
+    )
+    return teachers
+      .filter((t) => {
+        const id = t.assignmentId ?? t.id
+        const cid = t.classId ?? t.class_id
+        return sessionClasses.has(cid) && !presentIds.has(id)
+      })
+      .map((t) => {
+        const id = t.assignmentId ?? t.id
         return {
-          teacher_id: c.teacher_id,
-          teacher_name: t?.teacher_name || `خادم #${c.teacher_id}`,
-          class_id: c.class_id,
-          phone: t?.phone,
-          phone_2: t?.phone_2,
+          teacher_id: id,
+          teacher_name: t.fullName ?? t.teacher_name ?? `خادم #${id}`,
+          class_id: t.classId ?? t.class_id,
+          phone: t.phone,
+          phone_2: t.phone2 ?? t.phone_2,
         }
       })
       .sort((a, b) =>
         String(a.teacher_name).localeCompare(String(b.teacher_name), 'ar'),
       )
-  }, [absentQuery.data, teacherById])
+  }, [absentQuery.data])
 
   const perfKey = PERF_KEYS[perfMetric] || 'score'
   const perfLabel = PERF_LABELS[perfMetric] || 'مجموع النقاط'
@@ -186,7 +211,7 @@ export function useTeachersDashboard() {
       })
       .map((s) => {
         const t = teacherById.get(s.teacher_id)
-        return { ...s, phone: t?.phone, phone_2: t?.phone_2 }
+        return { ...s, phone: t?.phone, phone_2: t?.phone2 ?? t?.phone_2 }
       })
       .sort((a, b) => {
         const sa = Number(a.score ?? 0)

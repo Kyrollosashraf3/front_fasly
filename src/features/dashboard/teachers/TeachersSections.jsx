@@ -25,8 +25,8 @@ const RANK_OPTIONS = [
 ]
 
 const ORDER_OPTIONS = [
-  { value: 'desc', label: 'تنازلي' },
-  { value: 'asc', label: 'تصاعدي' },
+  { value: 'desc', label: 'من الأعلى للأقل' },
+  { value: 'asc', label: 'من الأقل للأعلى' },
 ]
 
 /** The servants table shared by every view that needs the raw numbers. */
@@ -178,7 +178,7 @@ export function PerformanceView({
 
       <DashSection
         title="منحنى أداء الخدام"
-        hint={`${perfLabel} — ${perfRank === 'best' ? 'أفضل' : 'أضعف'} ${perfServants.length} خادم، مرتبين ${perfOrder === 'asc' ? 'تصاعديًا' : 'تنازليًا'}. أعلى قيمة ${maxValue} · أقل قيمة ${minValue} · المتوسط ${avgValue}.`}
+        hint={`${perfLabel} — ${perfRank === 'best' ? 'أفضل' : 'أضعف'} ${perfServants.length} خادم. أعلى قيمة ${maxValue} · أقل قيمة ${minValue} · المتوسط ${avgValue}.`}
       >
         <div className="dash-filters">
           <Tabs value={perfRank} onChange={setPerfRank} options={RANK_OPTIONS} />
@@ -197,6 +197,7 @@ export function PerformanceView({
               items={perfServants}
               metricKey={perfKey}
               metricLabel={perfLabel}
+              classLabel={classLabel}
             />
           ) : (
             <EmptyState

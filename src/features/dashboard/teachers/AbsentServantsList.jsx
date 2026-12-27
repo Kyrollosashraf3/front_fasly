@@ -2,9 +2,9 @@ import { ContactActions } from '../../../components/ui/ContactActions'
 import { Select } from '../../../components/ui/Field'
 import { EmptyState, ErrorState, SkeletonRows } from '../../../components/ui/States'
 import { formatDate } from '../../../lib/format'
-import { AbsentNowBadge, DashSection } from '../parts'
+import { DashSection } from '../parts'
 
-/** Servants marked absent on a chosen day (today or the last Friday). */
+/** Servants absent on a chosen day (today or the last Friday). */
 export function AbsentServantsList({
   servants,
   date,
@@ -20,7 +20,7 @@ export function AbsentServantsList({
   return (
     <DashSection
       title="سجل الغياب"
-      hint={`الخدام اللي اتسجل غيابهم في ${formatDate(date)} — كلّمهم واطمن عليهم.`}
+      hint={`الخدام اللي كانوا غايبين في ${formatDate(date)} — كلّمهم واطمن عليهم.`}
       control={
         <Select
           value={mode}
@@ -49,17 +49,24 @@ export function AbsentServantsList({
           }
         />
       ) : (
-        <div className="name-list">
+        <div className="name-list name-list--boys">
           {servants.map((s) => (
-            <div className="name-list__item" key={s.teacher_id}>
-              <span className="name-list__main">
-                <strong>{s.teacher_name}</strong>
-                {!singleClass && (
-                  <span className="muted small">• {classLabel(s.class_id)}</span>
-                )}
-                <ContactActions phone={s.phone} phone2={s.phone_2} />
-              </span>
-              <AbsentNowBadge />
+            <div className="boy-card" key={s.teacher_id}>
+              <div className="boy-card__main">
+                <strong className="truncate" title={s.teacher_name}>
+                  {s.teacher_name}
+                </strong>
+              </div>
+              {!singleClass && (
+                <span className="xsmall muted truncate">{classLabel(s.class_id)}</span>
+              )}
+              <div className="boy-card__actions">
+                <ContactActions
+                  phone={s.phone}
+                  phone2={s.phone_2}
+                  className="boy-card__contact boy-card__contact--end"
+                />
+              </div>
             </div>
           ))}
         </div>

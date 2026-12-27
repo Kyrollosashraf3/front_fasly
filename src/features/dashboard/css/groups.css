@@ -58,6 +58,16 @@
   gap: 4px;
 }
 
+.boy-card__contact--end {
+  margin-inline-start: auto;
+}
+
+.boy-card strong.truncate {
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--navy);
+}
+
 .boy-card__contact .contact-actions__btn {
   width: 24px;
   height: 24px;
