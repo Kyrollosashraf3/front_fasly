@@ -254,6 +254,51 @@ function PastYearsSection({ personId }) {
                       ) : (
                         <p className="small muted">مفيش ملاحظات افتقاد مكتوبة.</p>
                       )}
+
+                      <h5 className="past-notes__h">المسابقات</h5>
+                      {row.tasks?.length ? (
+                        <ul className="profile__timeline">
+                          {row.tasks.map((task) => (
+                            <li key={task.id}>
+                              <span className="profile__dot" />
+                              <span className="bold">{task.task_name || '—'}</span>
+                              {task.date && (
+                                <Badge kind="blue">
+                                  {formatDate(task.date, { withDay: false })}
+                                </Badge>
+                              )}
+                              <span className="xsmall muted">{task.value ?? 0} طايو</span>
+                              {task.received ? (
+                                <Badge kind="green">استلم الطايو</Badge>
+                              ) : (
+                                <Badge kind="neutral">لم يستلم</Badge>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="small muted">مفيش مسابقات مسجلة في السنة دي.</p>
+                      )}
+
+                      <h5 className="past-notes__h">الرحلات</h5>
+                      {row.trips?.length ? (
+                        <ul className="profile__timeline">
+                          {row.trips.map((trip) => (
+                            <li key={trip.id}>
+                              <span className="profile__dot" />
+                              <span className="bold">{trip.trip_name || '—'}</span>
+                              {trip.date && (
+                                <Badge kind="blue">
+                                  {formatDate(trip.date, { withDay: false })}
+                                </Badge>
+                              )}
+                              <Badge kind="green">حضر</Badge>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="small muted">مفيش رحلات قديمة مسجلة.</p>
+                      )}
                     </>
                   )}
                 </div>
@@ -514,7 +559,7 @@ export function BoyProfileModal({ open, boy, onClose, onChanged }) {
                 </section>
               )}
 
-              {personId && can.runPromotions(user) && (
+              {personId && can.writeDirectory(user) && (
                 <PastYearsSection key={personId} personId={personId} />
               )}
 
