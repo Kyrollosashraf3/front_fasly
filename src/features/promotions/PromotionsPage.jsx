@@ -57,6 +57,8 @@ export default function PromotionsPage() {
   const classYears = useQuery(() => ClassAPI.years(), [])
   const yearList = useMemo(() => years.data || [], [years.data])
 
+  const [fromYearId, setFromYearId] = useState('')
+  const [toYearId, setToYearId] = useState('')
   const [fromClassId, setFromClassId] = useState('')
   const [toClassId, setToClassId] = useState('')
   const [mappings, setMappings] = useState([])
@@ -73,16 +75,24 @@ export default function PromotionsPage() {
   const directoryBoys = useQuery(() => BoyAPI.list(), [])
 
   // السنة الحالية = السنة المثبتة من السوبر أدمن أو سنة آخر حضور، والي بعدها +1.
+  // والأدمن يقدر يغيّر «من سنة» و«إلى سنة» من الاختيارات فوق.
   const currentName = classYears.data?.current_year || ''
-  const fromYear = useMemo(() => {
+  const autoFromYear = useMemo(() => {
     if (!yearList.length) return null
     return (
       yearList.find((y) => y.name === currentName) ||
+      yearList.find((y) => sameYear(y.name, currentName)) ||
       yearList.find((y) => y.is_current) ||
       yearList[0]
     )
   }, [yearList, currentName])
+  const fromYear = useMemo(
+    () => yearList.find((y) => String(y.id) === String(fromYearId)) || autoFromYear,
+    [yearList, fromYearId, autoFromYear],
+  )
   const toYear = useMemo(() => {
+    const chosen = yearList.find((y) => String(y.id) === String(toYearId))
+    if (chosen) return chosen
     if (!fromYear) return null
     const nextName = nextYearLabel(fromYear.name)
     if (!nextName) return null
@@ -91,7 +101,7 @@ export default function PromotionsPage() {
       yearList.find((y) => sameYear(y.name, nextName)) ||
       { id: null, name: nextName, pending: true }
     )
-  }, [yearList, fromYear])
+  }, [yearList, toYearId, fromYear])
 
   const classesById = useMemo(
     () => new Map(classes.map((c) => [Number(c.id), c])),
@@ -504,7 +514,7 @@ export default function PromotionsPage() {
             style={{ minWidth: 150 }}
           >
             <option value="">— اختار فصل —</option>
-            {classes.map((c) => (
+            {toClasses.map((c) => (
               <option key={c.id} value={c.id}>
                 {classOptionLabel(c)}
               </option>
@@ -625,13 +635,35 @@ export default function PromotionsPage() {
         ) : (
           <div className="promo-row">
             <Field label="من سنة (التقويم القبطي)" htmlFor="promo-from">
-              <Select id="promo-from" value={fromYear.name} disabled>
-                <option value={fromYear.name}>{copticYearLabel(fromYear.name)}</option>
+              <Select
+                id="promo-from"
+                value={fromYear.id != null ? String(fromYear.id) : ''}
+                onChange={(e) => {
+                  setFromYearId(e.target.value)
+                  setToYearId('')
+                }}
+              >
+                {yearList.map((y) => (
+                  <option key={y.id} value={y.id}>
+                    {copticYearLabel(y.name)}
+                  </option>
+                ))}
               </Select>
             </Field>
             <Field label="إلى سنة (التقويم القبطي)" htmlFor="promo-to">
-              <Select id="promo-to" value={toYear.name} disabled>
-                <option value={toYear.name}>{copticYearLabel(toYear.name)}</option>
+              <Select
+                id="promo-to"
+                value={toYear.id != null ? String(toYear.id) : ''}
+                onChange={(e) => setToYearId(e.target.value)}
+              >
+                {toYear.id == null && (
+                  <option value="">{copticYearLabel(toYear.name)}</option>
+                )}
+                {yearList.map((y) => (
+                  <option key={y.id} value={y.id}>
+                    {copticYearLabel(y.name)}
+                  </option>
+                ))}
               </Select>
             </Field>
           </div>
@@ -681,7 +713,7 @@ export default function PromotionsPage() {
               searchable
             >
               <option value="">— حسب الفصل التالي —</option>
-              {classes.map((c) => (
+              {toClasses.map((c) => (
                 <option key={c.id} value={c.id}>
                   {classOptionLabel(c)}
                 </option>
@@ -734,6 +766,12 @@ export default function PromotionsPage() {
           <p className="muted small">
             مفيش فصول مسجلة في سنة {copticYearLabel(fromYear.name)}. ضيف الفصول من
             صفحة الفصول الأول.
+          </p>
+        ) : null}
+        {toClasses.length === 0 && toYear ? (
+          <p className="muted small">
+            مفيش فصول مسجلة في سنة {copticYearLabel(toYear.name)}. ضيف فصول السنة
+            الجديدة من صفحة الفصول الأول.
           </p>
         ) : null}
 
