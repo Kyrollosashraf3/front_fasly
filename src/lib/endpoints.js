@@ -327,6 +327,11 @@ export const ClassAPI = {
   create: (body) => api.post('/classes', body),
   update: (id, body) => api.patch(`/classes/${id}`, body),
   remove: (id) => api.del(`/classes/${id}`),
+  /** السنوات الدراسية المتاحة + السنة الحالية الافتراضية. */
+  years: () => api.get('/classes/years'),
+  /** سوبر أدمن يثبّت السنة الحالية للتطبيق كله. */
+  setCurrentYear: (academicYear) =>
+    api.put('/classes/current-year', { academic_year: academicYear }),
 }
 
 /* ------------------------------------------------- service years / promotion */

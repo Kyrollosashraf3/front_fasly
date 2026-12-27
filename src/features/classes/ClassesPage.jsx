@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { usePageTitle } from '../../context/TitleContext'
+import { useToast } from '../../context/ToastContext'
 import { Icon } from '../../components/ui/Icon'
 import { Select } from '../../components/ui/Field'
 import { EmptyState, Loading } from '../../components/ui/States'
+import { ClassAPI } from '../../lib/endpoints'
 import { ClassDialog } from './ClassDialog'
 import '../home/home.css'
 import './class.css'
@@ -17,16 +19,69 @@ import './class.css'
  */
 export default function ClassesPage() {
   usePageTitle('الفصول')
-  const { classes, classReady, can, user } = useAuth()
+  const { classes, classReady, can, user, isSuperAdmin, refreshClasses } = useAuth()
+  const toast = useToast()
   const isMgr = can.manageClasses(user)
 
-  // فلتر السنة الدراسية: 'all' = كل السنين.
-  const [year, setYear] = useState('all')
-  const years = useMemo(
-    () => [...new Set(classes.map((c) => c.academic_year).filter(Boolean))].sort().reverse(),
-    [classes],
-  )
-  const shown = year === 'all' ? classes : classes.filter((c) => c.academic_year === year)
+  // فلتر السنة الدراسية: 'all' = كل السنين، '' = لسه بيحدد السنة الحالية.
+  const [year, setYear] = useState('')
+  const [yearOptions, setYearOptions] = useState([])
+  const [currentYear, setCurrentYear] = useState('')
+  const [savingYear, setSavingYear] = useState(false)
+
+  const loadYears = useCallback(async () => {
+    try {
+      const res = await ClassAPI.years()
+      const list = res?.years || []
+      const active = res?.current_year || ''
+      setYearOptions(list)
+      setCurrentYear(active)
+      setYear((prev) =>
+        prev && (prev === 'all' || list.includes(prev)) ? prev : active || 'all',
+      )
+    } catch {
+      setYear((prev) => prev || 'all')
+    }
+  }, [])
+
+  useEffect(() => {
+    loadYears()
+  }, [loadYears])
+
+  const years = useMemo(() => {
+    const set = new Set(yearOptions)
+    classes.forEach((c) => {
+      if (c.academic_year) set.add(c.academic_year)
+    })
+    if (year && year !== 'all') set.add(year)
+    return [...set].sort().reverse()
+  }, [yearOptions, classes, year])
+
+  const afterChange = useCallback(() => {
+    refreshClasses()
+    loadYears()
+  }, [refreshClasses, loadYears])
+
+  const pickCurrentYear = async (event) => {
+    const next = event.target.value
+    if (!next || next === currentYear) return
+    setSavingYear(true)
+    try {
+      const res = await ClassAPI.setCurrentYear(next)
+      const list = res?.years || yearOptions
+      const active = res?.current_year || next
+      setYearOptions(list)
+      setCurrentYear(active)
+      setYear(active)
+      toast.success(`السنة الحالية بقت ${active}.`)
+    } catch (err) {
+      toast.error(err)
+    } finally {
+      setSavingYear(false)
+    }
+  }
+
+  const shown = year === 'all' || !year ? classes : classes.filter((c) => c.academic_year === year)
 
   return (
     <>
@@ -34,13 +89,33 @@ export default function ClassesPage() {
         <div>
           <div className="page-head__sub">
             {classReady ? `${shown.length} فصل` : ' '}
-            {year !== 'all' ? ` في ${year}` : ''}
+            {year && year !== 'all' ? ` في ${year}` : ''}
           </div>
         </div>
         <div className="page-head__actions">
+          {isSuperAdmin && years.length > 0 && (
+            <label className="classes-current-year">
+              <span>السنة الحالية</span>
+              <Select
+                value={currentYear}
+                onChange={pickCurrentYear}
+                disabled={savingYear}
+                aria-label="السنة الحالية"
+              >
+                {currentYear && !years.includes(currentYear) && (
+                  <option value={currentYear}>{currentYear}</option>
+                )}
+                {years.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          )}
           {years.length > 0 && (
             <Select
-              value={year}
+              value={year || 'all'}
               onChange={(event) => setYear(event.target.value)}
               aria-label="فلتر السنة الدراسية"
             >
@@ -52,7 +127,7 @@ export default function ClassesPage() {
               ))}
             </Select>
           )}
-          {isMgr && <ClassDialog />}
+          {isMgr && <ClassDialog onSaved={afterChange} />}
         </div>
       </div>
 
@@ -81,7 +156,7 @@ export default function ClassesPage() {
                   <span className="module-card__desc">{c.academic_year}</span>
                 )}
               </span>
-              {isMgr && <ClassDialog class={c} trigger="icon" />}
+              {isMgr && <ClassDialog class={c} onSaved={afterChange} trigger="icon" />}
             </div>
           ))}
         </div>

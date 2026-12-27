@@ -97,3 +97,13 @@
 .page-head__actions .select {
   min-width: 170px;
 }
+
+.classes-current-year {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}

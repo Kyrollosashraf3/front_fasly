@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useModal } from '../../context/ModalContext'
 import { useToast } from '../../context/ToastContext'
@@ -15,13 +15,6 @@ const EMPTY = {
   sort_order: '',
   next_class_id: '',
   is_terminal: false,
-}
-
-const defaultYear = () => {
-  const now = new Date()
-  const year = now.getFullYear()
-  const start = now.getMonth() >= 8 ? year : year - 1
-  return `${start}/${start + 1}`
 }
 
 /**
@@ -46,10 +39,36 @@ export function ClassDialog({ class: klass, onSaved, trigger = 'button' }) {
           next_class_id: klass.next_class_id ?? '',
           is_terminal: Boolean(klass.is_terminal),
         }
-      : { ...EMPTY, academic_year: defaultYear() },
+      : EMPTY,
   )
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
+  const [yearOptions, setYearOptions] = useState([])
+
+  // السنوات المتاحة في التطبيق + السنة الحالية الافتراضية (من السنوات).
+  useEffect(() => {
+    if (!open) return undefined
+    let alive = true
+    ClassAPI.years()
+      .then((res) => {
+        if (!alive) return
+        const list = res?.years || []
+        setYearOptions(list)
+        const active = res?.current_year || list[0] || ''
+        setForm((f) => (!klass && !f.academic_year ? { ...f, academic_year: active } : f))
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [open, klass])
+
+  const yearChoices = useMemo(() => {
+    const set = new Set(yearOptions)
+    if (klass?.academic_year) set.add(klass.academic_year)
+    if (form.academic_year) set.add(form.academic_year)
+    return [...set].sort().reverse()
+  }, [yearOptions, klass, form.academic_year])
 
   // الترقية على مرحلتين: السنة الجديدة الأول، وبعدها الفصل من فصول السنة دي.
   const [nextYear, setNextYear] = useState(() => {
@@ -74,8 +93,7 @@ export function ClassDialog({ class: klass, onSaved, trigger = 'button' }) {
   const validate = () => {
     const next = {}
     if (!form.name.trim()) next.name = 'اكتب اسم الفصل.'
-    if (!/^\d{4}\s*\/\s*\d{4}$/.test(form.academic_year.trim()))
-      next.academic_year = 'الصيغة: 2026/2027'
+    if (!form.academic_year.trim()) next.academic_year = 'اختار السنة الدراسية.'
     setErrors(next)
     return Object.keys(next).length === 0
   }
@@ -176,19 +194,25 @@ export function ClassDialog({ class: klass, onSaved, trigger = 'button' }) {
           </Field>
 
           <Field label="العام الدراسي" required htmlFor="cls-year" error={errors.academic_year}>
-            <Input
+            <Select
               id="cls-year"
-              dir="ltr"
-              placeholder="2026/2027"
               value={form.academic_year}
               error={errors.academic_year}
               onChange={set('academic_year')}
-            />
+              searchable
+            >
+              <option value="">— اختار السنة —</option>
+              {yearChoices.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </Select>
           </Field>
 
           <Field
             label="رقم الفصل في الكنيسة"
-            hint="ترتيب الفصل بين فصول الكنيسة، مش عدد الأولاد. رقم أصغر = فصل أصغر بيظهر الأول وبيترقّى الأول (أولي ابتدائي = 1، تانية = 2)."
+            hint="الرقم الأصغر يظهر ويترقّى الأول"
             htmlFor="cls-order"
           >
             <Input
@@ -201,11 +225,7 @@ export function ClassDialog({ class: klass, onSaved, trigger = 'button' }) {
             />
           </Field>
 
-          <Field
-            label="سنة الترقية"
-            hint="اختار السنة الدراسية الجديدة الأول. لازم تكون غير سنة الفصل الحالية."
-            htmlFor="cls-next-year"
-          >
+          <Field label="سنة الترقية" htmlFor="cls-next-year">
             <Select
               id="cls-next-year"
               value={nextYear}

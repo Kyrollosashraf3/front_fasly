@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 
 /**
  * Modal — the shared dialog shell.
@@ -55,7 +56,10 @@ export function Modal({ open = true, title, sub, size, onClose, children, footer
     .filter(Boolean)
     .join(' ')
 
-  return (
+  // Portal to <body>: a modal rendered inside a hover-transformed card must
+  // never inherit that card's containing block (it broke into a thin card
+  // that flickered with the hover state).
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
       <div className={cls} ref={panelRef} role="dialog" aria-modal="true" aria-label={title}>
         {title && (
@@ -73,7 +77,8 @@ export function Modal({ open = true, title, sub, size, onClose, children, footer
         <div className="modal__body">{children}</div>
         {footer && <div className="modal__foot">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
