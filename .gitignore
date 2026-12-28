@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# big desktop installer is uploaded with the site build, not kept in git
+public/downloads/*.exe
+public/downloads/*.dmg

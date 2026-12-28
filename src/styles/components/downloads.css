@@ -1,0 +1,254 @@
+/* ==========================================================================
+   DownloadApps — the Android / iOS / Windows download buttons.
+   White cards + one brand-tinted icon per platform, sitting on the navy + gold
+   identity. Used in the account sheet, the sidebar footer and the /site top.
+   ========================================================================== */
+
+.dl {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dl__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dl__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.dl__title .icon {
+  color: var(--gold-hover);
+}
+
+.dl__hint {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.dl__row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dl__btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--surface-border);
+  background: var(--surface);
+  color: var(--navy);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur) var(--ease),
+    border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+
+.dl__btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--tone-border);
+  box-shadow: 0 10px 22px rgba(30, 42, 74, 0.12);
+}
+
+.dl__btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.dl__btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.dl__btn--android {
+  --tone: #159957;
+  --tone-bg: #e6f7ee;
+  --tone-border: #a9e2c2;
+}
+
+.dl__btn--ios {
+  --tone: #141d33;
+  --tone-bg: #eef1f8;
+  --tone-border: #c9d2e4;
+}
+
+.dl__btn--windows {
+  --tone: #0a6ec7;
+  --tone-bg: #e6f2fd;
+  --tone-border: #a6d2f6;
+}
+
+.dl__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--tone-bg);
+  color: var(--tone);
+}
+
+.dl__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.dl__text b {
+  font-size: var(--text-sm);
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.dl__text small {
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dl__arrow {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--tone-bg);
+  color: var(--tone);
+  transition: transform var(--dur) var(--ease);
+}
+
+.dl__btn:hover .dl__arrow {
+  transform: translateY(2px);
+}
+
+.dl__btn.is-soon {
+  cursor: default;
+  background: var(--bg-soft);
+  opacity: 0.72;
+}
+
+.dl__btn.is-soon:hover {
+  transform: none;
+  border-color: var(--surface-border);
+  box-shadow: none;
+}
+
+.dl__btn.is-soon .dl__icon {
+  filter: grayscale(0.35);
+}
+
+/* --------------------------------------------------- compact (sidebar) */
+.dl--compact .dl__row {
+  gap: 6px;
+}
+
+.dl--compact .dl__btn {
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 4px;
+  text-align: center;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--navy-line);
+}
+
+.dl--compact .dl__btn:hover {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(244, 196, 48, 0.45);
+  box-shadow: none;
+}
+
+.dl--compact .dl__btn--android {
+  --tone: #4ade80;
+  --tone-bg: rgba(74, 222, 128, 0.14);
+}
+
+.dl--compact .dl__btn--ios {
+  --tone: #e8ecf7;
+  --tone-bg: rgba(255, 255, 255, 0.12);
+}
+
+.dl--compact .dl__btn--windows {
+  --tone: #6cbcf7;
+  --tone-bg: rgba(108, 188, 247, 0.14);
+}
+
+.dl--compact .dl__icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+
+.dl--compact .dl__text b {
+  font-size: 11px;
+  color: #fff;
+}
+
+.dl--compact .dl__text small,
+.dl--compact .dl__arrow {
+  display: none;
+}
+
+.dl--compact .dl__btn.is-soon {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* ------------------------------------------------------- hero (top of /site) */
+.dl--hero .dl__row {
+  gap: 12px;
+}
+
+.dl--hero .dl__btn {
+  padding: 12px 14px;
+  border-radius: var(--radius-xl);
+}
+
+@media (max-width: 520px) {
+  .dl__btn {
+    padding: 8px;
+    gap: 7px;
+    border-radius: var(--radius-md);
+  }
+
+  .dl__icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+
+  .dl__arrow,
+  .dl__text small {
+    display: none;
+  }
+
+  .dl__hint {
+    display: none;
+  }
+
+  .dl--hero .dl__btn {
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 6px;
+    text-align: center;
+  }
+}

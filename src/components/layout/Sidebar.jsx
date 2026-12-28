@@ -8,6 +8,7 @@ import { Avatar } from '../ui/Avatar'
 import { ROLE_LABELS } from '../../lib/roles'
 import { userLabel } from '../../lib/constants'
 import RecordVisitDialog from '../../features/visits/RecordVisitDialog'
+import { DownloadApps } from '../ui/DownloadApps'
 import { accountLinks, classIdFrom } from './navLinks'
 import { ClassesList, NavItem, SidebarGroups } from './SidebarNav'
 
@@ -120,6 +121,10 @@ export function Sidebar({ onClose }) {
               {ROLE_LABELS[currentRole] || ROLE_LABELS[user?.role] || currentRole}
             </div>
           </div>
+        </div>
+
+        <div className="sidebar__downloads">
+          <DownloadApps variant="compact" />
         </div>
 
         {accountLinks.map((l) => (

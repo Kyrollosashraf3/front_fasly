@@ -323,3 +323,7 @@
   color: var(--text-on-dark-muted);
   font-size: var(--text-sm);
 }
+
+.sidebar__downloads {
+  padding: 0 4px 10px;
+}

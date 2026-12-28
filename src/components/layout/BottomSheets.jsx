@@ -4,6 +4,7 @@ import { userLabel } from '../../lib/constants'
 import { accountLinks } from './navLinks'
 import { NavTile, NavTileGrid, NavTileSection } from './NavTiles'
 import { SheetLink, SheetButton } from './Sheet'
+import { DownloadApps } from '../ui/DownloadApps'
 
 /** Profile and logout, as two tiles — the same shape as everything above them. */
 function AccountTiles({ onLogout, close }) {
@@ -48,6 +49,9 @@ export function MeSheetBody({ user, links, onLogout, close }) {
       {links.map((l) => (
         <SheetLink key={l.to} {...l} onNavigate={close} />
       ))}
+      <div className="sheet__downloads">
+        <DownloadApps variant="sheet" />
+      </div>
       <SheetButton icon="logout" label="تسجيل الخروج" onClick={onLogout} danger />
     </>
   )

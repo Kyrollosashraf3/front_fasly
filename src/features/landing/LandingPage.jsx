@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SaaPlanAPI } from '../../lib/endpoints'
 import { Icon } from '../../components/ui/Icon'
+import { DownloadApps } from '../../components/ui/DownloadApps'
 import './landing.css'
 
 /* ----------------------------------------------------------------- contact */
@@ -253,6 +254,17 @@ export default function LandingPage() {
       </header>
 
       <main id="lp-top">
+        {/* ------------------------------------------------ download strip */}
+        <section className="lp-downloads lp-reveal" aria-label="تحميل التطبيق">
+          <span className="lp-downloads__kicker">
+            <Icon name="download" size={14} /> حمّل تطبيق فصلي
+          </span>
+          <p className="lp-downloads__text">
+            نفس حسابك على الموبايل والكمبيوتر. نزّل النسخة المناسبة لجهازك.
+          </p>
+          <DownloadApps variant="hero" />
+        </section>
+
         {/* ------------------------------------------------------------ hero */}
         <section className="lp-hero">
           <div className="lp-hero__glow" aria-hidden="true" />
