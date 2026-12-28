@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { SaaPlanAPI } from '../../lib/endpoints'
 import { Icon } from '../../components/ui/Icon'
 import { DownloadApps } from '../../components/ui/DownloadApps'
+import logo from '../../assets/logo.png'
 import './landing.css'
 
 /* ----------------------------------------------------------------- contact */
@@ -219,7 +220,7 @@ export default function LandingPage() {
           className="lp-brand"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         >
-          <span className="lp-brand__mark">ف</span>
+          <img className="lp-brand__mark" src={logo} alt="فصلي" />
           <span className="lp-brand__text">
             <b>فصلي</b>
             <small>إدارة مدارس الأحد</small>
@@ -318,7 +319,7 @@ export default function LandingPage() {
               <div className="lp-phone__notch" />
               <div className="lp-phone__screen">
                 <div className="lp-phone__head">
-                  <span className="lp-phone__logo">ف</span>
+                  <img className="lp-phone__logo" src={logo} alt="فصلي" />
                   <div>
                     <b>أهلاً يا مينا</b>
                     <small>أمين فصل — أولى إعدادي</small>

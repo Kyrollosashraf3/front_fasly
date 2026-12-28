@@ -44,15 +44,11 @@
 
 .login__mark,
 .login__mobile-mark {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 62px;
   height: 62px;
+  object-fit: contain;
   border-radius: var(--radius-lg);
-  background: var(--gold);
-  color: var(--navy-dark);
-  font-size: 32px;
-  font-weight: var(--weight-extrabold);
   box-shadow: var(--shadow-gold);
 }
 

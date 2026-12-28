@@ -8,6 +8,7 @@ import { AuthBrand } from './AuthBrand'
 import { AuthSupport } from './AuthSupport'
 import { AuthTabs } from './AuthTabs'
 import { useLogin } from './useLogin'
+import logo from '../../assets/logo.png'
 import './login.css'
 
 export default function LoginPage() {
@@ -28,7 +29,7 @@ export default function LoginPage() {
         <div className="login__box">
           <AuthTabs />
           <div className="login__box-head">
-            <span className="login__mobile-mark">ف</span>
+            <img className="login__mobile-mark" src={logo} alt="فصلي" />
             <h2>مرحبًا بعودتك</h2>
             <p className="muted small">سجّل الدخول عشان تكمل.</p>
           </div>

@@ -11,10 +11,10 @@
  * which is the only place the browser wakes the app up for a message.
  */
 
-const VERSION = 'fasly-shell-v3'
+const VERSION = 'fasly-shell-v4'
 const SHELL = './index.html'
-const ICON = './icons/icon-192.png?v=2'
-const BADGE = './icons/icon-192.png?v=2'
+const ICON = './icons/icon-192.png?v=3'
+const BADGE = './icons/icon-192.png?v=3'
 
 /** The API is mounted on the root, so name its prefixes explicitly. */
 const API_PREFIXES = [

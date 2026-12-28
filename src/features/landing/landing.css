@@ -76,15 +76,11 @@
   text-align: start;
 }
 .lp-brand__mark {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 38px;
   height: 38px;
+  object-fit: contain;
   border-radius: 12px;
-  background: var(--navy);
-  color: var(--gold);
-  font-weight: 800;
-  font-size: 18px;
 }
 .lp-brand__text {
   display: flex;
@@ -362,14 +358,11 @@
   padding-top: 6px;
 }
 .lp-phone__logo {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 36px;
   height: 36px;
+  object-fit: contain;
   border-radius: 11px;
-  background: var(--navy);
-  color: var(--gold);
-  font-weight: 800;
 }
 .lp-phone__head b {
   display: block;
