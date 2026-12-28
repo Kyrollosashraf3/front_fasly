@@ -1,7 +1,8 @@
 /* ==========================================================================
-   DownloadApps — the Android / iOS / Windows download buttons.
+   DownloadApps — the Android / iOS / Windows download cards.
    White cards + one brand-tinted icon per platform, sitting on the navy + gold
-   identity. Used in the account sheet, the sidebar footer and the /site top.
+   identity. Each card has a download icon and a share icon next to it.
+   Used in the «تحميل التطبيق» dialog and at the top of /site.
    ========================================================================== */
 
 .dl {
@@ -42,6 +43,13 @@
   gap: 10px;
 }
 
+.dl__item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
 .dl__btn {
   position: relative;
   display: flex;
@@ -74,19 +82,19 @@
   outline-offset: 2px;
 }
 
-.dl__btn--android {
+.dl__item--android {
   --tone: #159957;
   --tone-bg: #e6f7ee;
   --tone-border: #a9e2c2;
 }
 
-.dl__btn--ios {
+.dl__item--ios {
   --tone: #141d33;
   --tone-bg: #eef1f8;
   --tone-border: #c9d2e4;
 }
 
-.dl__btn--windows {
+.dl__item--windows {
   --tone: #0a6ec7;
   --tone-bg: #e6f2fd;
   --tone-border: #a6d2f6;
@@ -124,21 +132,62 @@
   text-overflow: ellipsis;
 }
 
-.dl__arrow {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  margin-inline-start: auto;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--tone-bg);
-  color: var(--tone);
-  transition: transform var(--dur) var(--ease);
+/* ------------------------------------------- download / share icon buttons */
+.dl__acts {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
 }
 
-.dl__btn:hover .dl__arrow {
-  transform: translateY(2px);
+.dl__act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--surface-border);
+  background: var(--surface);
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease),
+    color var(--dur) var(--ease), transform var(--dur-fast) var(--ease);
+}
+
+.dl__act:hover {
+  transform: translateY(-1px);
+  background: var(--tone-bg);
+  border-color: var(--tone-border);
+  color: var(--tone);
+}
+
+.dl__act:active {
+  transform: scale(0.96);
+}
+
+.dl__act:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.dl__act--download {
+  color: var(--tone);
+}
+
+.dl__act--share {
+  color: #128c4a;
+}
+
+.dl__act--share:hover {
+  background: #e6f7ee;
+  border-color: #a9e2c2;
+  color: #0f7a40;
 }
 
 .dl__btn.is-soon {
@@ -155,62 +204,6 @@
 
 .dl__btn.is-soon .dl__icon {
   filter: grayscale(0.35);
-}
-
-/* --------------------------------------------------- compact (sidebar) */
-.dl--compact .dl__row {
-  gap: 6px;
-}
-
-.dl--compact .dl__btn {
-  flex-direction: column;
-  gap: 5px;
-  padding: 9px 4px;
-  text-align: center;
-  border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.06);
-  border-color: var(--navy-line);
-}
-
-.dl--compact .dl__btn:hover {
-  background: rgba(255, 255, 255, 0.11);
-  border-color: rgba(244, 196, 48, 0.45);
-  box-shadow: none;
-}
-
-.dl--compact .dl__btn--android {
-  --tone: #4ade80;
-  --tone-bg: rgba(74, 222, 128, 0.14);
-}
-
-.dl--compact .dl__btn--ios {
-  --tone: #e8ecf7;
-  --tone-bg: rgba(255, 255, 255, 0.12);
-}
-
-.dl--compact .dl__btn--windows {
-  --tone: #6cbcf7;
-  --tone-bg: rgba(108, 188, 247, 0.14);
-}
-
-.dl--compact .dl__icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-}
-
-.dl--compact .dl__text b {
-  font-size: 11px;
-  color: #fff;
-}
-
-.dl--compact .dl__text small,
-.dl--compact .dl__arrow {
-  display: none;
-}
-
-.dl--compact .dl__btn.is-soon {
-  background: rgba(255, 255, 255, 0.04);
 }
 
 /* ------------------------------------------------------- hero (top of /site) */
@@ -236,7 +229,6 @@
     border-radius: 10px;
   }
 
-  .dl__arrow,
   .dl__text small {
     display: none;
   }
@@ -250,5 +242,9 @@
     gap: 6px;
     padding: 10px 6px;
     text-align: center;
+  }
+
+  .dl__act {
+    padding: 0 4px;
   }
 }

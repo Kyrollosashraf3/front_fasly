@@ -1,16 +1,18 @@
 import { Icon } from './Icon'
+import { Modal } from './Modal'
 
 /**
- * DownloadApps — the same three app download buttons everywhere:
- * Android (APK), iPhone (iOS) and Windows desktop.
+ * DownloadApps — the app download buttons for Android (APK), iPhone (iOS)
+ * and Windows desktop, each with a download icon and a share icon next to it.
  *
  * The files live in `public/downloads/` next to the site build, so the links
  * follow the deploy base path (BASE_URL).
  *
- *   variant="row"     → three buttons in one row, with a small title above
- *   variant="sheet"   → same row inside the account bottom sheet
- *   variant="compact" → three small tiles for the dark sidebar footer
- *   variant="hero"    → the row alone, used at the top of /site
+ *   variant="row"  → three app cards in one row, used inside the dialog
+ *   variant="hero" → the row alone, used at the top of /site
+ *
+ * The share icon opens the phone share sheet (WhatsApp, Telegram, …); on a
+ * desktop browser that has no share sheet it opens WhatsApp Web with the link.
  */
 const BASE = import.meta.env.BASE_URL || '/'
 
@@ -43,8 +45,42 @@ const APPS = [
   },
 ]
 
+function fullLink(href) {
+  try {
+    return new URL(href, window.location.origin).href
+  } catch {
+    return href
+  }
+}
+
+/** Start the file download from the icon button. */
+function downloadFile(app) {
+  const a = document.createElement('a')
+  a.href = app.href
+  a.download = app.fileName
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+}
+
+/** Share the download link — WhatsApp is the usual destination. */
+async function shareApp(app) {
+  const url = fullLink(app.href)
+  const title = `تطبيق فصلي — ${app.title}`
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text: `حمّل تطبيق فصلي لـ ${app.title}`, url })
+      return
+    } catch (error) {
+      if (error?.name === 'AbortError') return
+    }
+  }
+  const text = `${title}\n${url}`
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer')
+}
+
 export function DownloadApps({ variant = 'row', className = '', title = true }) {
-  const head = title && variant !== 'compact' && variant !== 'hero'
+  const head = title && variant !== 'hero'
   return (
     <div className={`dl dl--${variant}${className ? ` ${className}` : ''}`}>
       {head && (
@@ -56,44 +92,78 @@ export function DownloadApps({ variant = 'row', className = '', title = true }) 
         </div>
       )}
       <div className="dl__row">
-        {APPS.map((app) =>
-          app.ready ? (
-            <a
-              key={app.key}
-              className={`dl__btn dl__btn--${app.key}`}
-              href={app.href}
-              download={app.fileName}
-              aria-label={`تحميل تطبيق فصلي لـ ${app.title}`}
-            >
-              <span className="dl__icon">
-                <Icon name={app.icon} size={20} />
-              </span>
-              <span className="dl__text">
-                <b>{app.title}</b>
-                <small>{app.sub}</small>
-              </span>
-              <span className="dl__arrow" aria-hidden="true">
-                <Icon name="download" size={15} />
-              </span>
-            </a>
-          ) : (
-            <div
-              key={app.key}
-              className={`dl__btn dl__btn--${app.key} is-soon`}
-              title="نسخة الآيفون قريباً"
-              aria-disabled="true"
-            >
-              <span className="dl__icon">
-                <Icon name={app.icon} size={20} />
-              </span>
-              <span className="dl__text">
-                <b>{app.title}</b>
-                <small>قريباً</small>
-              </span>
-            </div>
-          ),
-        )}
+        {APPS.map((app) => (
+          <div key={app.key} className={`dl__item dl__item--${app.key}`}>
+            {app.ready ? (
+              <a
+                className={`dl__btn dl__btn--${app.key}`}
+                href={app.href}
+                download={app.fileName}
+                aria-label={`تحميل تطبيق فصلي لـ ${app.title}`}
+              >
+                <span className="dl__icon">
+                  <Icon name={app.icon} size={20} />
+                </span>
+                <span className="dl__text">
+                  <b>{app.title}</b>
+                  <small>{app.sub}</small>
+                </span>
+              </a>
+            ) : (
+              <div
+                className={`dl__btn dl__btn--${app.key} is-soon`}
+                title="نسخة الآيفون قريباً"
+                aria-disabled="true"
+              >
+                <span className="dl__icon">
+                  <Icon name={app.icon} size={20} />
+                </span>
+                <span className="dl__text">
+                  <b>{app.title}</b>
+                  <small>قريباً</small>
+                </span>
+              </div>
+            )}
+
+            {app.ready && (
+              <div className="dl__acts">
+                <button
+                  type="button"
+                  className="dl__act dl__act--download"
+                  onClick={() => downloadFile(app)}
+                  title="تحميل الملف"
+                  aria-label={`تحميل ملف ${app.title}`}
+                >
+                  <Icon name="download" size={15} />
+                </button>
+                <button
+                  type="button"
+                  className="dl__act dl__act--share"
+                  onClick={() => shareApp(app)}
+                  title="مشاركة على واتساب"
+                  aria-label={`مشاركة رابط ${app.title} على واتساب`}
+                >
+                  <Icon name="share" size={15} />
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
       </div>
     </div>
+  )
+}
+
+/** The dialog behind the single «تحميل التطبيق» button. */
+export function DownloadAppsDialog({ open, onClose }) {
+  return (
+    <Modal
+      open={open}
+      title="تحميل التطبيق"
+      sub="اختر جهازك، أو ابعت النسخة لحد على واتساب"
+      onClose={onClose}
+    >
+      <DownloadApps variant="row" title={false} />
+    </Modal>
   )
 }

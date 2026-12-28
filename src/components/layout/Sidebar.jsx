@@ -8,7 +8,8 @@ import { Avatar } from '../ui/Avatar'
 import { ROLE_LABELS } from '../../lib/roles'
 import { userLabel } from '../../lib/constants'
 import RecordVisitDialog from '../../features/visits/RecordVisitDialog'
-import { DownloadApps } from '../ui/DownloadApps'
+import { DownloadAppsDialog } from '../ui/DownloadApps'
+import logo from '../../assets/logo.png'
 import { accountLinks, classIdFrom } from './navLinks'
 import { ClassesList, NavItem, SidebarGroups } from './SidebarNav'
 
@@ -19,6 +20,7 @@ export function Sidebar({ onClose }) {
   const modal = useModal()
   // «تسجيل اعتراف» لأبونا: إجراء خارجي في الشريط، مش تبويب جوه صفحة المواعيد.
   const [recording, setRecording] = useState(false)
+  const [downloads, setDownloads] = useState(false)
   const [search, setSearch] = useState('')
   const recordVisit = can.recordVisits()
   // «افتقاد» لأبونا بيفتح نفس صفحة الخادم (/followup) بدل نافذة منفصلة.
@@ -50,7 +52,7 @@ export function Sidebar({ onClose }) {
   return (
     <aside className="sidebar">
       <div className="sidebar__brand">
-        <span className="sidebar__logo">ف</span>
+        <img className="sidebar__logo" src={logo} alt="فصلي" />
         <div className="sidebar__brand-text">
           <div className="sidebar__title">فصلي</div>
           <div className="sidebar__subtitle">إدارة مدارس الأحد</div>
@@ -123,9 +125,17 @@ export function Sidebar({ onClose }) {
           </div>
         </div>
 
-        <div className="sidebar__downloads">
-          <DownloadApps variant="compact" />
-        </div>
+        <button
+          type="button"
+          className="nav-link"
+          onClick={() => setDownloads(true)}
+          style={{ width: '100%' }}
+        >
+          <span className="nav-link__icon">
+            <Icon name="download" size={17} />
+          </span>
+          تحميل التطبيق
+        </button>
 
         {accountLinks.map((l) => (
           <NavItem key={l.to} {...l} onClick={onClose} />
@@ -140,6 +150,7 @@ export function Sidebar({ onClose }) {
       </div>
 
       {recording && <RecordVisitDialog onClose={() => setRecording(false)} />}
+      {downloads && <DownloadAppsDialog open onClose={() => setDownloads(false)} />}
     </aside>
   )
 }

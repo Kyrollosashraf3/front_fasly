@@ -1,10 +1,11 @@
+import { useState } from 'react'
 import { Avatar } from '../ui/Avatar'
 import { ROLE_LABELS } from '../../lib/roles'
 import { userLabel } from '../../lib/constants'
 import { accountLinks } from './navLinks'
 import { NavTile, NavTileGrid, NavTileSection } from './NavTiles'
 import { SheetLink, SheetButton } from './Sheet'
-import { DownloadApps } from '../ui/DownloadApps'
+import { DownloadAppsDialog } from '../ui/DownloadApps'
 
 /** Profile and logout, as two tiles — the same shape as everything above them. */
 function AccountTiles({ onLogout, close }) {
@@ -37,6 +38,7 @@ export function MenuSheetBody({ sections, onLogout, close }) {
 }
 
 export function MeSheetBody({ user, links, onLogout, close }) {
+  const [downloads, setDownloads] = useState(false)
   return (
     <>
       <div className="sheet__me">
@@ -49,10 +51,9 @@ export function MeSheetBody({ user, links, onLogout, close }) {
       {links.map((l) => (
         <SheetLink key={l.to} {...l} onNavigate={close} />
       ))}
-      <div className="sheet__downloads">
-        <DownloadApps variant="sheet" />
-      </div>
+      <SheetButton icon="download" label="تحميل التطبيق" onClick={() => setDownloads(true)} />
       <SheetButton icon="logout" label="تسجيل الخروج" onClick={onLogout} danger />
+      {downloads && <DownloadAppsDialog open onClose={() => setDownloads(false)} />}
     </>
   )
 }
