@@ -168,11 +168,16 @@ export function UnsavedChangesProvider({ children }) {
     window.addEventListener('popstate', onPop)
     return () => {
       window.removeEventListener('popstate', onPop)
-      // Step off our duplicate entry so the next back needs only one press.
+      // While still on the same page the guard was cleared (a save, not a
+      // leave). Clear the flag in place instead of history.back(): going back
+      // in history here made the page jump like a refresh right after saving.
       if (window.history.state?.unsaved && window.location.hash === sentinelHashRef.current) {
         sentinelHashRef.current = null
-        suppressRef.current = Date.now() + 400
-        window.history.back()
+        window.history.replaceState(
+          { ...window.history.state, unsaved: false },
+          '',
+          window.location.href,
+        )
       } else {
         sentinelHashRef.current = null
       }

@@ -57,7 +57,7 @@ export function useAttendanceSheet({ classId, canWrite, setPicked, teamIds = nul
   // The «فريق» filter narrows the sheet to one team; no team = the whole class.
   const teamSet = useMemo(() => (teamIds ? new Set(teamIds) : null), [teamIds])
 
-  const { data, loading, error, refetch } = useQuery(
+  const { data, loading, error, refetch, setData } = useQuery(
     async () => {
       const [boys, attends] = await Promise.all([
         BoyAPI.list({ class_id: classId }),
@@ -83,11 +83,23 @@ export function useAttendanceSheet({ classId, canWrite, setPicked, teamIds = nul
     { enabled: Boolean(classId) },
   )
 
+  // A quiet local patch of the saved rows must not re-seed (and so reset)
+  // the working ticks the servant is still editing.
+  const skipReseedRef = useRef(false)
+  const patchAttends = (updater) => {
+    skipReseedRef.current = true
+    setData((prev) => (prev ? { ...prev, attends: updater(prev.attends || []) } : prev))
+  }
+
   // Seed the working copy whenever the source data changes. The first load
   // of a date also restores any local draft that was never saved.
   const restoredKeyRef = useRef('')
   useEffect(() => {
     if (!data) return
+    if (skipReseedRef.current) {
+      skipReseedRef.current = false
+      return
+    }
     const seeded = seedMarks(data.attends)
     const dKey = data.draftKey
     if (dKey && restoredKeyRef.current !== dKey) {
@@ -133,7 +145,7 @@ export function useAttendanceSheet({ classId, canWrite, setPicked, teamIds = nul
     serverById,
     setMarks,
     setEditing,
-    refetch,
+    patchAttends,
     toast,
   })
 
@@ -228,9 +240,13 @@ export function useAttendanceSheet({ classId, canWrite, setPicked, teamIds = nul
       autoErrorRef.current = false
 
       if (!silent) toast.success(`تم حفظ حضور ${formatDate(date)}.`)
-      // The sheet and the history both move: the make-up rows belong to an
-      // older Friday, so the flags are refreshed from the same source.
-      await Promise.all([refetch(), refetchHistory()])
+      // Patch the saved rows locally instead of refetching the whole sheet:
+      // the list, the ticks and the scroll must stay exactly as they are.
+      const freshAttends = await AttendAPI.list({ class_id: classId, action_date: date })
+      patchAttends(() => freshAttends || [])
+      // Only a make-up tick belongs to an older Friday, so only then does the
+      // previous-Friday flag need to be read again.
+      if (makeup.size) await refetchHistory()
       return true
     } catch (err) {
       // A failed auto-save toasts once; the save bar shows the retry notice.

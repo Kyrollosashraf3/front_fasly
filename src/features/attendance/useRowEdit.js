@@ -5,7 +5,7 @@ import { AttendAPI } from '../../lib/endpoints'
  * Editing one already-saved boy: his row is unlocked, corrected and saved on
  * its own (or thrown away) without touching the rest of the sheet.
  */
-export function useRowEdit({ getMark, serverById, setMarks, setEditing, refetch, toast }) {
+export function useRowEdit({ getMark, serverById, setMarks, setEditing, patchAttends, toast }) {
   const [rowSaving, setRowSaving] = useState(null)
 
   /**
@@ -22,8 +22,21 @@ export function useRowEdit({ getMark, serverById, setMarks, setEditing, refetch,
         liturgy: mark.liturgy ? true : null,
         note: mark.note || null,
       })
+      patchAttends?.((rows) =>
+        rows.map((row) =>
+          String(row.id) === String(record.id)
+            ? {
+                ...row,
+                present: true,
+                liturgy: mark.liturgy ? true : null,
+                note: mark.note || '',
+              }
+            : row,
+        ),
+      )
     } else {
       await AttendAPI.remove(record.id)
+      patchAttends?.((rows) => rows.filter((row) => String(row.id) !== String(record.id)))
     }
   }
 
@@ -38,7 +51,6 @@ export function useRowEdit({ getMark, serverById, setMarks, setEditing, refetch,
         next.delete(assignmentId)
         return next
       })
-      await refetch()
       return true
     } catch (err) {
       toast.error(err.message)
