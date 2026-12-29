@@ -12,6 +12,7 @@ import { DetailRow } from '../../components/ui/Bits'
 import { ImportResult } from '../../components/ui/ImportResult'
 import { ImagesSection } from '../images/ImagesSection'
 import { AccountsSection } from './AccountsSection'
+import { DownloadApps } from '../../components/ui/DownloadApps'
 import { MyProfileDialog } from './MyProfileDialog'
 import { MyRecordCard } from './MyRecordCard'
 import { UserDialog } from './UserDialog'
@@ -35,6 +36,7 @@ export default function ProfilePage() {
     allClassesLabel,
     currentClass,
     refreshUser,
+    isBoy,
   } = useAuth()
   const toast = useToast()
 
@@ -147,6 +149,7 @@ export default function ProfilePage() {
           error={myError}
           onRetry={refetchMyRecord}
           onEdit={() => setEditing(true)}
+          readOnly={isBoy}
         />
       )}
 
@@ -168,10 +171,17 @@ export default function ProfilePage() {
         </div>
       )}
 
+      <div className="card" style={{ marginTop: 'var(--sp-6)' }}>
+        <h3 className="card__title">تحميل التطبيق</h3>
+        <div className="card__body">
+          <DownloadApps variant="row" title={false} />
+        </div>
+      </div>
+
       {isMgr && <AccountsSection accounts={accounts} classes={classes} />}
 
       <MyProfileDialog
-        record={editing ? myRecord : null}
+        record={editing && !isBoy ? myRecord : null}
         phone={user?.phone}
         classLabel={currentClass != null ? classLabel(currentClass) : allClassesLabel}
         onClose={() => setEditing(false)}

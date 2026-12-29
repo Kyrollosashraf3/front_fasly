@@ -8,14 +8,14 @@ import { calcAge, formatDate } from '../../lib/format'
  * «بياناتي» — the servant's own directory row, the same fields he may edit
  * himself. The phone and the class stay on the account card above.
  */
-export function MyRecordCard({ record, loading, error, onRetry, onEdit }) {
+export function MyRecordCard({ record, loading, error, onRetry, onEdit, readOnly = false }) {
   const age = record ? calcAge(record.birthDate) : null
 
   return (
     <div className="card my-record">
       <div className="card__head">
         <h3 className="card__title">بياناتي</h3>
-        {record && (
+        {record && !readOnly && (
           <Button size="sm" icon={<Icon name="edit" size={15} />} onClick={onEdit}>
             تعديل بياناتي
           </Button>

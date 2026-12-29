@@ -254,8 +254,19 @@ export function menuSections({
 
   const sections = []
 
-  // A boy's whole app is his own file: every module here is a staff screen.
-  if (isBoy) return sections
+  // A boy's whole app is his own file: home, confession request and his profile.
+  if (isBoy) {
+    return [
+      {
+        label: 'حسابي',
+        items: [
+          { to: '/', icon: 'home', label: 'الرئيسية' },
+          { to: '/visits', icon: 'calendar', label: 'طلب اعتراف' },
+          { to: '/profile', icon: 'user', label: 'بياناتي وحسابي' },
+        ],
+      },
+    ]
+  }
 
   // One «الوحدات» group, never two. A multi-class login gets the global routes
   // and picks the class inside the page; a single-class login gets his own
