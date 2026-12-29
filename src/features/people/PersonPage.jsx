@@ -578,7 +578,7 @@ export default function PersonPage() {
             targetId={Number(personId)}
             accept="image/*"
             canUpload
-            canDelete={manager}
+            canDelete={manager || can.managePhotos(user)}
             addLabel="رفع صور"
             emptyText="لسه مفيش صور."
           />

@@ -173,6 +173,9 @@ export function makeCan(user, assignment) {
     /** Add or edit a boy's file. Class staff only; a boy cannot. */
     writeBoys: () => role !== ROLES.USER && staffWork,
 
+    /** Edit photo notes and delete a person's photos — staff and above. */
+    managePhotos: () => role !== ROLES.USER && !focused,
+
     /** Edit one boy's file. Class staff only. */
     editBoys: () => role !== ROLES.USER && staffWork,
 

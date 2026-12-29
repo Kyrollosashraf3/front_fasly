@@ -482,7 +482,7 @@ export function BoyProfileModal({ open, boy, onClose, onChanged }) {
                     targetId={personId}
                     accept="image/*"
                     canUpload
-                    canDelete={!isBoy && can.writeDirectory(user)}
+                    canDelete={!isBoy && can.managePhotos(user)}
                     addLabel="رفع صور"
                     emptyText="لسه مفيش صور."
                     onChanged={afterWrite}
