@@ -28,7 +28,7 @@ export function useTeacherCheckSheet({ classId, setPicked, canWrite }) {
 
   const debounced = useDebounced(search, 200)
 
-  const { data, loading, error, refetch } = useQuery(
+  const { data, loading, error, refetch, setData } = useQuery(
     async () => {
       const [teachers, checks] = await Promise.all([
         TeacherAPI.list({ class_id: classId }),
@@ -140,7 +140,24 @@ export function useTeacherCheckSheet({ classId, setPicked, canWrite }) {
       if (draftKey) writeDraft(draftKey, null)
       autoErrorRef.current = false
       if (!silent) toast.success(`تم حفظ متابعة ${formatDate(date)}.`)
-      await refetch()
+      // Patch the saved rows locally instead of refetching the whole sheet:
+      // the list, the ticks and the scroll must stay exactly as they are.
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              checks: items.map((item) => ({
+                teacherAssignmentId: item.teacherAssignmentId,
+                attend: Boolean(item.attend),
+                prepare: Boolean(item.prepare),
+                liturgy: Boolean(item.liturgy),
+                follow: Boolean(item.follow),
+                teachers_meeting: Boolean(item.teachers_meeting),
+                note: item.note || '',
+              })),
+            }
+          : prev,
+      )
       return true
     } catch (err) {
       // A failed auto-save toasts once; the save bar shows the retry notice.
@@ -167,7 +184,7 @@ export function useTeacherCheckSheet({ classId, setPicked, canWrite }) {
     return () => clearTimeout(timer)
   }, [canWrite, data, draftKey, dirty, marks])
 
-  // Auto-save every 10 seconds while the sheet still has unsaved changes.
+  // Auto-save every 60 seconds while the sheet still has unsaved changes.
   const { autoSavedAt, autoSaveFailed } = useAutoSave({
     enabled: canWrite,
     dirty,

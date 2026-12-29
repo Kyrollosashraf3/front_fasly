@@ -275,7 +275,7 @@ export function useAttendanceSheet({ classId, canWrite, setPicked, teamIds = nul
     return () => clearTimeout(timer)
   }, [canWrite, data, draftKey, unsaved, marks, makeup])
 
-  // Auto-save every 10 seconds while the sheet still has unsaved changes.
+  // Auto-save every 60 seconds while the sheet still has unsaved changes.
   const { autoSavedAt, autoSaveFailed } = useAutoSave({
     enabled: canWrite && !addOpen,
     dirty: unsaved,
