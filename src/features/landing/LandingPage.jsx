@@ -38,16 +38,14 @@ const SCREEN_FILES = import.meta.glob(
 )
 
 const SCREEN_CAPTIONS = {
-  'أزرار النظام': 'كل إجراء في مكانه: إضافة ولد، اعتراف، حفظ حضور، وإرسال إشعار.',
-  'الطايو': 'محافظ الطايو ومكافآت المسابقات والتسميع لكل ولد وفريق.',
-  'الفرق': 'فرق الفصل والمسابقات الجماعية في شاشة واحدة.',
-  'المسابقات والتسميع': 'سجّل التسميع والمسابقات ونقاط كل ولد بسرعة.',
-  'حضور الجمعة': 'حضور الجمعة والقداس بضغطة واحدة، والغياب يتسجل لوحده.',
-  'حضور بالبصمة': 'سجّل الحضور ببصمة الوجه من غير دور على الأسماء.',
-  'خريطة الافتقاد': 'خط زيارات مرتب لأقرب البيوت عشان تفتقد أكبر عدد في وقت أقل.',
-  'سجل الأولاد': 'سجل كامل لكل ولد: بياناته، حضوره، افتقاده، وملاحظاته.',
-  'لوحة الأداء': 'أرقام الحضور والغياب والافتقاد قدامك في لوحة واحدة.',
-  'ملف الولد': 'ملف واحد يجمع صورة الولد ومتابعته واعترافاته وتاريخه.',
+  'buttons': 'كل مشكلة هتلاقيلها زرار',
+  'tokens': 'محافظ الطايو ومكافآت المسابقات',
+  'teams': 'قسم الفصل لكذا فريق ينافسو بعض',
+  'competitions': 'سجل التسميع و الطايو يتنقل تلقائي',
+  'attendance': 'تحب تاخد الحضور بضعطة ولا ببصمة الوش',
+  'followup-map': 'نازل افتقاد ؟ بال AI شوف ولادك علي الخريطة',
+  'boys-history': 'من اول ماكان ف اولي ابتدائي لحد مادخل جامعيين',
+  'performance': 'كل التقارير الي بتتعب فيها هتلاقيها في مكان واحد',
 }
 
 const SITE_SCREENS = Object.entries(SCREEN_FILES)
@@ -62,7 +60,7 @@ const SITE_SCREENS = Object.entries(SCREEN_FILES)
   .sort((a, b) => a.base.localeCompare(b.base, 'ar'))
 
 const HERO_SCREEN =
-  Object.entries(SCREEN_FILES).find(([path]) => path.includes('حضور الجمعة'))?.[1] || null
+  Object.entries(SCREEN_FILES).find(([path]) => path.endsWith('attendance.webp'))?.[1] || null
 
 const FEATURE_GROUPS = [
   {
@@ -301,7 +299,6 @@ export default function LandingPage() {
         >
           <img className="lp-brand__mark" src={logo} alt="نور" width="38" height="38" />
           <span className="lp-brand__text">
-            <b>نور</b>
             <small>إدارة مدارس الأحد</small>
           </span>
         </button>
@@ -348,15 +345,14 @@ export default function LandingPage() {
           <div className="lp-hero__grid">
             <div className="lp-hero__text lp-reveal">
               <span className="lp-badge">
-                <Icon name="sparkles" size={14} /> نظام واحد لكل خدمة الأحد
+                <Icon name="sparkles" size={14} /> نظام واحد لكل الخدمات
               </span>
               <h1>
-                حضور وافتقاد خدمتك كلها
-                <span> من موبايلك</span>
+                أي حاجة بتكتبها في ورقة
+                <span> دلوقتي نور يكتبها مكانك</span>
               </h1>
               <p>
-                نور بيجمع الشعب والحضور والافتقاد والفقرات والرحلات في تطبيق واحد،
-                بدل الورق والشيتات.
+                نور بيحللك مشاكل الفصل - كل خدمات الكنيسة مش فصلك بس
               </p>
               <div className="lp-hero__cta">
                 <button
@@ -429,14 +425,16 @@ export default function LandingPage() {
             <div className="lp-screens">
               {SITE_SCREENS.map((screen) => (
                 <figure className="lp-screen" key={screen.url}>
-                  <img
-                    src={screen.url}
-                    alt={screen.caption}
-                    width="1200"
-                    height="720"
-                    loading="lazy"
-                    decoding="async"
-                  />
+                  <div className="lp-screen__shot">
+                    <img
+                      src={screen.url}
+                      alt={screen.caption}
+                      width="1200"
+                      height="720"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </div>
                   <figcaption>{screen.caption}</figcaption>
                 </figure>
               ))}
