@@ -158,7 +158,7 @@ export function classModules({ can, user, hasFeature }) {
       path: 'attendance',
       icon: 'calendar',
       label: 'الحضور',
-      desc: 'حضور الجمعة والقداس',
+      desc: 'حضور الاجتماع والقداس',
     },
     can.writeFollowUp(user) && {
       path: 'followup',

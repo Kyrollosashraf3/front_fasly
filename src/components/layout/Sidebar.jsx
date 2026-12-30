@@ -9,7 +9,7 @@ import { ROLE_LABELS } from '../../lib/roles'
 import { userLabel } from '../../lib/constants'
 import RecordVisitDialog from '../../features/visits/RecordVisitDialog'
 import { DownloadAppsDialog } from '../ui/DownloadApps'
-import logo from '../../assets/logo-light.png'
+import logo from '../../assets/logo.png'
 import { accountLinks, classIdFrom } from './navLinks'
 import { ClassesList, NavItem, SidebarGroups } from './SidebarNav'
 
@@ -53,10 +53,6 @@ export function Sidebar({ onClose }) {
     <aside className="sidebar">
       <div className="sidebar__brand">
         <img className="sidebar__logo" src={logo} alt="نور" />
-        <div className="sidebar__brand-text">
-          <div className="sidebar__title">نور</div>
-          <div className="sidebar__subtitle">إدارة مدارس الأحد</div>
-        </div>
       </div>
 
       <div className="sidebar__body">

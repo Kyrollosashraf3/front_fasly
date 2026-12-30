@@ -1,9 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SaaPlanAPI } from '../../lib/endpoints'
 import { Icon } from '../../components/ui/Icon'
 import { DownloadApps } from '../../components/ui/DownloadApps'
 import logo from '../../assets/logo.png'
+import nourHero from '../../assets/nour/nour-hero.png'
+import nourPoint from '../../assets/nour/nour-point-color.png'
+import nourWave from '../../assets/nour/nour-wave.png'
+import shotAttendance from '../../assets/landing-screens/mobile/attendance.webp'
+import shotFollowup from '../../assets/landing-screens/mobile/followup.webp'
+import shotCompetitions from '../../assets/landing-screens/mobile/competitions.webp'
+import shotButtons from '../../assets/landing-screens/desktop/buttons.webp'
+import shotTokens from '../../assets/landing-screens/desktop/tokens.webp'
+import shotTeams from '../../assets/landing-screens/desktop/teams.webp'
+import shotHistory from '../../assets/landing-screens/mobile/history.webp'
+import shotPerformance from '../../assets/landing-screens/desktop/performance.webp'
 import './landing.css'
 
 /* ----------------------------------------------------------------- contact */
@@ -29,45 +40,78 @@ const CONTACTS = [
   { icon: 'mail', label: 'الإيميل', value: EMAIL, href: `mailto:${EMAIL}` },
 ]
 
-// صور قسم «شوف التطبيق» بتتحمّل تلقائيًا من الفولدر ده.
-// كل صورة ليها عنوان بيشرح الفايدة منها؛ لو اتضافت صورة جديدة من غير عنوان
-// بيظهر اسمها كعنوان مؤقت.
-const SCREEN_FILES = import.meta.glob(
-  '../../assets/landing-screens/*.{png,jpg,jpeg,webp,avif}',
-  { eager: true, query: '?url', import: 'default' },
-)
+// شاشات قسم «شوف التطبيق»: ٤ موبايل و٤ كمبيوتر.
+// الترتيب هنا هو نفسه ترتيب التنقل في الـ lightbox.
+const MOBILE_SCREENS = [
+  {
+    src: shotAttendance,
+    caption: 'تحب تاخد الحضور بضعطة ولا ببصمة الوش',
+    alt: 'شاشة الحضور بالبصمة واسم الولد وحضور وقداس',
+    width: 672,
+    height: 1454,
+  },
+  {
+    src: shotFollowup,
+    caption: 'نازل افتقاد ؟ بال AI شوف ولادك علي الخريطة',
+    alt: 'خريطة الافتقاد بترتيب الزيارات بالذكاء الاصطناعي',
+    width: 780,
+    height: 1688,
+  },
+  {
+    src: shotCompetitions,
+    caption: 'سجل التسميع و الطايو يتنقل تلقائي',
+    alt: 'شاشة تسجيل التسميع والطايو في المسابقات',
+    width: 780,
+    height: 1688,
+  },
+  {
+    src: shotHistory,
+    caption: 'من اول ماكان ف اولي ابتدائي لحد مادخل جامعيين',
+    alt: 'ملف الولد وتاريخه من أولى ابتدائي لحد الجامعة',
+    width: 672,
+    height: 1493,
+  },
+]
 
-const SCREEN_CAPTIONS = {
-  'buttons': 'كل مشكلة هتلاقيلها زرار',
-  'tokens': 'محافظ الطايو ومكافآت المسابقات',
-  'teams': 'قسم الفصل لكذا فريق ينافسو بعض',
-  'competitions': 'سجل التسميع و الطايو يتنقل تلقائي',
-  'attendance': 'تحب تاخد الحضور بضعطة ولا ببصمة الوش',
-  'followup-map': 'نازل افتقاد ؟ بال AI شوف ولادك علي الخريطة',
-  'boys-history': 'من اول ماكان ف اولي ابتدائي لحد مادخل جامعيين',
-  'performance': 'كل التقارير الي بتتعب فيها هتلاقيها في مكان واحد',
-}
+const DESKTOP_SCREENS = [
+  {
+    src: shotButtons,
+    caption: 'كل مشكلة هتلاقيلها زرار',
+    alt: 'لوحة نور وفيها زرار لكل مشكلة في الخدمة',
+    width: 1280,
+    height: 800,
+  },
+  {
+    src: shotTokens,
+    caption: 'محافظ الطايو ومكافآت المسابقات',
+    alt: 'شاشة محافظ الطايو ومكافآت المسابقات',
+    width: 1280,
+    height: 800,
+  },
+  {
+    src: shotTeams,
+    caption: 'قسم الفصل لكذا فريق ينافسو بعض',
+    alt: 'شاشة فرق الفصل وترتيب الفرق بالطايو',
+    width: 1280,
+    height: 800,
+  },
+  {
+    src: shotPerformance,
+    caption: 'كل التقارير الي بتتعب فيها هتلاقيها في مكان واحد',
+    alt: 'لوحة التقارير بنسب الحضور والافتقاد والقداس',
+    width: 1344,
+    height: 756,
+  },
+]
 
-const SITE_SCREENS = Object.entries(SCREEN_FILES)
-  .map(([path, url]) => {
-    const base = (path.split('/').pop() || '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim()
-    return {
-      url,
-      base,
-      caption: SCREEN_CAPTIONS[base] || base,
-    }
-  })
-  .sort((a, b) => a.base.localeCompare(b.base, 'ar'))
-
-const HERO_SCREEN =
-  Object.entries(SCREEN_FILES).find(([path]) => path.endsWith('attendance.webp'))?.[1] || null
+const ALL_SCREENS = [...MOBILE_SCREENS, ...DESKTOP_SCREENS]
 
 const FEATURE_GROUPS = [
   {
     title: 'المتابعة',
     text: 'حضور وافتقاد وإشعارات في نفس المكان.',
     items: [
-      { icon: 'calendar', title: 'الحضور والغياب', text: 'حضور الجمعة والقداس يدوي أو ببصمة الوجه، مع حساب المواظبة والغياب المتكرر.' },
+      { icon: 'calendar', title: 'الحضور والغياب', text: 'حضور الاجتماع والقداس يدوي أو ببصمة الوجه، مع حساب المواظبة والغياب المتكرر.' },
       { icon: 'heart', title: 'افتقاد وخط زيارات', text: 'تسجيل الافتقاد الأسبوعي وخريطة طريق لأقرب البيوت للزيارة.' },
       { icon: 'bell', title: 'إشعارات فورية', text: 'رسالة على موبايل الخدام أول ما يفتح الافتقاد أو الغياب.' },
     ],
@@ -117,22 +161,7 @@ const PRIVACY = [
   {
     icon: 'grid',
     title: 'البيانات بتتحفظ فين',
-    text: 'البيانات الأساسية على قاعدة بيانات PostgreSQL، والصور والملفات على Cloudflare R2. بصمة الوجه بتتخزن كأرقام (embedding) مش صورة، والمطابقة بتتم على سيرفر الخدمة.',
-  },
-  {
-    icon: 'church',
-    title: 'الاعترافات',
-    text: 'ملاحظات الاعتراف تظهر لأبونا الكاهن المخوّل فقط، ومش بتتبعت لباقي الخدام.',
-  },
-  {
-    icon: 'user',
-    title: 'موافقة ولي الأمر',
-    text: 'مفيش نموذج موافقة إلكتروني داخل النظام حاليًا؛ الكنيسة مسؤولة عن إذن ولي الأمر قبل إدخال بيانات الأطفال.',
-  },
-  {
-    icon: 'trash',
-    title: 'الحذف',
-    text: 'تقدر تحذف صورة أو تسجيل وجه أو شخص بالكامل. حذف الشخص بيحذف صوره وبصمة وجهه المرتبطة بيه تلقائيًا.',
+    text: 'البيانات محفوظة على سيرفر Railway أونلاين مع دعم ٢٤ ساعة، وإمكانية طلب مسح بيانات الكنيسة من السيرفر واستخراج شيتات Excel احتياطية للكنيسة قبل الحذف.',
   },
 ]
 
@@ -143,7 +172,7 @@ const FAQ = [
   },
   {
     q: 'إيه الأجهزة المتاحة؟',
-    a: 'أندرويد وويندوز متاحين دلوقتي من قسم التحميل. نسخة الآيفون قريبًا.',
+    a: 'أندرويد وويندوز متاحين دلوقتي من قسم التحميل.',
   },
   {
     q: 'مين يقدر يشوف بيانات الأولاد؟',
@@ -235,6 +264,8 @@ function planFeatures(plan) {
 export default function LandingPage() {
   const reveal = useReveal()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [lightbox, setLightbox] = useState(null)
+  const touchX = useRef(null)
   const [plans, setPlans] = useState(null) // null = loading
   const [plansError, setPlansError] = useState(false)
   const [period, setPeriod] = useState('monthly')
@@ -266,9 +297,39 @@ export default function LandingPage() {
     return () => window.removeEventListener('keydown', onKey)
   }, [menuOpen])
 
+  const closeLightbox = useCallback(() => setLightbox(null), [])
+  const stepLightbox = useCallback((direction) => {
+    setLightbox((current) => {
+      if (current === null) return current
+      return (current + direction + ALL_SCREENS.length) % ALL_SCREENS.length
+    })
+  }, [])
+
+  useEffect(() => {
+    if (lightbox === null) return undefined
+    const onKey = (event) => {
+      if (event.key === 'Escape') closeLightbox()
+      else if (event.key === 'ArrowLeft') stepLightbox(1)
+      else if (event.key === 'ArrowRight') stepLightbox(-1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [lightbox, closeLightbox, stepLightbox])
+
+  useEffect(() => {
+    if (lightbox === null) return undefined
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previous
+    }
+  }, [lightbox])
+
+  const activeShot = lightbox === null ? null : ALL_SCREENS[lightbox]
+
   const NAV_LINKS = [
     ['lp-features', 'المميزات'],
-    ...(SITE_SCREENS.length ? [['lp-screens', 'شوف التطبيق']] : []),
+    ['lp-screens', 'شوف التطبيق'],
     ['lp-privacy', 'الخصوصية'],
     ['lp-plans', 'الباقات'],
     ['lp-contact', 'تواصل'],
@@ -279,7 +340,6 @@ export default function LandingPage() {
     scrollToId(id)
   }
 
-  const hasScreens = SITE_SCREENS.length > 0
   const loaded = plans !== null
   const availablePeriods = loaded
     ? [...new Set(plans.map((plan) => plan.billing_period).filter(Boolean))]
@@ -297,10 +357,7 @@ export default function LandingPage() {
           className="lp-brand"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         >
-          <img className="lp-brand__mark" src={logo} alt="نور" width="38" height="38" />
-          <span className="lp-brand__text">
-            <small>إدارة مدارس الأحد</small>
-          </span>
+          <img className="lp-brand__mark" src={logo} alt="نور" width="42" height="42" />
         </button>
         {/* Buttons, not #anchors: the app runs on HashRouter, where an anchor
             would be read as a route change. */}
@@ -345,11 +402,12 @@ export default function LandingPage() {
           <div className="lp-hero__grid">
             <div className="lp-hero__text lp-reveal">
               <span className="lp-badge">
-                <Icon name="sparkles" size={14} /> نظام واحد لكل الخدمات
+                <Icon name="sparkles" size={14} /> نظام واحد لأدارة مدارس الاحد
               </span>
               <h1>
-                أي حاجة بتكتبها في ورقة
-                <span> دلوقتي نور يكتبها مكانك</span>
+                كفاية ورقة و قلم خلاص
+
+                <span> نور جيه</span>
               </h1>
               <p>
                 نور بيحللك مشاكل الفصل - كل خدمات الكنيسة مش فصلك بس
@@ -372,31 +430,42 @@ export default function LandingPage() {
             </div>
 
             <div className="lp-hero__visual">
-              <div className="lp-phone">
-                <div className="lp-phone__notch" />
-                <div className="lp-phone__screen">
-                  <div className="lp-phone__head">
-                    <img className="lp-phone__logo" src={logo} alt="نور" width="36" height="36" />
-                    <div>
-                      <b>أهلاً يا مينا</b>
-                      <small>أمين فصل — أولى إعدادي</small>
-                    </div>
-                  </div>
-                  {HERO_SCREEN && (
-                    <img
-                      className="lp-phone__shot"
-                      src={HERO_SCREEN}
-                      width="1200"
-                      height="720"
-                      alt="شاشة حضور الجمعة في تطبيق نور"
-                    />
-                  )}
-                  <div className="lp-phone__notif">
-                    <span className="lp-phone__notif-icon">
-                      <Icon name="bell" size={14} />
-                    </span>
-                    <span>أبونا بيفكرك: بكرة ميعاد اعترافك الساعة 5</span>
-                  </div>
+              <div className="lp-hero__cast">
+                <span className="lp-hero__blob" aria-hidden="true" />
+                <div className="lp-hero__bubble">
+                  <b>أنا نور.</b>
+                  <span>جاي اساعدك في مشاكل فصلك</span>
+                </div>
+                <img
+                  className="lp-hero__mascot"
+                  src={nourHero}
+                  alt="نور، مساعد إدارة مدارس الأحد"
+                  width="174"
+                  height="323"
+                />
+                <div className="lp-float lp-float--a">
+                  <span className="lp-float__ic"><Icon name="calendar" size={16} /></span>
+                  <div><b>حضور الاجتماع</b><small>٢٤ ولد اتسجلوا</small></div>
+                  <span className="lp-float__ok">✓</span>
+                </div>
+                <div className="lp-float lp-float--b">
+                  <span className="lp-float__ic lp-float__ic--gold"><Icon name="gift" size={16} /></span>
+                  <div><b>طايو  +50</b><small>مكافأة جايالك من اجتماع شباب</small></div>
+                </div>
+                <div className="lp-float lp-float--c">
+                  <span className="lp-float__ic"><Icon name="grid" size={16} /></span>
+                  <div><b>وسائل الإيضاح بتقوللك</b><small>تعال استلم طلبك</small></div>
+                </div>
+                <div className="lp-float lp-float--d">
+                  <span className="lp-float__ic lp-float__ic--gold">
+                    <Icon name="folder" size={16} />
+                    <i className="lp-float__badge">١</i>
+                  </span>
+                  <div><b>الأمين باعتلك فقرة طقس</b><small>المرجع هنا </small></div>
+                </div>
+                <div className="lp-float lp-float--e">
+                  <span className="lp-float__ic lp-float__ic--red"><Icon name="bell" size={16} /></span>
+                  <div><b>نور بيفكرك</b><small>افتقد ميلاد — بقاله أسبوعين غايب</small></div>
                 </div>
               </div>
             </div>
@@ -415,59 +484,111 @@ export default function LandingPage() {
         </section>
 
         {/* --------------------------------------------------------- screens */}
-        {hasScreens && (
-          <section id="lp-screens" className="lp-section lp-section--soft">
+        <section id="lp-screens" className="lp-section lp-section--soft lp-screens-section">
+          <div className="lp-screens-top">
             <SectionHead
               kicker="شوف التطبيق"
               title="شاشات من جوّه النظام"
-              text="جولة سريعة في الشاشات اللي هتشتغل عليها كل يوم."
+              text="جولة سريعة في الشاشات اللي هتشتغل عليها كل يوم. دوس على أي صورة تكبر."
             />
-            <div className="lp-screens">
-              {SITE_SCREENS.map((screen) => (
-                <figure className="lp-screen" key={screen.url}>
-                  <div className="lp-screen__shot">
+            <div className="lp-screens-guide">
+              <img src={nourPoint} alt="" width="154" height="324" loading="lazy" />
+              <p><b>أنا نور.</b> و دا جزء صغير من امكانيات التطبيق</p>
+            </div>
+          </div>
+
+          <div className="lp-shots-group">
+            <div className="lp-shots-head">
+              <h3>على الموبايل</h3>
+              <span>٤ شاشات من التطبيق</span>
+            </div>
+            <div className="lp-shots lp-shots--mobile">
+              {MOBILE_SCREENS.map((screen, index) => (
+                <button
+                  type="button"
+                  className="lp-shot lp-shot--phone"
+                  key={screen.src}
+                  onClick={() => setLightbox(index)}
+                  aria-label={`تكبير صورة: ${screen.caption}`}
+                >
+                  <span className="lp-shot__frame">
                     <img
-                      src={screen.url}
-                      alt={screen.caption}
-                      width="1200"
-                      height="720"
+                      src={screen.src}
+                      alt=""
+                      width={screen.width}
+                      height={screen.height}
                       loading="lazy"
                       decoding="async"
                     />
-                  </div>
-                  <figcaption>{screen.caption}</figcaption>
-                </figure>
+                    <span className="lp-shot__zoom" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5M11 8.5v5M8.5 11h5" /></svg>
+                    </span>
+                  </span>
+                  <span className="lp-shot__caption">{screen.caption}</span>
+                </button>
               ))}
             </div>
-          </section>
-        )}
+          </div>
+
+          <div className="lp-shots-group">
+            <div className="lp-shots-head">
+              <h3>على الكمبيوتر</h3>
+              <span>٤ شاشات من لوحة التحكم</span>
+            </div>
+            <div className="lp-shots lp-shots--desktop">
+              {DESKTOP_SCREENS.map((screen, index) => (
+                <button
+                  type="button"
+                  className="lp-shot lp-shot--desktop"
+                  key={screen.src}
+                  onClick={() => setLightbox(MOBILE_SCREENS.length + index)}
+                  aria-label={`تكبير صورة: ${screen.caption}`}
+                >
+                  <span className="lp-shot__frame">
+                    <img
+                      src={screen.src}
+                      alt=""
+                      width={screen.width}
+                      height={screen.height}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <span className="lp-shot__zoom" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5M11 8.5v5M8.5 11h5" /></svg>
+                    </span>
+                  </span>
+                  <span className="lp-shot__caption">{screen.caption}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
 
         {/* -------------------------------------------------------- features */}
-        <section id="lp-features" className="lp-section">
+        <section id="lp-features" className="lp-section lp-section--nour">
+          <img
+            className="lp-nour-float lp-nour-float--wave"
+            src={nourWave}
+            alt=""
+            aria-hidden="true"
+            width="182"
+            height="333"
+            loading="lazy"
+          />
           <SectionHead
             kicker="المميزات"
-            title="كل اللي الخدمة محتاجاه، معمول ليه"
-            text="مش تطبيق عام اتظبط على الكنيسة. كل شاشة اتبنت من شغل الخدام الحقيقي."
+            title="كل الي خدمتك محتاجاه موجود"
+            text="كل زرار اتبنا عشان يحل مشكلة حقيقية "
           />
-          <div className="lp-feature-groups">
-            {FEATURE_GROUPS.map((group) => (
-              <div className="lp-feature-group" key={group.title}>
-                <div className="lp-feature-group__head">
-                  <h3>{group.title}</h3>
-                  <p>{group.text}</p>
-                </div>
-                <div className="lp-features">
-                  {group.items.map((feature) => (
-                    <article className="lp-feature" key={feature.title}>
-                      <span className="lp-feature__icon">
-                        <Icon name={feature.icon} size={20} />
-                      </span>
-                      <h4>{feature.title}</h4>
-                      <p>{feature.text}</p>
-                    </article>
-                  ))}
-                </div>
-              </div>
+          <div className="lp-features">
+            {FEATURE_GROUPS.flatMap((group) => group.items).map((feature) => (
+              <article className="lp-feature" key={feature.title}>
+                <span className="lp-feature__icon">
+                  <Icon name={feature.icon} size={20} />
+                </span>
+                <h4>{feature.title}</h4>
+                <p>{feature.text}</p>
+              </article>
             ))}
           </div>
         </section>
@@ -484,7 +605,6 @@ export default function LandingPage() {
                   'الخادم',
                   'أمين الفصل',
                   'أمين المرحلة',
-                  'السكرتارية',
                   'وسائل الإيضاح',
                   'أبونا',
                 ].map((role) => (
@@ -504,7 +624,16 @@ export default function LandingPage() {
         </section>
 
         {/* ----------------------------------------------------------- steps */}
-        <section className="lp-section">
+        <section className="lp-section lp-section--nour">
+          <img
+            className="lp-nour-float lp-nour-float--hero"
+            src={nourHero}
+            alt=""
+            aria-hidden="true"
+            width="174"
+            height="323"
+            loading="lazy"
+          />
           <SectionHead
             kicker="بيشتغل إزاي"
             title="من التسجيل لأول شيت في نفس اليوم"
@@ -542,7 +671,16 @@ export default function LandingPage() {
         </section>
 
         {/* ----------------------------------------------------------- plans */}
-        <section id="lp-plans" className="lp-section lp-section--dark">
+        <section id="lp-plans" className="lp-section lp-section--dark lp-section--nour">
+          <img
+            className="lp-nour-float lp-nour-float--point"
+            src={nourPoint}
+            alt=""
+            aria-hidden="true"
+            width="154"
+            height="324"
+            loading="lazy"
+          />
           <SectionHead
             kicker="الباقات"
             title="اشتراك واضح، من غير مفاجآت"
@@ -636,7 +774,16 @@ export default function LandingPage() {
         </section>
 
         {/* ------------------------------------------------------------- faq */}
-        <section id="lp-faq" className="lp-section">
+        <section id="lp-faq" className="lp-section lp-section--nour">
+          <img
+            className="lp-nour-float lp-nour-float--late"
+            src={nourWave}
+            alt=""
+            aria-hidden="true"
+            width="182"
+            height="333"
+            loading="lazy"
+          />
           <SectionHead
             kicker="أسئلة شائعة"
             title="أسئلة بتتكرر من الخدام"
@@ -662,6 +809,10 @@ export default function LandingPage() {
                 فيه شخص من التيم هيتواصل معاك بسرعة ويجاوبك على كل التفاصيل،
                 وتقدر تطلب ميتنج مجانًا نناقش فيه كل احتياجاتك.
               </p>
+              <div className="lp-contact__mascot">
+                <img src={nourWave} alt="نور بيسلم عليك" width="182" height="333" loading="lazy" />
+                <p><b>نور:</b> «كلّمنا وهجهّزلك تجربة على خدمتك.»</p>
+              </div>
               <div className="lp-contact__person">
                 <span className="lp-contact__avatar">KA</span>
                 <div>
@@ -703,6 +854,77 @@ export default function LandingPage() {
           <Link to="/login">دخول النظام</Link>
         </div>
       </footer>
+
+      {activeShot && (
+        <div
+          className="lp-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`صورة ${lightbox + 1} من ${ALL_SCREENS.length}: ${activeShot.caption}`}
+        >
+          <div className="lp-lightbox__bar">
+            <span className="lp-lightbox__count" dir="ltr">
+              {lightbox + 1} / {ALL_SCREENS.length}
+            </span>
+            <span className="lp-lightbox__kind">
+              {lightbox < MOBILE_SCREENS.length ? 'موبايل' : 'كمبيوتر'}
+            </span>
+            <button
+              type="button"
+              className="lp-lightbox__close"
+              onClick={closeLightbox}
+              aria-label="إغلاق الصورة"
+            >
+              <Icon name="close" size={22} />
+            </button>
+          </div>
+          <div
+            className="lp-lightbox__stage"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) closeLightbox()
+            }}
+            onTouchStart={(event) => {
+              touchX.current = event.touches[0].clientX
+            }}
+            onTouchEnd={(event) => {
+              if (touchX.current === null) return
+              const delta = event.changedTouches[0].clientX - touchX.current
+              touchX.current = null
+              if (Math.abs(delta) > 45) stepLightbox(delta < 0 ? 1 : -1)
+            }}
+          >
+            <button
+              type="button"
+              className="lp-lightbox__nav lp-lightbox__nav--prev"
+              onClick={() => stepLightbox(-1)}
+              aria-label="الصورة السابقة"
+            >
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
+            </button>
+            <figure className="lp-lightbox__figure" onClick={(event) => event.stopPropagation()}>
+              <img
+                key={activeShot.src}
+                className={`lp-lightbox__img${lightbox < MOBILE_SCREENS.length ? ' is-phone' : ''}`}
+                src={activeShot.src}
+                alt={activeShot.alt}
+                draggable="false"
+              />
+            </figure>
+            <button
+              type="button"
+              className="lp-lightbox__nav lp-lightbox__nav--next"
+              onClick={() => stepLightbox(1)}
+              aria-label="الصورة التالية"
+            >
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
+            </button>
+          </div>
+          <div className="lp-lightbox__foot">
+            <p>{activeShot.caption}</p>
+            <span>استخدم الأسهم ← → للتنقل · Esc للإغلاق</span>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

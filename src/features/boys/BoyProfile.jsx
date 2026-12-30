@@ -362,7 +362,7 @@ export function BoyProfileModal({ open, boy, onClose, onChanged }) {
     // A saved row is the only thing a Friday can lose; a missing one is added.
     if (f.id) {
       const sure = await modal.confirm({
-        title: 'تشيل حضور الجمعة؟',
+        title: 'تشيل حضور الاجتماع؟',
         message: `${boy.fullName} — ${formatDate(f.date)}`,
         confirmLabel: 'شيل الحضور',
       })

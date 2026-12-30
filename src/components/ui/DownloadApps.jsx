@@ -2,8 +2,8 @@ import { Icon } from './Icon'
 import { Modal } from './Modal'
 
 /**
- * DownloadApps — the app download buttons for Android (APK), iPhone (iOS)
- * and Windows desktop, each with a download icon and a share icon next to it.
+ * DownloadApps — the app download buttons for Android (APK) and Windows
+ * desktop, each with a download icon and a share icon next to it.
  *
  * The files live in `public/downloads/` next to the site build, so the links
  * follow the deploy base path (BASE_URL).
@@ -24,15 +24,6 @@ const APPS = [
     sub: 'ملف APK',
     href: `${BASE}downloads/Fasly-1.0-release.apk`,
     fileName: 'Fasly-1.0-release.apk',
-    ready: true,
-  },
-  {
-    key: 'ios',
-    icon: 'apple',
-    title: 'آيفون',
-    sub: 'iOS',
-    href: null,
-    ready: false,
   },
   {
     key: 'windows',
@@ -41,7 +32,6 @@ const APPS = [
     sub: 'نسخة الكمبيوتر',
     href: `${BASE}downloads/Fasly-1.0-Setup.exe`,
     fileName: 'Fasly-1.0-Setup.exe',
-    ready: true,
   },
 ]
 
@@ -94,59 +84,41 @@ export function DownloadApps({ variant = 'row', className = '', title = true }) 
       <div className="dl__row">
         {APPS.map((app) => (
           <div key={app.key} className={`dl__item dl__item--${app.key}`}>
-            {app.ready ? (
-              <a
-                className={`dl__btn dl__btn--${app.key}`}
-                href={app.href}
-                download={app.fileName}
-                aria-label={`تحميل تطبيق نور لـ ${app.title}`}
-              >
-                <span className="dl__icon">
-                  <Icon name={app.icon} size={20} />
-                </span>
-                <span className="dl__text">
-                  <b>{app.title}</b>
-                  <small>{app.sub}</small>
-                </span>
-              </a>
-            ) : (
-              <div
-                className={`dl__btn dl__btn--${app.key} is-soon`}
-                title="نسخة الآيفون قريباً"
-                aria-disabled="true"
-              >
-                <span className="dl__icon">
-                  <Icon name={app.icon} size={20} />
-                </span>
-                <span className="dl__text">
-                  <b>{app.title}</b>
-                  <small>قريباً</small>
-                </span>
-              </div>
-            )}
+            <a
+              className={`dl__btn dl__btn--${app.key}`}
+              href={app.href}
+              download={app.fileName}
+              aria-label={`تحميل تطبيق نور لـ ${app.title}`}
+            >
+              <span className="dl__icon">
+                <Icon name={app.icon} size={20} />
+              </span>
+              <span className="dl__text">
+                <b>{app.title}</b>
+                <small>{app.sub}</small>
+              </span>
+            </a>
 
-            {app.ready && (
-              <div className="dl__acts">
-                <button
-                  type="button"
-                  className="dl__act dl__act--download"
-                  onClick={() => downloadFile(app)}
-                  title="تحميل الملف"
-                  aria-label={`تحميل ملف ${app.title}`}
-                >
-                  <Icon name="download" size={15} />
-                </button>
-                <button
-                  type="button"
-                  className="dl__act dl__act--share"
-                  onClick={() => shareApp(app)}
-                  title="مشاركة على واتساب"
-                  aria-label={`مشاركة رابط ${app.title} على واتساب`}
-                >
-                  <Icon name="share" size={15} />
-                </button>
-              </div>
-            )}
+            <div className="dl__acts">
+              <button
+                type="button"
+                className="dl__act dl__act--download"
+                onClick={() => downloadFile(app)}
+                title="تحميل الملف"
+                aria-label={`تحميل ملف ${app.title}`}
+              >
+                <Icon name="download" size={15} />
+              </button>
+              <button
+                type="button"
+                className="dl__act dl__act--share"
+                onClick={() => shareApp(app)}
+                title="مشاركة على واتساب"
+                aria-label={`مشاركة رابط ${app.title} على واتساب`}
+              >
+                <Icon name="share" size={15} />
+              </button>
+            </div>
           </div>
         ))}
       </div>
