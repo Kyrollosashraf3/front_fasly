@@ -29,7 +29,7 @@ export default function LoginPage() {
         <div className="login__box">
           <AuthTabs />
           <div className="login__box-head">
-            <img className="login__mobile-mark" src={logo} alt="فصلي" />
+            <img className="login__mobile-mark" src={logo} alt="نور" />
             <h2>مرحبًا بعودتك</h2>
             <p className="muted small">سجّل الدخول عشان تكمل.</p>
           </div>
@@ -113,7 +113,7 @@ export default function LoginPage() {
           <div className="login__hint">
             <Icon name="sparkles" size={14} />
             <span>
-              أول مرة تشوف فصلي؟{' '}
+              أول مرة تشوف نور؟{' '}
               <Link to="/site" className="login__link">
                 المميزات والباقات
               </Link>

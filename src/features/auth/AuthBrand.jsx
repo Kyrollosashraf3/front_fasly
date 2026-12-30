@@ -1,4 +1,4 @@
-import logo from '../../assets/logo.png'
+import logo from '../../assets/logo-light.png'
 
 /**
  * AuthBrand — the navy panel shared by the login and signup screens.
@@ -7,8 +7,8 @@ import logo from '../../assets/logo.png'
 export function AuthBrand() {
   return (
     <aside className="login__brand">
-      <img className="login__mark" src={logo} alt="فصلي" />
-      <h1 className="login__wordmark">فصلي</h1>
+      <img className="login__mark" src={logo} alt="نور" />
+      <h1 className="login__wordmark">نور</h1>
     </aside>
   )
 }

@@ -16,7 +16,7 @@ export function usePageTitle(title) {
   useEffect(() => {
     setTitle(title)
     const prev = document.title
-    document.title = title ? `${title} — فصلي` : 'فصلي — إدارة مدارس الأحد'
+    document.title = title ? `${title} — نور` : 'نور — إدارة مدارس الأحد'
     return () => {
       document.title = prev
       setTitle('')

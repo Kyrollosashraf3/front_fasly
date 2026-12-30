@@ -77,7 +77,7 @@ export async function enablePush() {
     throw new Error('المتصفح ده مش بيدعم الإشعارات. جرّب Chrome على أندرويد.')
   }
   if (needsHomeScreen()) {
-    throw new Error('على الآيفون لازم تضيف فصلي للشاشة الرئيسية الأول، وبعدها تفتح الإشعارات.')
+    throw new Error('على الآيفون لازم تضيف نور للشاشة الرئيسية الأول، وبعدها تفتح الإشعارات.')
   }
 
   const permission = await Notification.requestPermission()

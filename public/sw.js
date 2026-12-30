@@ -1,5 +1,5 @@
 /**
- * فصلي — service worker.
+ * نور — service worker.
  *
  * Scope: the app shell only (HashRouter means every screen is one document).
  *
@@ -11,10 +11,10 @@
  * which is the only place the browser wakes the app up for a message.
  */
 
-const VERSION = 'fasly-shell-v4'
+const VERSION = 'fasly-shell-v5'
 const SHELL = './index.html'
-const ICON = './icons/icon-192.png?v=3'
-const BADGE = './icons/icon-192.png?v=3'
+const ICON = './icons/icon-192.png?v=4'
+const BADGE = './icons/icon-192.png?v=4'
 
 /** The API is mounted on the root, so name its prefixes explicitly. */
 const API_PREFIXES = [
@@ -113,7 +113,7 @@ self.addEventListener('push', (event) => {
   const data = payload(event.data && event.data.text())
   event.waitUntil(
     self.registration
-      .showNotification(data.title || 'فصلي', {
+      .showNotification(data.title || 'نور', {
         body: data.body || '',
         tag: data.tag,
         icon: ICON,

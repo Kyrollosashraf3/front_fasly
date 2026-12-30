@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useModal } from '../../context/ModalContext'
@@ -9,7 +9,7 @@ import { ROLE_LABELS } from '../../lib/roles'
 import { userLabel } from '../../lib/constants'
 import RecordVisitDialog from '../../features/visits/RecordVisitDialog'
 import { DownloadAppsDialog } from '../ui/DownloadApps'
-import logo from '../../assets/logo.png'
+import logo from '../../assets/logo-light.png'
 import { accountLinks, classIdFrom } from './navLinks'
 import { ClassesList, NavItem, SidebarGroups } from './SidebarNav'
 
@@ -52,9 +52,9 @@ export function Sidebar({ onClose }) {
   return (
     <aside className="sidebar">
       <div className="sidebar__brand">
-        <img className="sidebar__logo" src={logo} alt="فصلي" />
+        <img className="sidebar__logo" src={logo} alt="نور" />
         <div className="sidebar__brand-text">
-          <div className="sidebar__title">فصلي</div>
+          <div className="sidebar__title">نور</div>
           <div className="sidebar__subtitle">إدارة مدارس الأحد</div>
         </div>
       </div>

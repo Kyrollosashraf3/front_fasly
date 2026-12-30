@@ -142,11 +142,11 @@ export function useDebounced(value, wait = 250) {
   return debounced
 }
 
-/** Document title per screen: "الحضور — فصلي". */
+/** Document title per screen: "الحضور — نور". */
 export function useTitle(title) {
   useEffect(() => {
     const prev = document.title
-    document.title = title ? `${title} — فصلي` : 'فصلي — إدارة مدارس الأحد'
+    document.title = title ? `${title} — نور` : 'نور — إدارة مدارس الأحد'
     return () => {
       document.title = prev
     }

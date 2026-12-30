@@ -22,7 +22,7 @@ export function Topbar({ onMenu }) {
         <button type="button" className="menu-toggle" onClick={onMenu} aria-label="فتح القائمة">
           <Icon name="menu" size={18} />
         </button>
-        <h1 className="topbar__title">{title || 'فصلي'}</h1>
+        <h1 className="topbar__title">{title || 'نور'}</h1>
       </div>
 
       <div className="topbar__center">

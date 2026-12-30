@@ -17,60 +17,178 @@ const PHONE = '+201281875199'
 const waLink = (message) => `${WHATSAPP}?text=${encodeURIComponent(message)}`
 
 const CONTACTS = [
-  { icon: 'whatsapp', label: 'واتساب', href: WHATSAPP, primary: true },
-  { icon: 'phone', label: 'تليفون', href: `tel:${PHONE}` },
-  { icon: 'mail', label: 'الإيميل', href: `mailto:${EMAIL}` },
-  { icon: 'user', label: 'LinkedIn', href: LINKEDIN },
-  { icon: 'grid', label: 'GitHub', href: GITHUB },
-  { icon: 'star', label: 'البورتفوليو', href: PORTFOLIO },
+  {
+    icon: 'whatsapp',
+    label: 'واتساب',
+    value: PHONE,
+    href: waLink('مرحبا، عايز أعرف أكتر عن نور'),
+    primary: true,
+    external: true,
+  },
+  { icon: 'phone', label: 'تليفون', value: PHONE, href: `tel:${PHONE}` },
+  { icon: 'mail', label: 'الإيميل', value: EMAIL, href: `mailto:${EMAIL}` },
 ]
 
-// صور قسم «شاشات وأزرار من جوّه النظام» بتتحمّل تلقائيًا من الفولدر ده.
-// اسم الملف (من غير الامتداد) هو العنوان اللي يظهر تحت الصورة.
+// صور قسم «شوف التطبيق» بتتحمّل تلقائيًا من الفولدر ده.
+// كل صورة ليها عنوان بيشرح الفايدة منها؛ لو اتضافت صورة جديدة من غير عنوان
+// بيظهر اسمها كعنوان مؤقت.
 const SCREEN_FILES = import.meta.glob(
-  '../../assets/landing-screens/*.{png,jpg,jpeg,webp,avif,gif,svg}',
+  '../../assets/landing-screens/*.{png,jpg,jpeg,webp,avif}',
   { eager: true, query: '?url', import: 'default' },
 )
+
+const SCREEN_CAPTIONS = {
+  'أزرار النظام': 'كل إجراء في مكانه: إضافة ولد، اعتراف، حفظ حضور، وإرسال إشعار.',
+  'الطايو': 'محافظ الطايو ومكافآت المسابقات والتسميع لكل ولد وفريق.',
+  'الفرق': 'فرق الفصل والمسابقات الجماعية في شاشة واحدة.',
+  'المسابقات والتسميع': 'سجّل التسميع والمسابقات ونقاط كل ولد بسرعة.',
+  'حضور الجمعة': 'حضور الجمعة والقداس بضغطة واحدة، والغياب يتسجل لوحده.',
+  'حضور بالبصمة': 'سجّل الحضور ببصمة الوجه من غير دور على الأسماء.',
+  'خريطة الافتقاد': 'خط زيارات مرتب لأقرب البيوت عشان تفتقد أكبر عدد في وقت أقل.',
+  'سجل الأولاد': 'سجل كامل لكل ولد: بياناته، حضوره، افتقاده، وملاحظاته.',
+  'لوحة الأداء': 'أرقام الحضور والغياب والافتقاد قدامك في لوحة واحدة.',
+  'ملف الولد': 'ملف واحد يجمع صورة الولد ومتابعته واعترافاته وتاريخه.',
+}
+
 const SITE_SCREENS = Object.entries(SCREEN_FILES)
   .map(([path, url]) => {
-    const file = path.split('/').pop() || ''
-    const title = file.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim()
-    return { url, title }
+    const base = (path.split('/').pop() || '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim()
+    return {
+      url,
+      base,
+      caption: SCREEN_CAPTIONS[base] || base,
+    }
   })
-  .sort((a, b) => a.title.localeCompare(b.title, 'ar'))
+  .sort((a, b) => a.base.localeCompare(b.base, 'ar'))
 
-const FEATURES = [
-  { icon: 'boys', title: 'سجل الشعب', text: 'بيانات كاملة لكل ولد وخادم: رقم قومي، مهارات، اعتراف، وملاحظات المتابعة.' },
-  { icon: 'camera', title: 'صور الأولاد', text: 'ارفع صور متعددة لكل ولد، وصورته تظهر في القوائم وملف الشخص.' },
-  { icon: 'calendar', title: 'حضور يدوي وبصمة الوجه', text: 'حضور الجمعة والقداس يدوي أو ببصمة الوجه، مع حساب المواظبة والغياب المتكرر.' },
-  { icon: 'church', title: 'حجز الاعترافات', text: 'الولد أو الخادم يحجز ميعاد اعتراف، وأبونا يتابع الطلبات والمواعيد.' },
-  { icon: 'heart', title: 'افتقاد وخط زيارات', text: 'تسجيل الافتقاد الأسبوعي وخريطة طريق لأقرب البيوت للزيارة.' },
-  { icon: 'gift', title: 'الطايو', text: 'محافظ للأولاد والفرق، وحد سنوي للفصل، ومكافآت المسابقات والتسميع.' },
-  { icon: 'clipboard', title: 'تقييم الخادم', text: 'حضور الخادم، الافتقاد، التحضير، والالتزام الأسبوعي في تقرير واحد.' },
-  { icon: 'chart', title: 'تحليلات الأداء', text: 'لوحات للأولاد والخدام والافتقاد، بأرقام واضحة لكل أسبوع.' },
-  { icon: 'trophy', title: 'مسابقات وتسميع', text: 'تسجيل التسميع والطايو المستحق لكل ولد ولكل فريق.' },
-  { icon: 'note', title: 'فقرات وخطط', text: 'مكتبة فقرات وتوزيعها على الفصول مع خطة كل مرحلة.' },
-  { icon: 'grid', title: 'وسائل إيضاح', text: 'مخزن كامل للوسائل: أرصدة، طلبات، تسليمات، واسترجاعات.' },
-  { icon: 'bell', title: 'إشعارات فورية', text: 'رسالة على موبايل الخدام أول ما يفتح الافتقاد أو الغياب.' },
-  { icon: 'shield', title: 'صلاحيات دقيقة', text: 'كل دور بيشوف شغله بس: خادم، أمين فصل، أمين مرحلة، أبونا.' },
+const HERO_SCREEN =
+  Object.entries(SCREEN_FILES).find(([path]) => path.includes('حضور الجمعة'))?.[1] || null
+
+const FEATURE_GROUPS = [
+  {
+    title: 'المتابعة',
+    text: 'حضور وافتقاد وإشعارات في نفس المكان.',
+    items: [
+      { icon: 'calendar', title: 'الحضور والغياب', text: 'حضور الجمعة والقداس يدوي أو ببصمة الوجه، مع حساب المواظبة والغياب المتكرر.' },
+      { icon: 'heart', title: 'افتقاد وخط زيارات', text: 'تسجيل الافتقاد الأسبوعي وخريطة طريق لأقرب البيوت للزيارة.' },
+      { icon: 'bell', title: 'إشعارات فورية', text: 'رسالة على موبايل الخدام أول ما يفتح الافتقاد أو الغياب.' },
+    ],
+  },
+  {
+    title: 'الأشخاص',
+    text: 'بيانات الشعب وصورهم وصلاحياتهم في سجل واحد.',
+    items: [
+      { icon: 'boys', title: 'سجل الشعب', text: 'بيانات كاملة لكل ولد وخادم: رقم قومي، مهارات، ملاحظات المتابعة.' },
+      { icon: 'camera', title: 'صور الأولاد', text: 'ارفع صور متعددة لكل ولد، وصورته تظهر في القوائم وملف الشخص.' },
+      { icon: 'church', title: 'حجز الاعترافات', text: 'الولد أو الخادم يحجز ميعاد اعتراف، وأبونا يتابع الطلبات والمواعيد.' },
+      { icon: 'shield', title: 'صلاحيات دقيقة', text: 'كل دور بيشوف شغله بس: خادم، أمين فصل، أمين مرحلة، أبونا.' },
+    ],
+  },
+  {
+    title: 'النشاط',
+    text: 'الفقرات والمسابقات والطايو والوسائل جاهزة للخدام.',
+    items: [
+      { icon: 'trophy', title: 'مسابقات وتسميع', text: 'تسجيل التسميع والطايو المستحق لكل ولد ولكل فريق.' },
+      { icon: 'gift', title: 'الطايو', text: 'محافظ للأولاد والفرق، وحد سنوي للفصل، ومكافآت المسابقات والتسميع.' },
+      { icon: 'note', title: 'فقرات وخطط', text: 'مكتبة فقرات وتوزيعها على الفصول مع خطة كل مرحلة.' },
+      { icon: 'grid', title: 'وسائل إيضاح', text: 'مخزن كامل للوسائل: أرصدة، طلبات، تسليمات، واسترجاعات.' },
+    ],
+  },
+  {
+    title: 'القيادة',
+    text: 'أرقام بتساعد أمين الخدمة ياخد قرار.',
+    items: [
+      { icon: 'clipboard', title: 'تقييم الخادم', text: 'حضور الخادم، الافتقاد، التحضير، والالتزام الأسبوعي في تقرير واحد.' },
+      { icon: 'chart', title: 'تحليلات الأداء', text: 'لوحات للأولاد والخدام والافتقاد، بأرقام واضحة لكل أسبوع.' },
+    ],
+  },
 ]
 
 const STEPS = [
-  { n: '01', title: 'فعّل حساب الكنيسة', text: 'أدمن المنصة بيفعّل باقة للكنيسة، وكل الناس بتسجّل برقم تليفونها.' },
+  { n: '01', title: 'فعّل حساب الكنيسة', text: 'كلّمنا ونفعّل حساب كنيستك، وكل الناس بتسجّل برقم تليفونها.' },
   { n: '02', title: 'أضف الشعب والخدام', text: 'استيراد من إكسل أو إضافة فردية، وتقسيم الأولاد على الخدام في دقايق.' },
   { n: '03', title: 'اشتغل من الموبايل', text: 'حضور، افتقاد، رحلات ومسابقات — كل ده من نفس الشاشة، أونلاين.' },
 ]
 
-const PLANS_FALLBACK = [
-  { id: 'm1', name: 'البداية', billing_period: 'monthly', price: 499, max_persons: 150 },
-  { id: 'm2', name: 'الكنيسة', billing_period: 'monthly', price: 899, max_persons: 600 },
-  { id: 'y1', name: 'البداية', billing_period: 'yearly', price: 4990, max_persons: 150 },
-  { id: 'y2', name: 'الكنيسة', billing_period: 'yearly', price: 8990, max_persons: 600 },
+const PRIVACY = [
+  {
+    icon: 'shield',
+    title: 'مين يشوف إيه',
+    text: 'النظام مبني على أدوار: الخادم وأمين الفصل وأمين المرحلة بيشوفوا الفصول المسندة إليهم فقط. أبونا بيشوف خدمة كنيسته، والولد بيشوف بياناته هو فقط.',
+  },
+  {
+    icon: 'grid',
+    title: 'البيانات بتتحفظ فين',
+    text: 'البيانات الأساسية على قاعدة بيانات PostgreSQL، والصور والملفات على Cloudflare R2. بصمة الوجه بتتخزن كأرقام (embedding) مش صورة، والمطابقة بتتم على سيرفر الخدمة.',
+  },
+  {
+    icon: 'church',
+    title: 'الاعترافات',
+    text: 'ملاحظات الاعتراف تظهر لأبونا الكاهن المخوّل فقط، ومش بتتبعت لباقي الخدام.',
+  },
+  {
+    icon: 'user',
+    title: 'موافقة ولي الأمر',
+    text: 'مفيش نموذج موافقة إلكتروني داخل النظام حاليًا؛ الكنيسة مسؤولة عن إذن ولي الأمر قبل إدخال بيانات الأطفال.',
+  },
+  {
+    icon: 'trash',
+    title: 'الحذف',
+    text: 'تقدر تحذف صورة أو تسجيل وجه أو شخص بالكامل. حذف الشخص بيحذف صوره وبصمة وجهه المرتبطة بيه تلقائيًا.',
+  },
 ]
+
+const FAQ = [
+  {
+    q: 'نور بيشتغل أونلاين ولا أوفلاين؟',
+    a: 'أونلاين. البيانات بتتحفظ على سيرفر الخدمة وبتوصلك مباشرة على كل الأجهزة، فمفيش حفظ محلي على الجهاز.',
+  },
+  {
+    q: 'إيه الأجهزة المتاحة؟',
+    a: 'أندرويد وويندوز متاحين دلوقتي من قسم التحميل. نسخة الآيفون قريبًا.',
+  },
+  {
+    q: 'مين يقدر يشوف بيانات الأولاد؟',
+    a: 'كل خادم أو أمين بيشوف الفصول المسندة إليه بس. التفاصيل في قسم الخصوصية فوق.',
+  },
+  {
+    q: 'ينفع نجرّبه قبل الاشتراك؟',
+    a: 'آه، كلّمنا على واتساب ونظبطلك تجربة على خدمتك.',
+  },
+  {
+    q: 'إزاي نبدأ؟',
+    a: 'كلّمنا ونفعّل حساب كنيستك، وبعدها تضيف الشعب والخدام وتشتغل من أول يوم.',
+  },
+]
+
+// أسماء المميزات زي ما هي في كتالوج الباقات في السيرفر.
+const FEATURE_LABELS = {
+  people: 'الشعب والأولاد',
+  attendance: 'الحضور والغياب',
+  follow_up: 'الافتقاد',
+  groups: 'مجموعات الافتقاد',
+  teams: 'الفرق',
+  visits: 'مواعيد الاعتراف',
+  trips: 'الرحلات',
+  tasks: 'المسابقات والتسميع',
+  tokens: 'الطايو والمحافظ',
+  inventory: 'وسائل الإيضاح',
+  lessons: 'الفقرات والخطط',
+  references: 'المراجع',
+  promotions: 'الترقية السنوية',
+  dashboards: 'التحليلات والتقارير',
+  notifications: 'الإشعارات',
+  reveal: 'اكشفلي',
+  birthdays: 'أعياد الميلاد',
+}
 
 const PERIOD_LABELS = { monthly: 'شهري', yearly: 'سنوي' }
 
-/** Reveal-on-scroll: adds `is-in` once a section enters the viewport. */
+const scrollToId = (id) => {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
+}
+
+/** Reveal-on-scroll: adds `is-in` once an element enters the viewport. */
 function useReveal() {
   const ref = useRef(null)
   useEffect(() => {
@@ -91,24 +209,15 @@ function useReveal() {
       },
       { threshold: 0.12 },
     )
-    const observeAll = () =>
-      node.querySelectorAll('.lp-reveal:not(.is-in)').forEach((el) => observer.observe(el))
-    observeAll()
-    // Plan cards are built after the API answers, so they are new nodes:
-    // without this watch they keep opacity 0 and the plans section looks empty.
-    const watcher = new MutationObserver(observeAll)
-    watcher.observe(node, { childList: true, subtree: true })
-    return () => {
-      watcher.disconnect()
-      observer.disconnect()
-    }
+    node.querySelectorAll('.lp-reveal').forEach((el) => observer.observe(el))
+    return () => observer.disconnect()
   }, [])
   return ref
 }
 
 function SectionHead({ kicker, title, text }) {
   return (
-    <div className="lp-head lp-reveal">
+    <div className="lp-head">
       <span className="lp-kicker">{kicker}</span>
       <h2 className="lp-title">{title}</h2>
       {text && <p className="lp-sub">{text}</p>}
@@ -116,101 +225,71 @@ function SectionHead({ kicker, title, text }) {
   )
 }
 
-/** A small, honest mock of the real screens — built with the app's own tokens. */
-function ScreenMock({ kind }) {
-  if (kind === 'dashboard') {
-    return (
-      <div className="lp-mock lp-mock--dash">
-        <div className="lp-mock__bar">
-          <span className="lp-mock__dot" />
-          <span className="lp-mock__dot" />
-          <span className="lp-mock__dot" />
-          <span className="lp-mock__tab">أداء الأولاد</span>
-        </div>
-        <div className="lp-mock__kpis">
-          <div className="lp-mock__kpi lp-mock__kpi--dark">
-            <small>حضور الأسبوع</small>
-            <b>٨٧%</b>
-          </div>
-          <div className="lp-mock__kpi">
-            <small>غياب متكرر</small>
-            <b>١٢</b>
-          </div>
-          <div className="lp-mock__kpi">
-            <small>افتقاد</small>
-            <b>٩٤%</b>
-          </div>
-        </div>
-        <div className="lp-mock__chart">
-          {[46, 72, 58, 88, 64, 92, 76].map((height, index) => (
-            <span key={index} style={{ height: `${height}%` }} />
-          ))}
-        </div>
-        <div className="lp-mock__rows">
-          <div className="lp-mock__row"><span>بيشوي مجدي</span><em className="lp-pill lp-pill--ok">مواظب</em></div>
-          <div className="lp-mock__row"><span>مينا رأفت</span><em className="lp-pill">غياب</em></div>
-          <div className="lp-mock__row"><span>كيرلس سامح</span><em className="lp-pill lp-pill--ok">مواظب</em></div>
-        </div>
-      </div>
-    )
-  }
-  if (kind === 'sheet') {
-    return (
-      <div className="lp-mock">
-        <div className="lp-mock__bar">
-          <span className="lp-mock__dot" />
-          <span className="lp-mock__dot" />
-          <span className="lp-mock__dot" />
-          <span className="lp-mock__tab">حضور الجمعة</span>
-        </div>
-        <div className="lp-mock__sheet">
-          {['بيشوي مجدي', 'مينا رأفت', 'كيرلس سامح', 'يوسف عماد'].map((name, index) => (
-            <div className="lp-mock__sheet-row" key={name}>
-              <span>{name}</span>
-              <b className={index === 1 ? 'off' : 'on'}>{index === 1 ? '✕' : '✓'}</b>
-            </div>
-          ))}
-        </div>
-        <div className="lp-mock__save">حفظ الحضور</div>
-      </div>
-    )
-  }
-  return (
-    <div className="lp-mock lp-mock--buttons">
-      <div className="lp-mock__bar">
-        <span className="lp-mock__dot" />
-        <span className="lp-mock__dot" />
-        <span className="lp-mock__dot" />
-        <span className="lp-mock__tab">أزرار الشاشة</span>
-      </div>
-      <div className="lp-mock__btns">
-        <span className="lp-btn lp-btn--navy">إضافة ولد</span>
-        <span className="lp-btn lp-btn--gold">تسجيل اعتراف</span>
-        <span className="lp-btn">حفظ الحضور</span>
-        <span className="lp-btn">خريطة الافتقاد</span>
-        <span className="lp-btn lp-btn--soft">إرسال إشعار</span>
-        <span className="lp-btn">تصدير إكسل</span>
-      </div>
-    </div>
-  )
+function planFeatures(plan) {
+  return (plan.features || [])
+    .map((item) => {
+      if (typeof item === 'string') return FEATURE_LABELS[item] || null
+      return item?.label || FEATURE_LABELS[item?.key] || null
+    })
+    .filter(Boolean)
 }
 
 export default function LandingPage() {
   const reveal = useReveal()
-  const [plans, setPlans] = useState([])
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [plans, setPlans] = useState(null) // null = loading
+  const [plansError, setPlansError] = useState(false)
   const [period, setPeriod] = useState('monthly')
 
   useEffect(() => {
-    document.title = 'فصلي — نظام إدارة مدارس الأحد'
+    document.title = 'نور — نظام إدارة مدارس الأحد'
     // The public packages come from the same table the admin fills in.
     SaaPlanAPI.publicList()
-      .then((rows) => setPlans(Array.isArray(rows) ? rows : []))
-      .catch(() => setPlans([]))
+      .then((rows) => {
+        const list = Array.isArray(rows)
+          ? rows.filter((plan) => plan && plan.is_active !== false)
+          : []
+        setPlans(list)
+        const periods = [...new Set(list.map((plan) => plan.billing_period).filter(Boolean))]
+        if (periods.length && !periods.includes('monthly')) setPeriod(periods[0])
+      })
+      .catch(() => {
+        setPlansError(true)
+        setPlans([])
+      })
   }, [])
 
-  const shownPlans = plans.length ? plans : PLANS_FALLBACK
-  const filtered = shownPlans.filter((plan) => plan.billing_period === period)
-  const list = filtered.length ? filtered : shownPlans
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menuOpen])
+
+  const NAV_LINKS = [
+    ['lp-features', 'المميزات'],
+    ...(SITE_SCREENS.length ? [['lp-screens', 'شوف التطبيق']] : []),
+    ['lp-privacy', 'الخصوصية'],
+    ['lp-plans', 'الباقات'],
+    ['lp-contact', 'تواصل'],
+  ]
+
+  const goTo = (id) => {
+    setMenuOpen(false)
+    scrollToId(id)
+  }
+
+  const hasScreens = SITE_SCREENS.length > 0
+  const loaded = plans !== null
+  const availablePeriods = loaded
+    ? [...new Set(plans.map((plan) => plan.billing_period).filter(Boolean))]
+    : []
+  const shownPlans = loaded
+    ? plans.filter((plan) => plan.billing_period === period)
+    : []
+  const noPlans = loaded && !plansError && plans.length === 0
 
   return (
     <div className="lp" ref={reveal}>
@@ -220,69 +299,187 @@ export default function LandingPage() {
           className="lp-brand"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         >
-          <img className="lp-brand__mark" src={logo} alt="فصلي" />
+          <img className="lp-brand__mark" src={logo} alt="نور" width="38" height="38" />
           <span className="lp-brand__text">
-            <b>فصلي</b>
+            <b>نور</b>
             <small>إدارة مدارس الأحد</small>
           </span>
         </button>
         {/* Buttons, not #anchors: the app runs on HashRouter, where an anchor
             would be read as a route change. */}
-        <nav className="lp-nav__links">
-          {[
-            ['lp-features', 'المميزات'],
-            ['lp-screens', 'شوف التطبيق'],
-            ['lp-plans', 'الباقات'],
-            ['lp-contact', 'تواصل'],
-          ].map(([id, label]) => (
-            <button
-              type="button"
-              key={id}
-              onClick={() =>
-                document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
-              }
-            >
+        <nav className="lp-nav__links" aria-label="روابط الصفحة">
+          {NAV_LINKS.map(([id, label]) => (
+            <button type="button" key={id} onClick={() => goTo(id)}>
               {label}
             </button>
           ))}
         </nav>
         <div className="lp-nav__actions">
           <Link to="/login" className="lp-btn">دخول</Link>
-          <a className="lp-btn lp-btn--gold" href={waLink('مرحبا، عايز أعرف أكتر عن فصلي')}>
-            <Icon name="whatsapp" size={16} /> كلّمنا واتساب
+          <a className="lp-btn lp-btn--gold" href={waLink('مرحبا، عايز أعرف أكتر عن نور')}>
+            <Icon name="whatsapp" size={16} /> <span>كلّمنا واتساب</span>
           </a>
+          <button
+            type="button"
+            className="lp-menu"
+            aria-label={menuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+            aria-expanded={menuOpen}
+            aria-controls="lp-mobile-menu"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <Icon name={menuOpen ? 'close' : 'menu'} size={20} />
+          </button>
         </div>
+        {menuOpen && (
+          <nav id="lp-mobile-menu" className="lp-nav__mobile" aria-label="روابط الصفحة">
+            {NAV_LINKS.map(([id, label]) => (
+              <button type="button" key={id} onClick={() => goTo(id)}>
+                {label}
+              </button>
+            ))}
+          </nav>
+        )}
       </header>
 
       <main id="lp-top">
-        {/* ------------------------------------------------ download strip */}
-        <section className="lp-downloads lp-reveal" aria-label="تحميل التطبيق">
-          <span className="lp-downloads__kicker">
-            <Icon name="download" size={14} /> حمّل تطبيق فصلي
-          </span>
-          <p className="lp-downloads__text">
-            نفس حسابك على الموبايل والكمبيوتر. نزّل النسخة المناسبة لجهازك.
-          </p>
-          <DownloadApps variant="hero" />
-        </section>
-
         {/* ------------------------------------------------------------ hero */}
         <section className="lp-hero">
           <div className="lp-hero__glow" aria-hidden="true" />
-          <div className="lp-hero__text lp-reveal">
-            <span className="lp-badge">
-              <Icon name="sparkles" size={14} /> نظام واحد لكل خدمة الأحد
+          <div className="lp-hero__grid">
+            <div className="lp-hero__text lp-reveal">
+              <span className="lp-badge">
+                <Icon name="sparkles" size={14} /> نظام واحد لكل خدمة الأحد
+              </span>
+              <h1>
+                حضور وافتقاد خدمتك كلها
+                <span> من موبايلك</span>
+              </h1>
+              <p>
+                نور بيجمع الشعب والحضور والافتقاد والفقرات والرحلات في تطبيق واحد،
+                بدل الورق والشيتات.
+              </p>
+              <div className="lp-hero__cta">
+                <button
+                  type="button"
+                  className="lp-btn lp-btn--gold lp-btn--lg"
+                  onClick={() => scrollToId('lp-downloads')}
+                >
+                  <Icon name="download" size={18} /> نزّل التطبيق
+                </button>
+                <a
+                  className="lp-btn lp-btn--outline lp-btn--lg"
+                  href={waLink('مرحبا، عايز أطلب تجربة لنور على خدمتنا')}
+                >
+                  <Icon name="whatsapp" size={18} /> اطلب تجربة على واتساب
+                </a>
+              </div>
+            </div>
+
+            <div className="lp-hero__visual">
+              <div className="lp-phone">
+                <div className="lp-phone__notch" />
+                <div className="lp-phone__screen">
+                  <div className="lp-phone__head">
+                    <img className="lp-phone__logo" src={logo} alt="نور" width="36" height="36" />
+                    <div>
+                      <b>أهلاً يا مينا</b>
+                      <small>أمين فصل — أولى إعدادي</small>
+                    </div>
+                  </div>
+                  {HERO_SCREEN && (
+                    <img
+                      className="lp-phone__shot"
+                      src={HERO_SCREEN}
+                      width="1200"
+                      height="720"
+                      alt="شاشة حضور الجمعة في تطبيق نور"
+                    />
+                  )}
+                  <div className="lp-phone__notif">
+                    <span className="lp-phone__notif-icon">
+                      <Icon name="bell" size={14} />
+                    </span>
+                    <span>أبونا بيفكرك: بكرة ميعاد اعترافك الساعة 5</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* -------------------------------------------- download strip */}
+          <section id="lp-downloads" className="lp-downloads" aria-label="تحميل التطبيق">
+            <span className="lp-downloads__kicker">
+              <Icon name="download" size={14} /> حمّل تطبيق نور
             </span>
-            <h1>
-              كل شغل مدارس الأحد
-              <span> في مكان واحد</span>
-            </h1>
-            <p>
-              الشعب، الحضور، الافتقاد، الفقرات، الرحلات والمسابقات — نظام واحد
-              بيلغي الورق والشيتات، ويدّي كل خادم شغله من موبايله في ثواني.
+            <p className="lp-downloads__text">
+              نفس حسابك على الموبايل والكمبيوتر. نزّل النسخة المناسبة لجهازك.
             </p>
-            <div className="lp-audience">
-              <span className="lp-audience__title">تطبيق لكل الشعب</span>
+            <DownloadApps variant="hero" />
+          </section>
+        </section>
+
+        {/* --------------------------------------------------------- screens */}
+        {hasScreens && (
+          <section id="lp-screens" className="lp-section lp-section--soft">
+            <SectionHead
+              kicker="شوف التطبيق"
+              title="شاشات من جوّه النظام"
+              text="جولة سريعة في الشاشات اللي هتشتغل عليها كل يوم."
+            />
+            <div className="lp-screens">
+              {SITE_SCREENS.map((screen) => (
+                <figure className="lp-screen" key={screen.url}>
+                  <img
+                    src={screen.url}
+                    alt={screen.caption}
+                    width="1200"
+                    height="720"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <figcaption>{screen.caption}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* -------------------------------------------------------- features */}
+        <section id="lp-features" className="lp-section">
+          <SectionHead
+            kicker="المميزات"
+            title="كل اللي الخدمة محتاجاه، معمول ليه"
+            text="مش تطبيق عام اتظبط على الكنيسة. كل شاشة اتبنت من شغل الخدام الحقيقي."
+          />
+          <div className="lp-feature-groups">
+            {FEATURE_GROUPS.map((group) => (
+              <div className="lp-feature-group" key={group.title}>
+                <div className="lp-feature-group__head">
+                  <h3>{group.title}</h3>
+                  <p>{group.text}</p>
+                </div>
+                <div className="lp-features">
+                  {group.items.map((feature) => (
+                    <article className="lp-feature" key={feature.title}>
+                      <span className="lp-feature__icon">
+                        <Icon name={feature.icon} size={20} />
+                      </span>
+                      <h4>{feature.title}</h4>
+                      <p>{feature.text}</p>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* -------------------------------------------------------- audience */}
+        <section id="lp-audience" className="lp-section lp-section--soft">
+          <div className="lp-audience">
+            <div className="lp-audience__intro">
+              <span className="lp-kicker">لمين؟</span>
+              <h2 className="lp-title">تطبيق لكل الشعب</h2>
               <div className="lp-audience__roles">
                 {[
                   'الولد',
@@ -298,115 +495,14 @@ export default function LandingPage() {
                   </span>
                 ))}
               </div>
-              <ul className="lp-audience__list">
-                <li>مناسب لإدارة كل الخدمات من ابتدائي لجامعيين لاجتماع الخدام والشعب.</li>
-                <li>كل أمين بيشوف فصله.</li>
-                <li>كل أمين مرحلة بيشوف خدامه.</li>
-                <li>وأبونا شايف كل الخدمات.</li>
-              </ul>
             </div>
-            <div className="lp-hero__cta">
-              <a className="lp-btn lp-btn--gold lp-btn--lg" href={waLink('مرحبا، عايز أعرف أكتر عن فصلي')}>
-                <Icon name="whatsapp" size={18} /> ابدأ من واتساب
-              </a>
-              <a className="lp-btn lp-btn--ghost lp-btn--lg" href={PORTFOLIO} target="_blank" rel="noreferrer">
-                بورتفوليو المطوّر <Icon name="chevronEnd" size={14} />
-              </a>
-            </div>
+            <ul className="lp-audience__list">
+              <li>مناسب لإدارة كل الخدمات من ابتدائي لجامعيين لاجتماع الخدام والشعب.</li>
+              <li>كل أمين بيشوف فصله.</li>
+              <li>كل أمين مرحلة بيشوف خدامه.</li>
+              <li>وأبونا شايف كل الخدمات.</li>
+            </ul>
           </div>
-          <div className="lp-hero__visual lp-reveal">
-            <div className="lp-phone">
-              <div className="lp-phone__notch" />
-              <div className="lp-phone__screen">
-                <div className="lp-phone__head">
-                  <img className="lp-phone__logo" src={logo} alt="فصلي" />
-                  <div>
-                    <b>أهلاً يا مينا</b>
-                    <small>أمين فصل — أولى إعدادي</small>
-                  </div>
-                  <span className="lp-phone__bell" aria-label="عندك إشعار جديد">
-                    <Icon name="bell" size={16} />
-                    <i />
-                  </span>
-                </div>
-                <div className="lp-phone__notif">
-                  <span className="lp-phone__notif-icon">
-                    <Icon name="bell" size={14} />
-                  </span>
-                  <span>ابونا بيفكرك بكرا ميعاد اعترافك الساعة 5</span>
-                </div>
-                <div className="lp-phone__tiles">
-                  {[
-                    ['camera', 'حضور بالبصمة'],
-                    ['gift', 'ابعت طايو'],
-                    ['heart', 'سجل افتقاد'],
-                    ['pin', 'لوكيشن ولد'],
-                    ['chart', 'أداء خدامي'],
-                    ['navigate', 'اشتراك رحلة'],
-                    ['trophy', 'مسابقة جديدة'],
-                    ['grid', 'اطلب وسيلة إيضاح'],
-                    ['calendar', 'مواظبة'],
-                    ['phone', 'محتاج افتقاد'],
-                    ['star', 'أعياد ميلاد'],
-                    ['clipboard', 'توزيع فقرات'],
-                  ].map(([icon, label]) => (
-                    <div className="lp-tile" key={label}>
-                      <Icon name={icon} size={17} />
-                      <span>{label}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-            <div className="lp-hero__chip lp-hero__chip--a">
-              <Icon name="check" size={14} /> تم حفظ الحضور
-            </div>
-            <div className="lp-hero__chip lp-hero__chip--b">
-              <Icon name="bell" size={14} /> إشعار للخدام
-            </div>
-          </div>
-        </section>
-
-        {/* -------------------------------------------------------- features */}
-        <section id="lp-features" className="lp-section">
-          <SectionHead
-            kicker="المميزات"
-            title="كل اللي الخدمة محتاجاه، معمول ليه"
-            text="مش تطبيق عام اتظبط على الكنيسة. كل شاشة اتبنت من شغل الخدام الحقيقي."
-          />
-          <div className="lp-features">
-            {FEATURES.map((feature) => (
-              <article className="lp-feature lp-reveal" key={feature.title}>
-                <span className="lp-feature__icon"><Icon name={feature.icon} size={20} /></span>
-                <h3>{feature.title}</h3>
-                <p>{feature.text}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {/* --------------------------------------------------------- screens */}
-        <section id="lp-screens" className="lp-section lp-section--soft">
-          <SectionHead
-            kicker="شوف التطبيق"
-            title="شاشات وأزرار من جوّه النظام"
-            text="نماذج من شاشات وأزرار النظام — العنوان اللي تحت كل صورة هو اسم ملفها."
-          />
-          {SITE_SCREENS.length === 0 ? (
-            <p className="lp-screens-empty">
-              لسه مفيش صور للشاشات. حط الصور في فولدر
-              src/assets/landing-screens وستظهر هنا تلقائيًا.
-            </p>
-          ) : (
-            <div className="lp-screens">
-              {SITE_SCREENS.map((screen) => (
-                <figure className="lp-screen lp-reveal" key={screen.url}>
-                  <img src={screen.url} alt={screen.title} loading="lazy" />
-                  <figcaption>{screen.title}</figcaption>
-                </figure>
-              ))}
-            </div>
-          )}
         </section>
 
         {/* ----------------------------------------------------------- steps */}
@@ -418,10 +514,30 @@ export default function LandingPage() {
           />
           <div className="lp-steps">
             {STEPS.map((step) => (
-              <article className="lp-step lp-reveal" key={step.n}>
+              <article className="lp-step" key={step.n}>
                 <span className="lp-step__n">{step.n}</span>
                 <h3>{step.title}</h3>
                 <p>{step.text}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* --------------------------------------------------------- privacy */}
+        <section id="lp-privacy" className="lp-section lp-section--soft">
+          <SectionHead
+            kicker="الخصوصية"
+            title="بيانات الخدمة في إيد أمينة"
+            text="صور أطفال وبيانات حساسة. دي الإجراءات المطبقة فعلًا في نور."
+          />
+          <div className="lp-privacy">
+            {PRIVACY.map((item) => (
+              <article className="lp-privacy__card" key={item.title}>
+                <span className="lp-feature__icon">
+                  <Icon name={item.icon} size={20} />
+                </span>
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
               </article>
             ))}
           </div>
@@ -432,65 +548,114 @@ export default function LandingPage() {
           <SectionHead
             kicker="الباقات"
             title="اشتراك واضح، من غير مفاجآت"
-            text="كل باقة ليها فيتشرز وحد أقصى للأشخاص. تقدر تجدد شهري أو سنوي."
+            text="كل باقة فيها مميزات واضحة وحد أقصى للأشخاص. تقدر تجدد شهري أو سنوي."
           />
-          <div className="lp-toggle">
-            <button
-              type="button"
-              className={period === 'monthly' ? 'is-on' : ''}
-              onClick={() => setPeriod('monthly')}
-            >
-              شهري
-            </button>
-            <button
-              type="button"
-              className={period === 'yearly' ? 'is-on' : ''}
-              onClick={() => setPeriod('yearly')}
-            >
-              سنوي
-            </button>
-          </div>
-          <div className="lp-plans">
-            {list.map((plan, index) => (
-              <article
-                className={`lp-plan lp-reveal${index === 1 ? ' lp-plan--featured' : ''}`}
-                key={plan.id}
+
+          {!loaded && (
+            <p className="lp-plans__state" role="status">جارٍ تحميل الباقات...</p>
+          )}
+
+          {loaded && (plansError || noPlans) && (
+            <div className="lp-plans__state">
+              <p>مش قادرين نعرض الأسعار دلوقتي.</p>
+              <a
+                className="lp-btn lp-btn--gold lp-btn--lg"
+                href={waLink('مرحبا، عايز أعرف أسعار باقات نور')}
               >
-                {index === 1 && <span className="lp-plan__flag">الأكثر اختيارًا</span>}
-                <h3>{plan.name}</h3>
-                <div className="lp-plan__price">
-                  {plan.price} <small>جنيه / {PERIOD_LABELS[plan.billing_period] || 'شهر'}</small>
+                <Icon name="whatsapp" size={18} /> كلّمنا لمعرفة الأسعار
+              </a>
+            </div>
+          )}
+
+          {loaded && !plansError && !noPlans && (
+            <>
+              {availablePeriods.length > 1 && (
+                <div className="lp-toggle" role="group" aria-label="مدة الاشتراك">
+                  {availablePeriods.map((value) => (
+                    <button
+                      type="button"
+                      key={value}
+                      className={period === value ? 'is-on' : ''}
+                      aria-pressed={period === value}
+                      onClick={() => setPeriod(value)}
+                    >
+                      {PERIOD_LABELS[value] || value}
+                    </button>
+                  ))}
                 </div>
-                <ul>
-                  <li>
-                    <Icon name="check" size={14} /> حد أقصى{' '}
-                    {plan.max_persons ? `${plan.max_persons} شخص` : 'بدون حد'}
-                  </li>
-                  <li>
-                    <Icon name="check" size={14} />{' '}
-                    {plan.features?.length
-                      ? `${plan.features.length} فيتشر مفعّل`
-                      : 'الفيتشرز حسب الاتفاق'}
-                  </li>
-                  <li><Icon name="check" size={14} /> دعم ومتابعة على واتساب</li>
-                  <li><Icon name="check" size={14} /> تحديثات مستمرة</li>
-                </ul>
-                <a
-                  className={`lp-btn lp-btn--lg${index === 1 ? ' lp-btn--gold' : ''}`}
-                  href={waLink(`مرحبا، مهتم بباقة ${plan.name} (${PERIOD_LABELS[plan.billing_period] || ''})`)}
-                >
-                  اطلب الباقة
-                </a>
-              </article>
+              )}
+              {shownPlans.length === 0 ? (
+                <p className="lp-plans__state">مفيش باقات متاحة للمدة دي. جرّب المدة التانية أو كلّمنا.</p>
+              ) : (
+                <div className="lp-plans">
+                  {shownPlans.map((plan) => {
+                    const names = planFeatures(plan)
+                    return (
+                      <article className="lp-plan" key={plan.id}>
+                        <h3>{plan.name}</h3>
+                        <div className="lp-plan__price">
+                          {plan.price}{' '}
+                          <small>
+                            جنيه / {PERIOD_LABELS[plan.billing_period] || 'دفعة'}
+                          </small>
+                        </div>
+                        <ul>
+                          <li>
+                            <Icon name="check" size={14} /> حد أقصى{' '}
+                            {plan.max_persons ? `${plan.max_persons} شخص` : 'بدون حد'}
+                          </li>
+                          {names.length > 0 ? (
+                            names.map((name) => (
+                              <li key={name}>
+                                <Icon name="check" size={14} /> {name}
+                              </li>
+                            ))
+                          ) : (
+                            <li>
+                              <Icon name="check" size={14} /> المميزات حسب الاتفاق
+                            </li>
+                          )}
+                          <li><Icon name="check" size={14} /> دعم ومتابعة على واتساب</li>
+                          <li><Icon name="check" size={14} /> تحديثات مستمرة</li>
+                        </ul>
+                        <a
+                          className="lp-btn lp-btn--lg"
+                          href={waLink(`مرحبا، مهتم بباقة ${plan.name} (${PERIOD_LABELS[plan.billing_period] || ''})`)}
+                        >
+                          اطلب الباقة
+                        </a>
+                      </article>
+                    )
+                  })}
+                </div>
+              )}
+              <p className="lp-plans__note">
+                محتاج باقة مخصوصة لكنيستك؟{' '}
+                <a href={waLink('مرحبا، محتاج باقة مخصوصة لكنيستنا')}>كلّمنا</a> ونظبطها.
+              </p>
+            </>
+          )}
+        </section>
+
+        {/* ------------------------------------------------------------- faq */}
+        <section id="lp-faq" className="lp-section">
+          <SectionHead
+            kicker="أسئلة شائعة"
+            title="أسئلة بتتكرر من الخدام"
+            text="لو إجابتك مش هنا، ابعتلنا على واتساب."
+          />
+          <div className="lp-faq">
+            {FAQ.map((item) => (
+              <details className="lp-faq__item" key={item.q}>
+                <summary>{item.q}</summary>
+                <p>{item.a}</p>
+              </details>
             ))}
           </div>
-          <p className="lp-plans__note">
-            محتاج باقة مخصوصة لكنيستك؟ <a href={waLink('مرحبا، محتاج باقة مخصوصة لكنيستنا')}>كلّمنا</a> ونظبطها.
-          </p>
         </section>
 
         {/* --------------------------------------------------------- contact */}
-        <section id="lp-contact" className="lp-section">
+        <section id="lp-contact" className="lp-section lp-section--soft">
           <div className="lp-contact lp-reveal">
             <div className="lp-contact__intro">
               <span className="lp-kicker">تواصل</span>
@@ -514,13 +679,15 @@ export default function LandingPage() {
                   className={`lp-contact__link${item.primary ? ' is-primary' : ''}`}
                   key={item.label}
                   href={item.href}
-                  target={item.href.startsWith('http') ? '_blank' : undefined}
-                  rel="noreferrer"
-                  aria-label={item.label}
-                  title={item.label}
+                  target={item.external ? '_blank' : undefined}
+                  rel={item.external ? 'noreferrer' : undefined}
                 >
                   <span className="lp-contact__icon">
                     <Icon name={item.icon} size={22} />
+                  </span>
+                  <span className="lp-contact__text">
+                    <small>{item.label}</small>
+                    <b dir="ltr">{item.value}</b>
                   </span>
                 </a>
               ))}
@@ -530,7 +697,7 @@ export default function LandingPage() {
       </main>
 
       <footer className="lp-footer">
-        <span>© {new Date().getFullYear()} فصلي — كل الحقوق محفوظة.</span>
+        <span>© {new Date().getFullYear()} نور — كل الحقوق محفوظة.</span>
         <div className="lp-footer__links">
           <a href={PORTFOLIO} target="_blank" rel="noreferrer">Portfolio</a>
           <a href={LINKEDIN} target="_blank" rel="noreferrer">LinkedIn</a>

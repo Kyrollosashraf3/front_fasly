@@ -66,10 +66,10 @@ function downloadFile(app) {
 /** Share the download link — WhatsApp is the usual destination. */
 async function shareApp(app) {
   const url = fullLink(app.href)
-  const title = `تطبيق فصلي — ${app.title}`
+  const title = `تطبيق نور — ${app.title}`
   if (navigator.share) {
     try {
-      await navigator.share({ title, text: `حمّل تطبيق فصلي لـ ${app.title}`, url })
+      await navigator.share({ title, text: `حمّل تطبيق نور لـ ${app.title}`, url })
       return
     } catch (error) {
       if (error?.name === 'AbortError') return
@@ -99,7 +99,7 @@ export function DownloadApps({ variant = 'row', className = '', title = true }) 
                 className={`dl__btn dl__btn--${app.key}`}
                 href={app.href}
                 download={app.fileName}
-                aria-label={`تحميل تطبيق فصلي لـ ${app.title}`}
+                aria-label={`تحميل تطبيق نور لـ ${app.title}`}
               >
                 <span className="dl__icon">
                   <Icon name={app.icon} size={20} />

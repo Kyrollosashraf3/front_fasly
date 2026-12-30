@@ -35,7 +35,7 @@ export default function SignUpPage() {
         <div className="login__box">
           <AuthTabs />
           <div className="login__box-head">
-            <img className="login__mobile-mark" src={logo} alt="فصلي" />
+            <img className="login__mobile-mark" src={logo} alt="نور" />
             <h2>سجّل برقمك</h2>
             <p className="muted small">
               {step === 'phone'
